@@ -70,6 +70,8 @@ export function createBookEngine({ format, capabilities, label, backend, options
   const relocateWaiters = [];
   /** @type {((err: Error) => void)[]} */
   const errorListeners = [];
+  /** @type {((loc: Location) => void)[]} */
+  const relocateListeners = [];
 
   const emitError = (err) => {
     for (const cb of errorListeners) {
@@ -79,6 +81,39 @@ export function createBookEngine({ format, capabilities, label, backend, options
         /* listener errors must not break the engine */
       }
     }
+  };
+
+  // Relocate payloads are built by the exact same code getPosition() uses
+  // (engine-core "relocate" contract: the two shapes must not drift).
+  const emitRelocate = (detail) => {
+    const loc = locationFromDetail(detail);
+    for (const cb of relocateListeners) {
+      try {
+        cb(loc);
+      } catch {
+        /* listener errors must not break the engine */
+      }
+    }
+  };
+
+  const locationFromDetail = (d = {}) => {
+    // Stable pagination (one page per section, e.g. cbz): Location.page is
+    // the 1-based strong field and percentage is the book-wide page ratio.
+    // Reflowing formats keep the section-local fraction. Derived from the
+    // capability (not an option) because Location v1 already defines this
+    // split; promote to an explicit mapping when a multi-page stable
+    // format (FXL) arrives.
+    const stable = capabilities.pagination === "stable";
+    const index = d.index ?? 0;
+    const sectionCount = Math.max(1, book?.sections?.length ?? 1);
+    return /** @type {Location} */ ({
+      version: 1,
+      sectionIndex: index,
+      ...(stable ? { page: index + 1 } : null),
+      nativeAddress: getCFI(book, d.index, d.range),
+      percentage: stable ? (index + (d.fraction ?? 0)) / sectionCount : d.fraction ?? 0,
+      docId: book?.metadata?.identifier ?? null,
+    });
   };
 
   const waitForRelocate = (timeoutMs = 3000) => {
@@ -164,6 +199,7 @@ export function createBookEngine({ format, capabilities, label, backend, options
       paginator.on("relocate", (detail) => {
         lastRelocate = detail;
         for (const w of relocateWaiters.splice(0)) w();
+        emitRelocate(detail);
       });
       // The frame is recreated per section — re-apply typography on every
       // load (covers the mount-time display too) or the recipe only
@@ -216,24 +252,7 @@ export function createBookEngine({ format, capabilities, label, backend, options
 
     async getPosition() {
       if (!lastRelocate) await waitForRelocate();
-      const d = lastRelocate ?? {};
-      // Stable pagination (one page per section, e.g. cbz): Location.page is
-      // the 1-based strong field and percentage is the book-wide page ratio.
-      // Reflowing formats keep the section-local fraction. Derived from the
-      // capability (not an option) because Location v1 already defines this
-      // split; promote to an explicit mapping when a multi-page stable
-      // format (FXL) arrives.
-      const stable = capabilities.pagination === "stable";
-      const index = d.index ?? 0;
-      const sectionCount = Math.max(1, book?.sections?.length ?? 1);
-      return /** @type {Location} */ ({
-        version: 1,
-        sectionIndex: index,
-        ...(stable ? { page: index + 1 } : null),
-        nativeAddress: getCFI(book, d.index, d.range),
-        percentage: stable ? (index + (d.fraction ?? 0)) / sectionCount : d.fraction ?? 0,
-        docId: book?.metadata?.identifier ?? null,
-      });
+      return locationFromDetail(lastRelocate ?? {});
     },
 
     async next() {
@@ -283,6 +302,8 @@ export function createBookEngine({ format, capabilities, label, backend, options
     on(name, cb) {
       if (name === "error") {
         errorListeners.push(cb);
+      } else if (name === "relocate") {
+        relocateListeners.push(cb);
       }
     },
 
@@ -293,6 +314,7 @@ export function createBookEngine({ format, capabilities, label, backend, options
       host = null;
       book = null;
       lastRelocate = null;
+      relocateListeners.length = 0;
       // revoke every live blob URL in the resource cache
       backend.destroy?.();
     },

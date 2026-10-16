@@ -44,6 +44,8 @@ export function createPdfEngine(options = {}) {
 
   /** @type {((err: Error) => void)[]} */
   const errorListeners = [];
+  /** @type {((loc: Location) => void)[]} */
+  const relocateListeners = [];
   const emitError = (err) => {
     for (const cb of errorListeners) {
       try {
@@ -52,6 +54,29 @@ export function createPdfEngine(options = {}) {
         /* listener errors must not break the engine */
       }
     }
+  };
+
+  // Relocate payloads are built by the exact same code getPosition() uses
+  // (engine-core "relocate" contract: the two shapes must not drift).
+  const emitRelocate = (page) => {
+    const loc = locationFor(page);
+    for (const cb of relocateListeners) {
+      try {
+        cb(loc);
+      } catch {
+        /* listener errors must not break the engine */
+      }
+    }
+  };
+
+  const locationFor = (page = pdfViewer?.currentPageNumber ?? 1) => {
+    const numPages = pdfDocument.numPages;
+    return /** @type {Location} */ ({
+      version: 1,
+      page,
+      percentage: numPages > 1 ? (page - 1) / (numPages - 1) : 0,
+      docId: pdfDocument.fingerprints?.[0],
+    });
   };
 
   let loadingTask = null;
@@ -173,8 +198,18 @@ export function createPdfEngine(options = {}) {
       );
       // Subscribe before setDocument so the event cannot race us.
       pagesReady = new Promise((resolve) => eventBus.on("pagesinit", resolve, { once: true }));
+      // Relocate re-emission: pdf.js dispatches "pagechanging" synchronously
+      // on every currentPageNumber change (goTo/next/prev) and on scrolling
+      // across page boundaries. evt.pageNumber (not a re-read of
+      // currentPageNumber) pins the payload to the event's own state.
+      eventBus.on("pagechanging", (evt) => emitRelocate(evt.pageNumber));
       pdfViewer.setDocument(pdfDocument);
       await pagesReady;
+      // pdf.js does not reliably dispatch "pagechanging" for the initial
+      // page during setDocument — emit the mount-time position explicitly
+      // (contract: one relocate after mount establishes the initial
+      // position). Shells dedupe if pdf.js also fired one.
+      emitRelocate(1);
     },
 
     async goTo(loc) {
@@ -199,14 +234,7 @@ export function createPdfEngine(options = {}) {
     },
 
     async getPosition() {
-      const page = pdfViewer?.currentPageNumber ?? 1;
-      const numPages = pdfDocument.numPages;
-      return /** @type {Location} */ ({
-        version: 1,
-        page,
-        percentage: numPages > 1 ? (page - 1) / (numPages - 1) : 0,
-        docId: pdfDocument.fingerprints?.[0],
-      });
+      return locationFor();
     },
 
     async next() {
@@ -246,6 +274,8 @@ export function createPdfEngine(options = {}) {
     on(name, cb) {
       if (name === "error") {
         errorListeners.push(cb);
+      } else if (name === "relocate") {
+        relocateListeners.push(cb);
       }
     },
 
@@ -260,6 +290,7 @@ export function createPdfEngine(options = {}) {
       eventBus = null;
       loadingTask = null;
       mountedRoot = null;
+      relocateListeners.length = 0;
     },
   };
 

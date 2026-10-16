@@ -94,9 +94,13 @@ function buildGenericApp(defines, dir) {
 }
 
 function overrideStyle(done) {
-  const styles = ["viewer.css", "reader_shell.css"].map((file) =>
-    fs.readFileSync(path.join(ROOT_DIR, "src/assets", file), "utf8")
-  );
+  // Concatenation order matters: shell.css (shared chrome tokens) before
+  // reader_shell.css (pdf.js-template-specific overrides layered on top).
+  const styles = [
+    path.join(ROOT_DIR, "src/assets/viewer.css"),
+    path.join(ROOT_DIR, "..", "shell", "src", "shell.css"),
+    path.join(ROOT_DIR, "src/assets/reader_shell.css"),
+  ].map((file) => fs.readFileSync(file, "utf8"));
   fs.writeFileSync(path.join(ROOT_DIR, "dist/generic/web/viewer.css"), styles.join("\n"));
   done();
 }

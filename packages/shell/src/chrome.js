@@ -105,6 +105,14 @@ export function mountShellChrome(options) {
   const render = () => {
     titleEl.textContent = state.title;
     titleEl.title = state.title;
+    // Progress source of truth: explicit percentage (engine path), else the
+    // page/total ratio (the pdf.js app path feeds page+total, no percentage).
+    const ratio =
+      state.percentage != null
+        ? state.percentage
+        : state.page > 0 && state.total > 0
+        ? state.page / state.total
+        : null;
     position.textContent =
       state.message ||
       (state.page > 0
@@ -114,9 +122,10 @@ export function mountShellChrome(options) {
         : state.percentage != null
         ? percent.format(state.percentage)
         : "— / —");
-    progress.value = state.percentage ?? 0;
-    progress.hidden = state.percentage == null;
-    scaleLabel.textContent = state.scale > 0 ? percent.format(state.scale / 100) : "";
+    progress.value = ratio ?? 0;
+    progress.hidden = ratio == null;
+    // scale is a multiplier (pdf.js currentScale: 1.25 → "125%").
+    scaleLabel.textContent = state.scale > 0 ? percent.format(state.scale) : "";
   };
 
   const update = (patch = /** @type {ShellState} */ ({})) => {

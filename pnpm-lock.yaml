@@ -115,6 +115,9 @@ importers:
       '@document-kits/engine-core':
         specifier: workspace:*
         version: link:../engine-core
+      '@document-kits/shell':
+        specifier: workspace:*
+        version: link:../shell
     devDependencies:
       '@babel/core':
         specifier: ^7.21.5

@@ -54,6 +54,7 @@
     "parse5": "^7.1.2"
   },
   "dependencies": {
-    "@document-kits/engine-core": "workspace:*"
+    "@document-kits/engine-core": "workspace:*",
+    "@document-kits/shell": "workspace:*"
   }
 }

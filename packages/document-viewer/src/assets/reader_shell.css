@@ -1,108 +1,23 @@
-/* Document Kits chrome. Content colors and rendering remain engine-owned. */
+/* pdf.js-template-specific overrides on top of @document-kits/shell
+   (shell.css is concatenated before this file by overrideStyle). Everything
+   here selects pdf.js internals; the generic chrome (tokens, header, status
+   bar contents, theme) lives in packages/shell/src/shell.css. */
+
+/* pdf.js toolbar metrics (consumed by the viewerContainer insets below). */
 .reader-shell {
-  --reader-surface: #ffffff;
-  --reader-canvas: #edf0f5;
-  --reader-text: #263449;
-  --reader-muted: #58677b;
-  --reader-line: #dbe2ec;
-  --reader-accent: #345dcc;
-  --reader-hover: #e8eefc;
-  --reader-header-height: 48px;
-  --reader-status-height: 30px;
   --toolbar-height: 48px;
   --toolbar-horizontal-padding: 12px;
   --toolbar-vertical-padding: 7px;
-  color-scheme: light;
-  color: var(--reader-text);
-  font: 13px/1.4 system-ui, sans-serif;
-  container: reader / inline-size;
-}
-
-@media (prefers-color-scheme: dark) {
-  .reader-shell:not([data-reader-theme="light"]) {
-    --reader-surface: #202938;
-    --reader-canvas: #141b26;
-    --reader-text: #e2e9f5;
-    --reader-muted: #a9b8ce;
-    --reader-line: #3c495d;
-    --reader-accent: #9ab7ff;
-    --reader-hover: #334461;
-    color-scheme: dark;
-  }
-}
-
-.reader-shell[data-reader-theme="dark"] {
-  --reader-surface: #202938;
-  --reader-canvas: #141b26;
-  --reader-text: #e2e9f5;
-  --reader-muted: #a9b8ce;
-  --reader-line: #3c495d;
-  --reader-accent: #9ab7ff;
-  --reader-hover: #334461;
-  color-scheme: dark;
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell > .mainContainer {
   min-width: 0;
 }
 
-.reader-shell-header,
-.reader-shell-status {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-inline: 18px;
-  background: var(--reader-surface);
-  box-sizing: border-box;
-}
-
-.reader-shell-header {
-  height: var(--reader-header-height);
-  flex: none;
-  border-bottom: 1px solid var(--reader-line);
-}
-
-.reader-shell-mark {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--reader-accent);
-  color: var(--reader-surface);
-  font-weight: 750;
-}
-
-.reader-shell-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-
-.reader-shell-theme {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--reader-muted);
-}
-
-.reader-shell-theme select,
-.reader-shell-tools-toggle {
-  border: 1px solid var(--reader-line);
-  border-radius: 7px;
-  padding: 5px 8px;
-  background: var(--reader-surface);
-  color: var(--reader-text);
-  font: inherit;
-}
-
 .reader-shell .toolbarContainer {
-  --toolbar-bg-color: var(--reader-surface);
+  --toolbar-bg-color: var(--dk-shell-surface);
   --toolbar-box-shadow: none;
-  border-bottom: 1px solid var(--reader-line);
+  border-bottom: 1px solid var(--dk-shell-line);
 }
 
 .reader-shell .toolbarViewer {
@@ -127,7 +42,7 @@
 
 .reader-shell-navigation,
 .reader-shell .toolbarViewerMiddle {
-  border-inline-start: 1px solid var(--reader-line);
+  border-inline-start: 1px solid var(--dk-shell-line);
   padding-inline-start: 12px;
 }
 
@@ -144,78 +59,76 @@
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   :is(.scaleSelectContainer, .toolbarField) {
-  border: 1px solid var(--reader-line);
+  border: 1px solid var(--dk-shell-line);
   border-radius: 7px;
-  background: var(--reader-surface);
-  color: var(--reader-text);
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .scaleSelect {
-  color: var(--reader-text);
+  color: var(--dk-shell-text);
   background: transparent;
 }
 
 .reader-shell :is(.toolbarButton, .dropdownToolbarButton, .toolbarField, .toolbarLabel) {
-  --main-color: var(--reader-text);
-  --toolbar-icon-bg-color: var(--reader-text);
-  --toolbar-icon-hover-bg-color: var(--reader-accent);
-  --button-hover-color: var(--reader-hover);
-  --toggled-btn-bg-color: var(--reader-hover);
+  --main-color: var(--dk-shell-text);
+  --toolbar-icon-bg-color: var(--dk-shell-text);
+  --toolbar-icon-hover-bg-color: var(--dk-shell-accent);
+  --button-hover-color: var(--dk-shell-hover);
+  --toggled-btn-bg-color: var(--dk-shell-hover);
 }
 
 .reader-shell .sidebar {
-  --sidebar-bg-color: var(--reader-surface);
-  --sidebar-border-color: var(--reader-line);
+  --sidebar-bg-color: var(--dk-shell-surface);
+  --sidebar-border-color: var(--dk-shell-line);
   --sidebar-border-radius: 12px;
   --sidebar-padding: 10px;
   --sidebar-width: 280px;
   --sidebar-min-width: 180px;
-  color: var(--reader-text);
+  color: var(--dk-shell-text);
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   .viewerContainer:not(.pdfPresentationMode) {
-  inset-block-start: calc(var(--reader-header-height) + var(--toolbar-height));
-  inset-block-end: var(--reader-status-height);
-  background: var(--reader-canvas);
+  inset-block-start: calc(var(--dk-shell-header-height) + var(--toolbar-height));
+  inset-block-end: var(--dk-shell-status-height);
+  background: var(--dk-shell-canvas);
 }
 
 .reader-shell .viewerContainer:not(.pdfPresentationMode) > .pdfViewer {
   padding-block: 20px;
 }
 
-.reader-shell-status {
+/* The pdf.js mainContainer is the positioning context — the shell's
+   flex-child status layout does not apply here, so pin the status bar
+   absolutely against it instead (shell.css guards its variant with
+   :has(> .dk-shell-body), which outerContainer never matches). */
+.reader-shell .dk-shell-status {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: var(--reader-status-height);
-  border-top: 1px solid var(--reader-line);
-  color: var(--reader-muted);
+  height: var(--dk-shell-status-height);
+  border-top: 1px solid var(--dk-shell-line);
+  color: var(--dk-shell-muted);
   font-variant-numeric: tabular-nums;
+  background: var(--dk-shell-surface);
 }
 
-.reader-shell-progress {
-  flex: 1;
-  min-width: 20px;
-  max-width: 160px;
-  height: 4px;
-  accent-color: var(--reader-accent);
-}
-
-.reader-shell-scale {
+.reader-shell .dk-shell-scale {
   margin-inline-start: auto;
 }
 
 .reader-shell-tools-toggle {
   display: none;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 7px;
+  padding: 5px 8px;
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
+  font: inherit;
 }
 
-.reader-shell :is(button, select, input):focus-visible {
-  outline: 2px solid var(--reader-accent);
-  outline-offset: 2px;
-}
-
-@container reader (max-width: 1000px) {
+@container dk-shell (max-width: 1000px) {
   .reader-shell .toolbarViewer {
     gap: 4px;
   }
@@ -235,27 +148,17 @@
     inset-inline-end: 8px;
     top: calc(100% + 8px);
     padding: 8px;
-    border: 1px solid var(--reader-line);
+    border: 1px solid var(--dk-shell-line);
     border-radius: 10px;
-    background: var(--reader-surface);
+    background: var(--dk-shell-surface);
     box-shadow: 0 6px 24px #0003;
     z-index: 4;
   }
 }
 
-@container reader (max-width: 640px) {
+@container dk-shell (max-width: 640px) {
   .reader-shell .mainContainer {
     --toolbar-height: 96px;
-  }
-  .reader-shell-header,
-  .reader-shell-status {
-    padding-inline: 12px;
-  }
-  .reader-shell-theme {
-    font-size: 0;
-  }
-  .reader-shell-theme select {
-    font-size: 13px;
   }
   .reader-shell .toolbarViewer {
     display: grid;
@@ -293,25 +196,5 @@
   }
   .reader-shell .secondaryToolbar .visibleMediumView:not(.hidden, [hidden]) {
     display: inline-block !important;
-  }
-}
-
-@media (forced-colors: active) {
-  .reader-shell,
-  .reader-shell[data-reader-theme] {
-    --reader-surface: Canvas;
-    --reader-canvas: Canvas;
-    --reader-text: CanvasText;
-    --reader-muted: CanvasText;
-    --reader-line: ButtonBorder;
-    --reader-accent: Highlight;
-    --reader-hover: Canvas;
-  }
-}
-
-@media print {
-  .reader-shell-header,
-  .reader-shell-status {
-    display: none;
   }
 }

@@ -1,23 +1,43 @@
 // Presentation only: the host adapter supplies document state and owns commands.
+// Generic chrome (header/status/theme) comes from @document-kits/shell — this
+// module layers the pdf.js-template-specific surgery on top: toolbar
+// regrouping, the responsive Tools toggle, and the geometry overrides that
+// live in reader_shell.css.
+import { mountShellChrome } from "@document-kits/shell";
+
+// Chrome controllers keyed by root element: decorateReaderShell mounts the
+// chrome at template-clone time (no container/signal yet), bindReaderShell
+// retrieves it when the app binds events and attaches the AbortSignal.
+const chromeByRoot = new WeakMap();
+
+// Unique across every viewer instance sharing the document (aria-controls).
 let nextShellId = 0;
+
+// updateShell() with no arguments resets every slot (pagesdestroy).
+const RESET = {
+  title: "Document",
+  page: 0,
+  total: 0,
+  percentage: null,
+  scale: 0,
+  message: "",
+};
 
 export function decorateReaderShell(fragment) {
   const q = (id) => fragment.querySelector(`[data-dom-id="${id}"]`);
   const root = q("outerContainer");
   root.classList.add("reader-shell");
-  const header = document.createElement("header");
-  header.className = "reader-shell-header";
-  header.innerHTML = `
-    <span class="reader-shell-mark" aria-hidden="true">D</span>
-    <span class="reader-shell-title">Document</span>
-    <label class="reader-shell-theme">Theme
-      <select aria-label="Reader theme">
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>`;
-  q("mainContainer").prepend(header);
+
+  // Generic header + status bar (mountShellChrome also adds .dk-shell and
+  // wires the theme select; signal arrives later via attachSignal).
+  const mainContainer = q("mainContainer");
+  const chrome = mountShellChrome({
+    root,
+    headerParent: mainContainer,
+    footerParent: mainContainer,
+    mark: "D",
+  });
+  chromeByRoot.set(root, chrome);
 
   const group = (name, nodes) => {
     const el = document.createElement("div");
@@ -45,29 +65,16 @@ export function decorateReaderShell(fragment) {
   toolsToggle.setAttribute("aria-controls", editorTools.id);
   editorTools.before(toolsToggle);
 
-  const footer = document.createElement("footer");
-  footer.className = "reader-shell-status";
-  footer.innerHTML = `
-    <span class="reader-shell-position" role="status" aria-label="Reading position">— / —</span>
-    <progress class="reader-shell-progress" value="0" max="1" aria-label="Page position"></progress>
-    <span class="reader-shell-scale" aria-label="Zoom level">—</span>`;
-  q("mainContainer").append(footer);
   return fragment;
 }
 
 export function bindReaderShell(container, { signal }) {
   const root = container.querySelector(".reader-shell");
-  if (!root) {
+  const chrome = root && chromeByRoot.get(root);
+  if (!chrome) {
     return () => {};
   }
-  const theme = root.querySelector(".reader-shell-theme select");
-  theme.addEventListener(
-    "change",
-    () => {
-      root.dataset.readerTheme = theme.value;
-    },
-    { signal }
-  );
+  chrome.attachSignal(signal);
 
   const tools = root.querySelector(".reader-shell-tools-toggle");
   const setToolsOpen = (open) => {
@@ -92,20 +99,5 @@ export function bindReaderShell(container, { signal }) {
     { signal }
   );
 
-  const title = root.querySelector(".reader-shell-title");
-  const position = root.querySelector(".reader-shell-position");
-  const progress = root.querySelector(".reader-shell-progress");
-  const scaleLabel = root.querySelector(".reader-shell-scale");
-  const numbers = new Intl.NumberFormat();
-  const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 0 });
-  return ({ title: name = "Document", page = 0, total = 0, scale = 0, message = "" } = {}) => {
-    title.textContent = name;
-    title.title = name;
-    position.textContent =
-      message || (total > 0 ? `${numbers.format(page)} / ${numbers.format(total)}` : "— / —");
-    progress.max = total || 1;
-    progress.value = page;
-    progress.hidden = !total;
-    scaleLabel.textContent = scale > 0 ? percent.format(scale) : "—";
-  };
+  return (state) => chrome.update(state ?? RESET);
 }

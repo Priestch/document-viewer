@@ -23,13 +23,17 @@ function fromLocation(loc) {
   return {
     page: typeof loc.page === "number" ? loc.page : 0,
     percentage: typeof loc.percentage === "number" ? loc.percentage : null,
+    section: typeof loc.sectionIndex === "number" ? loc.sectionIndex : null,
   };
 }
 
 /**
- * Bind reader chrome to a mounted engine. Prerequisite: `engine.mount(host)`
- * has been awaited. The shell never destroys the engine (ownership stays
- * with the host); destroy() only removes chrome and listeners.
+ * Bind reader chrome to an engine. Call BEFORE `engine.mount(host)` so the
+ * engine lays out inside its final geometry (mount-time measurement and
+ * later reparenting do not mix — paginators that measure the host on first
+ * layout end up with zero-width frames). The shell never destroys the
+ * engine (ownership stays with the host); destroy() only removes chrome and
+ * listeners.
  *
  * @param {DocumentEngine} engine
  * @param {object} options
@@ -79,15 +83,23 @@ export function createShell(engine, options) {
     chrome.setTheme(theme);
   }
 
+  const refresh = async () => {
+    try {
+      renderLocation(await engine.getPosition());
+    } catch {
+      /* position failures surface via the engine "error" channel */
+    }
+  };
+
   const run = async (command) => {
     // Command feedback never depends on the relocate event: await the
     // command, then refresh from getPosition() (the poll-free fallback for
     // non-emitting engines).
     try {
       await command();
-      renderLocation(await engine.getPosition());
+      await refresh();
     } catch {
-      /* command/position failures surface via the engine "error" channel */
+      /* command failures surface via the engine "error" channel */
     }
   };
 
@@ -164,13 +176,7 @@ export function createShell(engine, options) {
     }
   };
   if (poll !== false) {
-    pollId = setInterval(async () => {
-      try {
-        renderLocation(await engine.getPosition());
-      } catch {
-        /* transient engine errors surface via the "error" channel */
-      }
-    }, poll);
+    pollId = setInterval(() => refresh(), poll);
   }
 
   engine.on("relocate", (loc) => {
@@ -180,6 +186,11 @@ export function createShell(engine, options) {
   engine.on("error", (err) => {
     chrome.update({ message: err instanceof Error ? err.message : String(err) });
   });
+
+  // Initial paint: the engine's mount-time relocate fired before we
+  // attached (createShell runs after mount()), so pull the position once —
+  // this also covers non-emitting engines before the first command.
+  refresh();
 
   return {
     destroy: () => {

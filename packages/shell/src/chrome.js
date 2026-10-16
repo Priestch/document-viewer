@@ -16,6 +16,8 @@ import { createThemeController } from "./theme.js";
  * @property {number} [total] Total pages — host-supplied (not in the engine
  *   contract); omit for reflowing formats.
  * @property {number} [percentage] 0–1, drives the progress bar.
+ * @property {number} [section] 0-based section index (reflowing engines);
+ *   shown as "§N+1 ·" ahead of the percentage.
  * @property {number} [scale] Zoom percent (85 → "85%"). Display-only: zoom
  *   is not in the engine contract, the shell never issues zoom commands.
  * @property {string} [message] Transient/error message; overrides the
@@ -100,7 +102,15 @@ export function mountShellChrome(options) {
    *   reflowing engines report 0–1 (0 is a real position and renders "0%").
    * @type {Omit<Required<ShellState>, "percentage"> & {percentage: number | null}}
    */
-  let state = { title, page: 0, total: 0, percentage: null, scale: 0, message: "" };
+  let state = {
+    title,
+    page: 0,
+    total: 0,
+    percentage: null,
+    section: null,
+    scale: 0,
+    message: "",
+  };
 
   const render = () => {
     titleEl.textContent = state.title;
@@ -120,7 +130,9 @@ export function mountShellChrome(options) {
           ? `${numbers.format(state.page)} / ${numbers.format(state.total)}`
           : `page ${numbers.format(state.page)}`
         : state.percentage != null
-        ? percent.format(state.percentage)
+        ? `${
+            state.section != null ? `§${numbers.format(state.section + 1)} · ` : ""
+          }${percent.format(state.percentage)}`
         : "— / —");
     progress.value = ratio ?? 0;
     progress.hidden = ratio == null;

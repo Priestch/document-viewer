@@ -66,6 +66,9 @@ importers:
       '@document-kits/epub-engine':
         specifier: workspace:*
         version: link:../packages/epub-engine
+      '@document-kits/shell':
+        specifier: workspace:*
+        version: link:../packages/shell
       '@document-kits/viewer':
         specifier: workspace:*
         version: link:../packages/document-viewer

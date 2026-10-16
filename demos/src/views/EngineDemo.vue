@@ -1,7 +1,9 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { onBeforeUnmount, ref } from "vue";
 
 import { coerceLocation, openDocument } from "@document-kits/engine-core";
+import { createShell } from "@document-kits/shell";
+import "@document-kits/shell/shell.css";
 
 // Engines load on demand: the first open of a format pulls its package
 // chunk (CSS and book worker included) and registers it with engine-core;
@@ -23,43 +25,43 @@ const ensureEngine = (format) => {
 
 const host = ref(null);
 const status = ref("点击按钮打开文档");
-const pageValue = ref("1");
-const pageMin = ref("1");
-const pageMax = ref("999");
 const fileInput = ref(null);
 
 /** @type {import("vue").ShallowRef<any>} */
 let engine = null;
+// Reader chrome from @document-kits/shell — the same package the pdf.js app
+// path composes, bound to the engine interface (zero format checks).
+let shell = null;
 
-const sync = async () => {
-  if (!engine) return;
-  const pos = await engine.getPosition();
-  const caps = engine.capabilities();
-  // capabilities 驱动控件语义（红线 2：UI 零格式判断）
-  const stable = caps.pagination === "stable";
-  pageMin.value = stable ? "1" : "0";
-  pageMax.value = stable ? "999" : "100";
-  const unit = stable ? `第 ${pos.page} 页` : `节 ${pos.sectionIndex ?? "?"}`;
-  status.value =
-    `${engine.format()} · ${unit} · ${(pos.percentage * 100).toFixed(0)}% · ` +
-    (pos.nativeAddress ? String(pos.nativeAddress).slice(0, 28) + "…" : `page ${pos.page}`);
-  localStorage.setItem("engine-demo:last", JSON.stringify({ fmt: engine.format(), pos }));
-};
+// Location 往返持久化：relocate 事件顺带充当 E2E 探针（demo 关闭了
+// shell 的轮询兜底，两者都走事件路径）。The host — not the shell — owns
+// the engine and the persisted position.
+const persist = (fmt, pos) =>
+  localStorage.setItem("engine-demo:last", JSON.stringify({ fmt, pos }));
 
 const open = async (format, source) => {
   if (engine) engine.destroy();
+  shell?.destroy();
+  shell = null;
   if (host.value) host.value.innerHTML = "";
   status.value = "加载格式引擎…";
-  await ensureEngine(format);
-  engine = await openDocument(source, { format });
-  await engine.mount(host.value);
-  // Location 往返：恢复上次位置
+  // Location 往返：读档必须在挂载之前——mount 的首次 relocate 就会
+  // persist 当前位置，晚读会被覆写。
   let last = null;
   try {
     last = JSON.parse(localStorage.getItem("engine-demo:last") ?? "null");
   } catch {
     /* corrupt storage falls through to start */
   }
+  await ensureEngine(format);
+  engine = await openDocument(source, { format });
+  engine.on("relocate", (pos) => persist(format, pos));
+  // Chrome wraps the host BEFORE the engine mounts into it: engines that
+  // measure the host during first layout (the paginator) must see their
+  // final geometry. poll:false keeps the demo on the pure event path (both
+  // first-party engines emit relocate).
+  shell = createShell(engine, { host: host.value, poll: false, mark: "D" });
+  await engine.mount(host.value);
   // docId guard: a saved position from a DIFFERENT book of the same format
   // must not be restored (its CFI cannot resolve here — Location.docId
   // exists for exactly this)
@@ -68,7 +70,6 @@ const open = async (format, source) => {
   if (last?.fmt === format && last.pos && sameDoc) {
     await engine.goTo(coerceLocation(last.pos) ?? { version: 1, percentage: 0 });
   }
-  await sync();
 };
 
 const onFilePicked = (event) => {
@@ -82,7 +83,7 @@ const onFilePicked = (event) => {
     ? "epub"
     : name.endsWith(".cbz")
     ? "cbz"
-    : name.endsWith(".fb2") || name.endsWith(".fb2.zip") || name.endsWith(".fbz")
+    : name.endsWith(".fb2") || name.endsWith(".fbz")
     ? "fb2"
     : name.endsWith(".mobi") || name.endsWith(".azw3")
     ? "mobi"
@@ -95,18 +96,9 @@ const onFilePicked = (event) => {
   event.target.value = "";
 };
 
-const jump = async () => {
-  if (!engine) return;
-  const stable = engine.capabilities().pagination === "stable";
-  const loc = stable
-    ? { version: 1, page: Number(pageValue.value), percentage: 0 }
-    : { version: 1, percentage: Number(pageValue.value) / 100 };
-  await engine.goTo(coerceLocation(loc));
-  await sync();
-};
-
-onMounted(() => sync());
 onBeforeUnmount(() => {
+  shell?.destroy();
+  shell = null;
   engine?.destroy();
   engine = null;
 });
@@ -123,21 +115,7 @@ onBeforeUnmount(() => {
       <button @click="open('fb2', './alice.fb2')">打开 FB2</button>
       <button @click="open('mobi', './alice.mobi')">打开 MOBI</button>
       <button @click="fileInput?.click()">打开本地文件…</button>
-      <input
-        ref="fileInput"
-        type="file"
-        accept=".pdf,.epub,.cbz,.fb2,.fbz,.mobi,.azw3,application/pdf,application/epub+zip,application/vnd.comicbook+zip,application/x-fictionbook+xml"
-        hidden
-        @change="onFilePicked"
-      />
       <span class="sep" />
-      <button @click="engine?.prev().then(sync)">◀ 上一页</button>
-      <button @click="engine?.next().then(sync)">下一页 ▶</button>
-      <span>
-        页码/进度
-        <input v-model="pageValue" type="number" :min="pageMin" :max="pageMax" />
-        <button @click="jump">跳转</button>
-      </span>
       <span class="status">{{ status }}</span>
     </div>
     <div ref="host" class="host"></div>
@@ -164,9 +142,6 @@ onBeforeUnmount(() => {
   padding: 4px 12px;
   cursor: pointer;
 }
-.bar input[type="number"] {
-  width: 56px;
-}
 .sep {
   width: 1px;
   height: 20px;
@@ -178,6 +153,6 @@ onBeforeUnmount(() => {
 .host {
   position: relative;
   flex: 1;
-  overflow: auto;
+  min-height: 0;
 }
 </style>

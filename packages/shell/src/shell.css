@@ -56,6 +56,15 @@
   flex: 1;
   min-height: 0;
   position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Stretch the host element the engine mounted into (hosts typically pass a
+   plain container; engines size themselves 100% of it). */
+.dk-shell-body > * {
+  flex: 1;
+  min-height: 0;
 }
 
 .dk-shell-header,

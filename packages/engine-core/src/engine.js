@@ -52,12 +52,43 @@
  * @property {() => AsyncIterableIterator<{str: string, page?: number, index?: number}>} getTextContent
  *   Stream text content for search/export. Geometry is engine-native and
  *   deliberately not unified (research doc §4).
- * @property {(name: "error", cb: (err: Error) => void) => void} on Subscribe to
- *   engine errors. Bridges formats that lack an error channel (foliate
- *   swallows failures into console.warn — spike gap B).
+ * @property {(name: "error" | "relocate", cb: (payload: Error | Location) => void) => void} on
+ *   Subscribe to engine events:
+ *   - "error": payload is an Error. Bridges formats that lack an error
+ *     channel (foliate swallows failures into console.warn — spike gap B).
+ *   - "relocate": payload is a v1 Location, built by the same code path as
+ *     getPosition(). See the relocate contract below.
  * @property {() => void} destroy Release all resources (iframes, blob URLs,
  *   workers). The engine is unusable afterwards.
  */
+
+// The "relocate" event contract:
+//
+// When it fires:
+// - once after mount() establishes the initial position;
+// - after every subsequent change a getPosition() call would observe (page
+//   turns, goTo, user scrolling). For command-driven changes (goTo/next/
+//   prev) it fires BEFORE that call's promise resolves, always AFTER the
+//   engine's internal state is updated (an immediately-following
+//   getPosition() agrees with the payload). Delivery may be sync or async.
+//
+// Payload:
+// - exactly what getPosition() would return at that moment — same versioned
+//   Location, percentage always present. Engines MUST build both through
+//   the same helper so the two shapes cannot drift apart. No event-wrapper
+//   object ({location, reason} &co.) in v1; a richer sibling event can be
+//   added later without breaking anyone.
+// - listener exceptions must not escape (per-listener try/catch, same as
+//   the "error" channel).
+// - duplicates: engines SHOULD avoid redundant emissions; hosts MUST
+//   tolerate them (shells dedupe against the last rendered state).
+//
+// Support level: OPTIONAL for third-party engines, REQUIRED for first-party
+// ones. assertEngineShape deliberately does not check it — relocate is a
+// pure optimization over polling getPosition() (every host has a working
+// fallback), so absence marks an unoptimized engine, not an incapable one;
+// failing it would reject engines for zero functional gain. "error" has no
+// such fallback, which is why its support is part of the method contract.
 
 /** The validated method surface (spike-verified). */
 export const ENGINE_METHODS = [

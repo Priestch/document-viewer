@@ -149,6 +149,12 @@ importers:
         specifier: ^0.8.0
         version: 0.8.3
 
+  packages/shell:
+    dependencies:
+      '@document-kits/engine-core':
+        specifier: workspace:*
+        version: link:../engine-core
+
   website:
     devDependencies:
       vitepress:

@@ -1,0 +1,195 @@
+/* @document-kits/shell — generic chrome tokens + styles.
+   Content colors and rendering remain engine-owned: the theme attribute
+   (data-dk-theme) lives on the shell root and must never leak into engine
+   content. pdf.js-template-specific overrides stay in @document-kits/viewer
+   (reader_shell.css) and layer ON TOP of this file. */
+
+.dk-shell {
+  --dk-shell-surface: #ffffff;
+  --dk-shell-canvas: #edf0f5;
+  --dk-shell-text: #263449;
+  --dk-shell-muted: #58677b;
+  --dk-shell-line: #dbe2ec;
+  --dk-shell-accent: #345dcc;
+  --dk-shell-hover: #e8eefc;
+  --dk-shell-header-height: 48px;
+  --dk-shell-status-height: 30px;
+  color-scheme: light;
+  color: var(--dk-shell-text);
+  font: 13px/1.4 system-ui, sans-serif;
+  container: dk-shell / inline-size;
+}
+
+@media (prefers-color-scheme: dark) {
+  .dk-shell:not([data-dk-theme="light"]) {
+    --dk-shell-surface: #202938;
+    --dk-shell-canvas: #141b26;
+    --dk-shell-text: #e2e9f5;
+    --dk-shell-muted: #a9b8ce;
+    --dk-shell-line: #3c495d;
+    --dk-shell-accent: #9ab7ff;
+    --dk-shell-hover: #334461;
+    color-scheme: dark;
+  }
+}
+
+.dk-shell[data-dk-theme="dark"] {
+  --dk-shell-surface: #202938;
+  --dk-shell-canvas: #141b26;
+  --dk-shell-text: #e2e9f5;
+  --dk-shell-muted: #a9b8ce;
+  --dk-shell-line: #3c495d;
+  --dk-shell-accent: #9ab7ff;
+  --dk-shell-hover: #334461;
+  color-scheme: dark;
+}
+
+/* Engine-path layout: header / body / status as a flex column. The pdf.js
+   app path overrides this with its own mainContainer geometry. */
+.dk-shell:has(> .dk-shell-body) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.dk-shell-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.dk-shell-header,
+.dk-shell-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 18px;
+  background: var(--dk-shell-surface);
+  box-sizing: border-box;
+}
+
+.dk-shell-header {
+  height: var(--dk-shell-header-height);
+  flex: none;
+  border-bottom: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--dk-shell-accent);
+  color: var(--dk-shell-surface);
+  font-weight: 750;
+}
+
+.dk-shell-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.dk-shell-theme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dk-shell-muted);
+}
+
+/* Scope control styling to shell-owned chrome (header/status) so hosts
+   with their own toolbars (the pdf.js app path) keep their look. */
+.dk-shell-header :is(select, button, input),
+.dk-shell-status :is(select, button, input) {
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 7px;
+  padding: 5px 8px;
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
+  font: inherit;
+}
+
+.dk-shell-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.dk-shell-nav button {
+  width: 28px;
+  padding: 5px 0;
+  line-height: 1;
+}
+
+.dk-shell-nav button:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-jump {
+  width: 56px;
+  padding: 5px 6px;
+}
+
+/* Flex-child status bar (engine path). The pdf.js app path absolutely
+   positions the status bar against its own mainContainer instead. */
+.dk-shell:has(> .dk-shell-body) > .dk-shell-status {
+  flex: none;
+  height: var(--dk-shell-status-height);
+  border-top: 1px solid var(--dk-shell-line);
+  color: var(--dk-shell-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dk-shell-progress {
+  flex: 1;
+  min-width: 20px;
+  max-width: 160px;
+  height: 4px;
+  accent-color: var(--dk-shell-accent);
+}
+
+.dk-shell-scale {
+  margin-inline-start: auto;
+}
+
+.dk-shell-header :is(button, select, input):focus-visible,
+.dk-shell-status :is(button, select, input):focus-visible {
+  outline: 2px solid var(--dk-shell-accent);
+  outline-offset: 2px;
+}
+
+@container dk-shell (max-width: 640px) {
+  .dk-shell-header,
+  .dk-shell-status {
+    padding-inline: 12px;
+  }
+  .dk-shell-theme {
+    font-size: 0;
+  }
+  .dk-shell-theme select {
+    font-size: 13px;
+  }
+}
+
+@media (forced-colors: active) {
+  .dk-shell,
+  .dk-shell[data-dk-theme] {
+    --dk-shell-surface: Canvas;
+    --dk-shell-canvas: Canvas;
+    --dk-shell-text: CanvasText;
+    --dk-shell-muted: CanvasText;
+    --dk-shell-line: ButtonBorder;
+    --dk-shell-accent: Highlight;
+    --dk-shell-hover: Canvas;
+  }
+}
+
+@media print {
+  .dk-shell-header,
+  .dk-shell-status {
+    display: none;
+  }
+}

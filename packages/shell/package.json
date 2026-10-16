@@ -1,0 +1,17 @@
+{
+  "name": "@document-kits/shell",
+  "version": "0.1.0",
+  "description": "Framework-free reader chrome (header/footer/theme) for any DocumentEngine. Presentation only: state comes in through update()/engine events, commands go out through the engine interface. Zero dependencies beyond engine-core, source ESM, no build step, never inspects engine.format().",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./shell.css": "./src/shell.css",
+    "./*.js": "./src/*.js"
+  },
+  "dependencies": {
+    "@document-kits/engine-core": "workspace:*"
+  },
+  "author": "Priestch",
+  "license": "MIT",
+  "private": true
+}

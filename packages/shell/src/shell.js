@@ -1,0 +1,196 @@
+// createShell — bind full reader chrome to a DocumentEngine. Wraps the host
+// (the element the engine mounted into) in a dk-shell root: header + host +
+// status footer. All control gating is capabilities-driven (red line 2):
+// zero format checks anywhere in this package.
+
+import { mountShellChrome } from "./chrome.js";
+
+/**
+ * @typedef {import("./chrome.js").ShellState} ShellState
+ * @typedef {import("@document-kits/engine-core").DocumentEngine} DocumentEngine
+ * @typedef {import("@document-kits/engine-core").Location} Location
+ */
+
+/**
+ * Map a v1 Location (from on("relocate") or getPosition()) to render state.
+ * Stable pagination prefers the page fields; reflowing engines drive the
+ * label purely by percentage (page stays 0 so the percentage branch wins).
+ *
+ * @param {Location} loc
+ * @returns {ShellState}
+ */
+function fromLocation(loc) {
+  return {
+    page: typeof loc.page === "number" ? loc.page : 0,
+    percentage: typeof loc.percentage === "number" ? loc.percentage : null,
+  };
+}
+
+/**
+ * Bind reader chrome to a mounted engine. Prerequisite: `engine.mount(host)`
+ * has been awaited. The shell never destroys the engine (ownership stays
+ * with the host); destroy() only removes chrome and listeners.
+ *
+ * @param {DocumentEngine} engine
+ * @param {object} options
+ * @param {HTMLElement} options.host Element the engine mounted into.
+ * @param {AbortSignal} [options.signal] Extra teardown path besides destroy().
+ * @param {"system" | "light" | "dark"} [options.theme]
+ * @param {string} [options.mark]
+ * @param {string} [options.title] Fallback until getMetadata() resolves.
+ * @param {number | false} [options.poll=400] Fallback getPosition() interval
+ *   for engines that do not emit "relocate"; permanently stops after the
+ *   first relocate arrives (compliant engines pay zero steady-state cost).
+ * @returns {{
+ *   destroy: () => void,
+ *   update: (state: ShellState) => void,
+ *   setTheme: (t: "system" | "light" | "dark") => void,
+ *   element: HTMLElement,
+ * }}
+ */
+export function createShell(engine, options) {
+  const { host, signal, theme, mark, title, poll = 400 } = options;
+
+  const ac = new AbortController();
+  if (signal) {
+    signal.addEventListener("abort", () => ac.abort(), { once: true });
+  }
+
+  // Wrap the host: root (header / body / status) takes over host's position.
+  const root = document.createElement("div");
+  const body = document.createElement("div");
+  body.className = "dk-shell-body";
+  host.replaceWith(root);
+  root.append(body);
+  body.append(host);
+
+  const caps = engine.capabilities();
+  const stable = caps.pagination === "stable";
+
+  const chrome = mountShellChrome({
+    root,
+    headerParent: root,
+    footerParent: root,
+    mark,
+    title,
+    signal: ac.signal,
+  });
+  if (theme) {
+    chrome.setTheme(theme);
+  }
+
+  const run = async (command) => {
+    // Command feedback never depends on the relocate event: await the
+    // command, then refresh from getPosition() (the poll-free fallback for
+    // non-emitting engines).
+    try {
+      await command();
+      renderLocation(await engine.getPosition());
+    } catch {
+      /* command/position failures surface via the engine "error" channel */
+    }
+  };
+
+  // Engine-bound controls injected into the generic status bar (before the
+  // position slot so reading order is controls → position → progress).
+  const status = chrome.elements.status;
+  const nav = document.createElement("div");
+  nav.className = "dk-shell-nav";
+  nav.setAttribute("role", "group");
+  nav.setAttribute("aria-label", "Page navigation");
+  const navButtons = [
+    ["prev", "‹", "Previous"],
+    ["next", "›", "Next"],
+  ];
+  for (const [cmd, glyph, label] of navButtons) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `dk-shell-${cmd}`;
+    button.textContent = glyph;
+    button.setAttribute("aria-label", label);
+    button.addEventListener("click", () => run(() => engine[cmd]()), { signal: ac.signal });
+    nav.append(button);
+  }
+
+  const jump = document.createElement("input");
+  jump.type = "number";
+  jump.className = "dk-shell-jump";
+  jump.setAttribute("aria-label", stable ? "Go to page" : "Go to percent");
+  jump.min = stable ? "1" : "0";
+  jump.max = stable ? "" : "100";
+  jump.placeholder = stable ? "page" : "%";
+  jump.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Enter" || jump.value === "") {
+        return;
+      }
+      const value = Number(jump.value);
+      const loc = stable
+        ? { version: 1, page: value }
+        : { version: 1, percentage: Math.min(100, Math.max(0, value)) / 100 };
+      run(() => engine.goTo(loc));
+    },
+    { signal: ac.signal }
+  );
+
+  const positionSlot = /** @type {HTMLElement} */ (status.querySelector(".dk-shell-position"));
+  positionSlot.before(nav, jump);
+
+  engine.getMetadata().then(
+    (meta) => chrome.setTitle(meta.title || title || "Document"),
+    () => {} /* metadata is cosmetic; keep the fallback title */
+  );
+
+  // Dedupe key of the last rendered location (contract: hosts tolerate
+  // duplicate relocations, shells collapse them).
+  let lastKey = "";
+  const renderLocation = (loc) => {
+    const key = `${loc.page ?? ""}|${loc.sectionIndex ?? ""}|${loc.percentage ?? ""}|${
+      loc.nativeAddress ?? ""
+    }`;
+    if (key === lastKey) {
+      return;
+    }
+    lastKey = key;
+    chrome.update(fromLocation(loc));
+  };
+
+  let pollId = null;
+  const stopPoll = () => {
+    if (pollId != null) {
+      clearInterval(pollId);
+      pollId = null;
+    }
+  };
+  if (poll !== false) {
+    pollId = setInterval(async () => {
+      try {
+        renderLocation(await engine.getPosition());
+      } catch {
+        /* transient engine errors surface via the "error" channel */
+      }
+    }, poll);
+  }
+
+  engine.on("relocate", (loc) => {
+    stopPoll();
+    renderLocation(/** @type {Location} */ (loc));
+  });
+  engine.on("error", (err) => {
+    chrome.update({ message: err instanceof Error ? err.message : String(err) });
+  });
+
+  return {
+    destroy: () => {
+      stopPoll();
+      chrome.destroy();
+      // Unwrap the host back to its original DOM position.
+      root.replaceWith(host);
+      ac.abort();
+    },
+    update: chrome.update,
+    setTheme: chrome.setTheme,
+    element: root,
+  };
+}

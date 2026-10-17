@@ -48,7 +48,23 @@
  * @property {(href: string) => Promise<{index: number, anchor: (doc: Document) => Range | Element | number | null} | null>} resolveHref
  *   Resolve an engine-native link address (TOC href, outline dest) to a unit
  *   index plus a lazy anchor resolved against the loaded document. Engines
- *   without DOM-backed documents resolve to a numeric anchor or null.
+ *   without DOM-backed documents resolve to a numeric anchor or null. The
+ *   anchor is LAZY: hosts return the function untouched; whoever navigates
+ *   evaluates it against the then-loaded document.
+ * @property {(href: string) => Promise<void>} [goToRef] OPTIONAL. Navigate to
+ *   an engine-native address exactly as produced by getOutline()
+ *   OutlineItem.href (same input space as resolveHref). MUST use the same
+ *   navigation path as goTo, so the "relocate" contract applies unchanged
+ *   (fires before the promise resolves). Rejects (throws, no "error" event)
+ *   for addresses it cannot resolve. External URLs (http/https/mailto) are
+ *   outside this contract — hosts intercept them before calling.
+ * @property {(multiplier: number) => Promise<void>} [setZoom] OPTIONAL, gated
+ *   by capabilities.zoom. 1.0 = the engine's default presentation size.
+ *   Multiplier semantics follow pagination: "stable" → presentation scale,
+ *   "reflowing" → font size. Engines clamp to [0.5, 3.0].
+ * @property {() => Promise<number>} [getZoom] OPTIONAL, gated by
+ *   capabilities.zoom. Current multiplier (1.0 before any setZoom) — the
+ *   initial-paint source for hosts.
  * @property {() => AsyncIterableIterator<{str: string, page?: number, index?: number}>} getTextContent
  *   Stream text content for search/export. Geometry is engine-native and
  *   deliberately not unified (research doc §4).
@@ -89,6 +105,14 @@
 // fallback), so absence marks an unoptimized engine, not an incapable one;
 // failing it would reject engines for zero functional gain. "error" has no
 // such fallback, which is why its support is part of the method contract.
+
+// Optional methods — goToRef / setZoom / getZoom:
+//
+// Deliberately NOT in ENGINE_METHODS / assertEngineShape, for the same
+// reason as "relocate": their absence marks a less-capable engine, not an
+// invalid one. Hosts gate on the corresponding capability (outline, zoom)
+// plus a typeof check, and degrade gracefully (no outline panel, no zoom
+// controls) when either is missing.
 
 /** The validated method surface (spike-verified). */
 export const ENGINE_METHODS = [

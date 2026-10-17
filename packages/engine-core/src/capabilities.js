@@ -37,6 +37,10 @@
  * @property {boolean} textStyle Whether text styling (font size, family,
  *   line height) is adjustable.
  * @property {boolean} outline Whether getOutline returns a real tree.
+ * @property {boolean} [zoom] Whether presentation size is adjustable through
+ *   the optional setZoom/getZoom methods. Semantics follow pagination:
+ *   "stable" → zoom = scale; "reflowing" → zoom ≡ font size (the header
+ *   comment's mapping).
  * @property {boolean} annotationEditing Whether annotations can be
  *   created/edited through the engine (annotation anchoring is engine-native).
  * @property {boolean} tts Whether text-to-speech ranges are available.

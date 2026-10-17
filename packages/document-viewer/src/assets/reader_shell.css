@@ -40,10 +40,15 @@
   min-width: 0;
 }
 
-.reader-shell .toolbarContainer {
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .toolbarContainer {
   --toolbar-bg-color: var(--dk-shell-surface);
   --toolbar-box-shadow: none;
   border-bottom: 1px solid var(--dk-shell-line);
+  /* the theme collapses the toolbar to content height and zeroes its
+     padding (height: unset; padding: 0, both at id specificity); restore
+     our metrics — the id-prefixed selector is required to outrank it */
+  height: var(--toolbar-height);
+  padding: var(--toolbar-vertical-padding) var(--toolbar-horizontal-padding);
 }
 
 .reader-shell .toolbarViewer {
@@ -142,6 +147,39 @@
 
 .reader-shell .dk-shell-scale {
   margin-inline-start: auto;
+}
+
+/* ---- layout restoration over the vendored theme ----
+   The theme ships a grid mainContainer for its own toolbar-vertical /
+   toolbar-at-bottom / sidebarOpen variants (their fork's DOM — our
+   viewsManager fork never matches those). Our chrome (header prepended,
+   status appended, absolute viewerContainer insets) assumes the upstream
+   flow, so the structural declarations are re-asserted here at higher
+   specificity; the theme keeps contributing controls/icons/typography. */
+.reader-shell :is(#mainContainer, [data-dom-id="mainContainer"]) {
+  display: block;
+  width: auto;
+}
+
+.reader-shell :is(#mainContainer, [data-dom-id="mainContainer"]) .toolbar {
+  grid-area: unset;
+  position: static;
+  width: auto;
+}
+
+.reader-shell :is(#viewerContainer, [data-dom-id="viewerContainer"]):not(.pdfPresentationMode) {
+  grid-area: unset;
+  margin-inline-start: 0;
+  inset-inline: 0;
+}
+
+/* Re-assert the viewsManager shift the theme's grid/margin layout would
+   have swallowed (upstream expresses it at (1,1,0); ours must outrank the
+   inset-inline reset above while mirroring its semantics). */
+.reader-shell.viewsManagerOpen
+  :is(#viewerContainer, [data-dom-id="viewerContainer"]):not(.pdfPresentationMode) {
+  inset-inline-start: var(--viewsManager-width, 0);
+  transition-property: inset-inline-start;
 }
 
 .reader-shell-tools-toggle {

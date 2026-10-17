@@ -102,6 +102,30 @@ function runSmoke(options) {
     detail: "expected shell.css + reader_shell.css appended to the native stylesheet",
   });
 
+  // Vendored PdfJsKit theme wiring: the scoped skin and its icon/font urls,
+  // with every referenced asset actually present in dist.
+  if (exists(viewerCssPath)) {
+    const themeOk =
+      checkFileContains(viewerCssPath, ".viewer-skin") &&
+      checkFileContains(viewerCssPath, "url(fonts/inter/InterVariable.woff2)");
+    const missing = [];
+    const viewerCssContents = fs.readFileSync(viewerCssPath, "utf-8");
+    for (const m of viewerCssContents.matchAll(
+      /url\(["']?(icons\/[\w.-]+|fonts\/[\w/.-]+)["']?\)/g
+    )) {
+      if (!exists(path.join(webDir, m[1]))) {
+        missing.push(m[1]);
+      }
+    }
+    checks.push({
+      name: "vendored PdfJsKit skin is wired and its assets resolve",
+      ok: themeOk && missing.length === 0,
+      detail: missing.length
+        ? `missing assets referenced by viewer.css: ${missing.join(", ")}`
+        : undefined,
+    });
+  }
+
   if (exists(appBundlePath)) {
     checks.push(
       {

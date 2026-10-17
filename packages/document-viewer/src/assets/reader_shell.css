@@ -77,6 +77,14 @@
   border-bottom-color: var(--dk-shell-line);
 }
 
+/* Same pattern, worse symptom: the theme's `#toolbarViewer > * {
+   position: unset }` strips .toolbarButtonWithContainer's relative
+   positioning, so its absolutely-positioned doorHanger (the ⋮ menu) loses
+   its anchor and floats mid-document. Restore the containing block. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .toolbarButtonWithContainer {
+  position: relative;
+}
+
 .reader-shell .toolbarViewer {
   gap: 12px;
 }

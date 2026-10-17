@@ -54,6 +54,7 @@ function fromLocation(loc) {
  *   setTheme: (t: "system" | "light" | "dark") => void,
  *   element: HTMLElement,
  *   outline: { open: () => void, close: () => void, toggle: () => void } | null,
+ *   setZoom: (multiplier: number) => void,
  * }}
  */
 export function createShell(engine, options) {
@@ -173,6 +174,61 @@ export function createShell(engine, options) {
   const positionSlot = /** @type {HTMLElement} */ (status.querySelector(".dk-shell-position"));
   positionSlot.before(nav, jump);
 
+  // Zoom controls — gated on the capability AND the optional method. The
+  // readout reuses the .dk-shell-scale slot (display-only; the shell tracks
+  // the multiplier itself, no engine event).
+  let zoomControls = null;
+  if (caps.zoom === true && typeof engine.setZoom === "function") {
+    const ZOOM_MIN = 0.5;
+    const ZOOM_MAX = 3;
+    const ZOOM_STEP = 1.2;
+    let current = 1;
+
+    const group = document.createElement("div");
+    group.className = "dk-shell-zoom";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Zoom");
+    const zoomButton = (name, glyph, label, factor) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `dk-shell-zoom-${name}`;
+      button.textContent = glyph;
+      button.setAttribute("aria-label", label);
+      button.addEventListener("click", () => applyZoom(current * factor), { signal: ac.signal });
+      return button;
+    };
+    group.append(
+      zoomButton("out", "−", "Zoom out", 1 / ZOOM_STEP),
+      zoomButton("in", "+", "Zoom in", ZOOM_STEP)
+    );
+    positionSlot.before(group);
+
+    const applyZoom = (multiplier) => {
+      current =
+        Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(multiplier) || 1)) * 100) / 100;
+      chrome.update({ scale: current });
+      run(() => engine.setZoom(current));
+    };
+
+    // Initial paint: pdf engines need their viewer mounted before getZoom
+    // is meaningful, so pull it once lazily after the first position lands.
+    let initialZoomDone = false;
+    const pullInitialZoom = () => {
+      if (initialZoomDone || typeof engine.getZoom !== "function") {
+        return;
+      }
+      initialZoomDone = true;
+      engine.getZoom().then(
+        (m) => {
+          current = typeof m === "number" && m > 0 ? m : 1;
+          chrome.update({ scale: current });
+        },
+        () => {} /* cosmetic; keep 1.0 */
+      );
+    };
+    zoomControls = { applyZoom, pullInitialZoom };
+  }
+
   engine.getMetadata().then(
     (meta) => chrome.setTitle(meta.title || title || "Document"),
     () => {} /* metadata is cosmetic; keep the fallback title */
@@ -182,6 +238,7 @@ export function createShell(engine, options) {
   // duplicate relocations, shells collapse them).
   let lastKey = "";
   const renderLocation = (loc) => {
+    zoomControls?.pullInitialZoom();
     const key = `${loc.page ?? ""}|${loc.sectionIndex ?? ""}|${loc.percentage ?? ""}|${
       loc.nativeAddress ?? ""
     }`;
@@ -229,5 +286,6 @@ export function createShell(engine, options) {
     setTheme: chrome.setTheme,
     element: root,
     outline: outline ? { open: outline.open, close: outline.close, toggle: outline.toggle } : null,
+    setZoom: (multiplier) => zoomControls?.applyZoom(multiplier),
   };
 }

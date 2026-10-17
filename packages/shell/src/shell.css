@@ -122,12 +122,14 @@
   font: inherit;
 }
 
-.dk-shell-nav {
+.dk-shell-nav,
+.dk-shell-zoom {
   display: flex;
   gap: 4px;
 }
 
-.dk-shell-nav button {
+.dk-shell-nav button,
+.dk-shell-zoom button {
   width: 28px;
   padding: 5px 0;
   line-height: 1;

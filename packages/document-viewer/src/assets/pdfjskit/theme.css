@@ -1,0 +1,1064 @@
+/* Vendored from PdfJsKit (https://github.com/GleamTech/PdfJsKit/tree/main/dist/pdfjskit), Apache-2.0 (LICENSE-PDFJSKIT).
+ * Upstream file: dist/pdfjskit/pdfjskit.min.css, vendored 2026-10-17.
+ * Scoped for the embedded app path via the transforms documented in
+ * bin/vendor-pdfjskit.mjs (viewer-skin root, data-dom-id id-rewrite, theme
+ * variants dropped in favour of the --dk-shell-* token bridge in
+ * reader_shell.css, single InterVariable face). Do not hand-edit: re-run
+ * the vendor script instead.
+ */
+.viewer-skin {
+  --font-family: InterVariable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji,
+    Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
+  --font-size: 14px;
+  --line-height: 1.5;
+  --focus-border-color: var(--button-hover-color);
+  --text-selection-bg-color: color-mix(in srgb, Highlight, transparent 75%);
+  --toolbar-icon-width: 16px;
+  --toolbar-icon-height: 16px;
+  --toolbar-button-paddingX: calc(var(--toolbar-icon-width) / 2);
+  --toolbar-button-paddingY: calc(var(--toolbar-icon-height) / 2);
+  --toolbar-button-width: calc(var(--toolbar-icon-width) + var(--toolbar-button-paddingX) * 2);
+  --toolbar-button-height: calc(var(--toolbar-icon-height) + var(--toolbar-button-paddingY) * 2);
+  --toolbar-paddingX: calc(var(--toolbar-icon-width) / 8);
+  --toolbar-paddingY: calc(var(--toolbar-icon-height) / 8);
+  --toolbar-gapX: calc(var(--toolbar-icon-width) / 4);
+  --toolbar-gapY: calc(var(--toolbar-icon-height) / 4);
+  --toolbar-border-width: calc(var(--toolbar-icon-width) / 16);
+  --toolbar-width: calc(
+    var(--toolbar-button-width) + var(--toolbar-paddingX) * 2 + var(--toolbar-border-width)
+  );
+  --toolbar-height: calc(
+    var(--toolbar-button-height) + var(--toolbar-paddingY) * 2 + var(--toolbar-border-width)
+  );
+  --toolbar-shadow-color: rgba(0, 0, 0, 0.05);
+  --button-transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --doorhanger-color: var(--toolbar-icon-bg-color);
+  --menuitem-paddingX: calc(var(--toolbar-button-paddingX) + 2px);
+  --menu-transition: all 0.15s ease-out, left 0s, top 0s, right 0s, bottom 0s;
+  --min-sidebar-width: calc(200px + var(--toolbar-width));
+  --thumbnail-border-color: var(--thumbnail-selected-color);
+  --notification-color: rgb(112 219 85);
+  --toolbarViewer-height: var(--toolbar-height);
+  --toolbarVertical-width: var(--toolbar-width);
+  --toolbarSidebar-width: var(--toolbar-width);
+  --toolbarViewer-vdir-factor: 1;
+  --treeitem-selected-hover-bg-color: var(--toggled-hover-active-btn-color);
+  --row-hover-color: var(--doorhanger-hover-bg-color);
+  box-sizing: border-box;
+  font-family: var(--font-family);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  --sidebar-width: var(--min-sidebar-width);
+  --dropdown-btn-bg-color: var(--field-bg-color);
+  --doorhanger-hover-bg-color: var(--button-hover-color);
+  --signature-bg: var(--field-bg-color);
+  --signature-hover-bg: var(--toggled-hover-active-btn-color);
+  --button-signature-active-bg: var(--toggled-hover-active-btn-color);
+  --button-signature-hover-bg: var(--doorhanger-hover-bg-color);
+  --scrollbar-color: var(--field-border-color);
+  --scrollbar-bg-color: var(--field-bg-color);
+  --scrollbar-width: thin;
+}
+.viewer-skin {
+  --treeitem-expanded-icon: url(icons/chevron-down.svg);
+  --treeitem-collapsed-icon: url(icons/chevron-right.svg);
+  --toolbarButton-editorFreeText-icon: url(icons/text.svg);
+  --toolbarButton-editorHighlight-icon: url(icons/highlighter.svg);
+  --toolbarButton-editorInk-icon: url(icons/pen.svg);
+  --toolbarButton-editorStamp-icon: url(icons/image.svg);
+  --toolbarButton-editorSignature-icon: url(icons/signature.svg);
+  --toolbarButton-editorComment-icon: url(icons/message-lines.svg);
+  --toolbarButton-menuArrow-icon: url(icons/chevron-down.svg);
+  --toolbarButton-sidebarToggle-icon: url(icons/sidebar.svg);
+  --toolbarButton-secondaryToolbarToggle-icon: url(icons/ellipsis-vertical.svg);
+  --toolbarButton-pageUp-icon: url(icons/angle-up.svg);
+  --toolbarButton-pageDown-icon: url(icons/angle-down.svg);
+  --toolbarButton-zoomOut-icon: url(icons/magnifying-glass-minus.svg);
+  --toolbarButton-zoomIn-icon: url(icons/magnifying-glass-plus.svg);
+  --toolbarButton-presentationMode-icon: url(icons/presentation-screen.svg);
+  --toolbarButton-print-icon: url(icons/print.svg);
+  --toolbarButton-openFile-icon: url(icons/folder-open.svg);
+  --toolbarButton-download-icon: url(icons/floppy-disk.svg);
+  --toolbarButton-bookmark-icon: url(icons/bookmark.svg);
+  --toolbarButton-viewThumbnail-icon: url(icons/grid-2.svg);
+  --toolbarButton-viewOutline-icon: url(icons/list-tree.svg);
+  --toolbarButton-viewAttachments-icon: url(icons/paperclip-vertical.svg);
+  --toolbarButton-viewLayers-icon: url(icons/layer-group.svg);
+  --toolbarButton-currentOutlineItem-icon: url(icons/arrows-to-line.svg);
+  --toolbarButton-search-icon: url(icons/magnifying-glass.svg);
+  --findbarButton-previous-icon: url(icons/angle-left.svg);
+  --findbarButton-next-icon: url(icons/angle-right.svg);
+  --editorParams-stampAddImage-icon: url(icons/circle-plus.svg);
+  --clear-signature-button-icon: url(icons/trash-can.svg);
+  --editor-toolbar-delete-image: var(--clear-signature-button-icon);
+  --comment-edit-button-icon: var(--toolbarButton-editorComment-icon);
+  --secondaryToolbarButton-firstPage-icon: url(icons/first-page.svg);
+  --secondaryToolbarButton-lastPage-icon: url(icons/last-page.svg);
+  --secondaryToolbarButton-rotateCcw-icon: url(icons/rotate-left.svg);
+  --secondaryToolbarButton-rotateCw-icon: url(icons/rotate-right.svg);
+  --secondaryToolbarButton-selectTool-icon: url(icons/arrow-pointer.svg);
+  --secondaryToolbarButton-handTool-icon: url(icons/hand.svg);
+  --secondaryToolbarButton-scrollPage-icon: url(icons/arrows-up-down-to-line.svg);
+  --secondaryToolbarButton-scrollVertical-icon: url(icons/arrows-up-down.svg);
+  --secondaryToolbarButton-scrollHorizontal-icon: url(icons/arrows-left-right.svg);
+  --secondaryToolbarButton-scrollWrapped-icon: url(icons/arrows-up-down-left-right.svg);
+  --secondaryToolbarButton-spreadNone-icon: url(icons/spread-none.svg);
+  --secondaryToolbarButton-spreadOdd-icon: url(icons/spread-odd.svg);
+  --secondaryToolbarButton-spreadEven-icon: url(icons/spread-even.svg);
+  --secondaryToolbarButton-documentProperties-icon: url(icons/circle-info.svg);
+  --errorDialog-icon: url(icons/circle-exclamation.svg);
+  --preparingDialog-icon: url(icons/cube-loading.svg);
+  --rotateSingle-icon: url(icons/rotate-single.svg);
+  --fullScreen-icon: url(icons/maximize.svg);
+  --download-icon: url(icons/download.svg);
+}
+@media all and (max-width: 750px) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]) .visibleMediumView:not(.hidden, [hidden]) {
+    display: inherit !important;
+  }
+}
+:is(#secondaryToolbar, [data-dom-id="secondaryToolbar"]) :is(input, button, a, select),
+:is(
+    .toolbar,
+    .editorParamsToolbar,
+    :is(#findbar, [data-dom-id="findbar"]),
+    #sidebarContainer,
+    .ui-toolbar
+  )
+  :is(input, button, select) {
+  font: inherit;
+  outline-color: transparent;
+}
+.ui-toolbar {
+  box-sizing: border-box;
+  width: 100% !important;
+  height: fit-content !important;
+  padding: var(--toolbar-paddingY) var(--toolbar-paddingX) !important;
+  background-color: var(--toolbar-bg-color) !important;
+  border-color: var(--toolbar-border-color) !important;
+  display: flex;
+  gap: var(--toolbar-gapY) var(--toolbar-gapX);
+}
+.ui-toolbar > * {
+  display: flex !important;
+  gap: inherit;
+  flex-shrink: 0;
+}
+.ui-toolbar
+  :is(
+    .toolbarButton,
+    .dropdownToolbarButton,
+    .toolbarHorizontalGroup,
+    .toolbarLabel,
+    .toolbarField .verticalToolbarSeparator,
+    .splitToolbarButtonSeparator
+  ) {
+  flex-shrink: 0;
+}
+.toolbarHorizontalGroup {
+  display: inline-flex;
+  gap: var(--toolbar-gapY) var(--toolbar-gapX);
+  justify-content: unset;
+}
+.ui-toolbar-vertical {
+  width: fit-content !important;
+  height: fit-content !important;
+  min-height: 100% !important;
+  flex-direction: column;
+}
+.ui-toolbar-vertical > * {
+  flex-direction: column;
+  height: unset !important;
+}
+.ui-toolbar-vertical .toolbarHorizontalGroup {
+  flex-direction: column;
+}
+.ui-toolbar-vertical .splitToolbarButtonSeparator,
+.ui-toolbar-vertical .verticalToolbarSeparator {
+  margin: 0 var(--toolbar-button-paddingX);
+  width: var(--toolbar-icon-height);
+  height: 0;
+  border-top: var(--toolbar-border-width) solid var(--separator-color);
+  border-left: unset;
+}
+#toolbarVertical {
+  position: absolute;
+  inset-block: var(--toolbarViewer-height) 0;
+  inset-inline-end: 0;
+  height: unset !important;
+  border-color: var(--toolbar-border-color) !important;
+  border-left: var(--toolbar-border-width) solid;
+  box-shadow: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: var(--scrollbar-width);
+  display: flex;
+}
+#toolbarVertical:dir(rtl) {
+  border-left: none;
+  border-right: var(--toolbar-border-width) solid;
+}
+.ui-menu-offsets {
+  margin: calc(var(--toolbar-paddingY) * 2 + var(--toolbar-border-width) * 2)
+    calc(var(--toolbar-paddingX) * 2 + var(--toolbar-border-width) * 2) !important;
+}
+.toolbar {
+  font: inherit;
+  z-index: unset;
+}
+.toolbar :is(.doorHanger, .doorHangerRight) {
+  z-index: 30001 !important;
+}
+:is(#toolbarContainer, [data-dom-id="toolbarContainer"]) {
+  height: unset;
+  padding: 0;
+  font: inherit;
+  box-shadow: unset;
+  border-bottom: unset;
+}
+:is(#toolbarViewer, [data-dom-id="toolbarViewer"]) {
+  justify-content: space-between;
+  border-bottom: var(--toolbar-border-width) solid;
+  box-shadow: none;
+}
+:is(#toolbarViewer, [data-dom-id="toolbarViewer"]) > * {
+  padding: 0 !important;
+  margin: 0 !important;
+  position: unset;
+  left: unset;
+  transform: unset;
+}
+:is(#toolbarContainer, [data-dom-id="toolbarContainer"]) input,
+:is(#toolbarViewer, [data-dom-id="toolbarViewer"]) input {
+  font: inherit !important;
+  line-height: var(--toolbar-icon-height) !important;
+}
+:is(#toolbarContainer, [data-dom-id="toolbarContainer"])
+  :is(#loadingBar, [data-dom-id="loadingBar"]) {
+  z-index: 1;
+}
+.toolbarButtonWithContainer {
+  height: unset;
+  position: unset;
+}
+.toolbarButtonWithContainer > .toolbarButton {
+  width: unset;
+  height: unset;
+}
+.dropdownToolbarButton,
+.toolbarButton,
+.toolbarField,
+.toolbarHorizontalGroup,
+.toolbarLabel {
+  margin: 0;
+  font-size: inherit;
+}
+.splitToolbarButtonSeparator,
+.verticalToolbarSeparator {
+  margin: var(--toolbar-button-paddingY) 0;
+  width: 0;
+  height: var(--toolbar-icon-height);
+  border-left: var(--toolbar-border-width) solid var(--separator-color);
+}
+.toolbarButton {
+  padding: var(--toolbar-button-paddingY) var(--toolbar-button-paddingX);
+  width: var(--toolbar-button-width);
+  height: var(--toolbar-button-height);
+}
+.toolbarButton::before {
+  top: var(--toolbar-button-paddingY);
+  left: var(--toolbar-button-paddingX);
+}
+.dropdownToolbarButton,
+.toolbarButton {
+  color: var(--toolbar-icon-bg-color);
+  transition: var(--button-transition);
+}
+.dropdownToolbarButton::after,
+:is(.toolbarButton, .treeItemToggler)::before {
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  width: var(--toolbar-icon-width);
+  height: var(--toolbar-icon-height);
+  background-color: var(--toolbar-icon-bg-color);
+  transition: var(--button-transition);
+}
+:is(.toolbarButton, .toolbarHorizontalGroup > .toolbarButton):focus-visible {
+  outline: var(--toolbar-border-width) solid var(--focus-border-color) !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  background-color: unset;
+}
+:is(.toolbarButton, .toolbarHorizontalGroup > .toolbarButton):hover {
+  background-color: var(--button-hover-color);
+}
+.toolbarHorizontalGroup.toggled > .toolbarButton.toggled:hover,
+:is(.toolbarButton).toggled:hover {
+  background-color: var(--toggled-hover-active-btn-color);
+}
+.toolbarField {
+  border: none;
+  padding: var(--toolbar-button-paddingY) var(--toolbar-button-paddingX);
+  line-height: var(--toolbar-icon-height) !important;
+  max-height: var(--toolbar-button-height);
+  display: block;
+  transition: var(--button-transition);
+}
+.toolbarField:hover {
+  background-color: var(--button-hover-color);
+  color: var(--toolbar-icon-hover-bg-color);
+}
+:is(#pageNumber, [data-dom-id="pageNumber"]) {
+  width: calc(var(--font-size) * 4);
+  transition-property: unset;
+}
+.toolbarLabel {
+  padding: var(--toolbar-button-paddingY) var(--toolbar-button-paddingX);
+  line-height: var(--toolbar-icon-height) !important;
+  color: var(--field-color);
+}
+.dropdownToolbarButton::after {
+  top: var(--toolbar-button-paddingY);
+  inset-inline-end: var(--toolbar-button-paddingX);
+}
+.dropdownToolbarButton > select {
+  padding: var(--toolbar-button-paddingY) var(--toolbar-button-paddingX);
+  padding-right: calc(
+    var(--toolbar-icon-width) + var(--toolbar-button-paddingX) + var(--toolbar-gapX)
+  );
+  line-height: var(--toolbar-icon-height) !important;
+  height: var(--toolbar-button-height);
+  border-radius: 2px;
+  color: var(--field-color);
+  font-size: inherit;
+  transition: var(--button-transition);
+}
+.dropdownToolbarButton > select:hover {
+  color: var(--toolbar-icon-hover-bg-color);
+}
+.dropdownToolbarButton > select > option {
+  color: var(--doorhanger-color);
+}
+:is(.dropdownToolbarButton > select, .toolbarField):focus-visible {
+  outline: var(--toolbar-border-width) solid var(--focus-border-color) !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+}
+:is(.dropdownToolbarButton > select, .toolbarField):hover {
+  background-color: var(--button-hover-color);
+  color: var(--toolbar-icon-hover-bg-color);
+}
+:is(
+    .toolbarButton,
+    .toolbarHorizontalGroup > .toolbarButton,
+    .dropdownToolbarButton > select,
+    .toolbarField
+  ):disabled {
+  pointer-events: none;
+}
+.pdfSidebarNotification::after {
+  background-color: var(--notification-color);
+}
+:is(#secondaryToolbar, [data-dom-id="secondaryToolbar"]) {
+  max-width: calc(
+    var(--toolbar-icon-width) + var(--menuitem-paddingX) * 3 + var(--font-size) * 13
+  );
+  width: 100%;
+}
+:is(#findbar, [data-dom-id="findbar"]),
+:is(#secondaryToolbar, [data-dom-id="secondaryToolbar"]),
+.editorParamsToolbar {
+  top: var(--toolbarViewer-height);
+  font: inherit;
+  font-size: inherit;
+}
+.toolbarButton.labeled {
+  padding: var(--toolbar-button-paddingY) var(--menuitem-paddingX);
+  padding-inline-start: var(--menuitem-paddingX);
+  gap: var(--menuitem-paddingX);
+  min-height: var(--toolbar-button-height);
+  outline-offset: -1px;
+  color: var(--doorhanger-color);
+  line-height: var(--toolbar-icon-height) !important;
+  font-size: inherit;
+  transition: var(--button-transition);
+}
+.toolbarButton.labeled:disabled {
+  pointer-events: none;
+}
+.toolbarButton.labeled span {
+  line-height: var(--toolbar-icon-height) !important;
+}
+.toolbarButton.labeled::before {
+  background-color: var(--doorhanger-color);
+  top: var(--toolbar-button-paddingY);
+  inset-inline-start: var(--menuitem-paddingX);
+}
+.toolbarButton.labeled:not(.toggled):focus-visible {
+  outline: var(--toolbar-border-width) solid var(--focus-border-color) !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  background-color: unset;
+}
+.toolbarButton.labeled:not(.toggled):hover {
+  background-color: var(--doorhanger-hover-bg-color);
+  color: var(--doorhanger-hover-color);
+}
+.toolbarButton.labeled:not(.toggled):hover::before {
+  background-color: var(--doorhanger-hover-color);
+}
+.toolbarButton.labeled.toggled:hover {
+  background-color: var(--toggled-hover-active-btn-color);
+}
+.doorHanger,
+.doorHangerRight {
+  animation: menuFadeIn 0.15s;
+  box-shadow: #fff 0 0 0 0, rgba(0, 0, 0, 0.05) 0 0 0 1px, rgba(0, 0, 0, 0.1) 0 10px 15px -3px,
+    rgba(0, 0, 0, 0.1) 0 4px 6px -4px;
+  background-color: var(--doorhanger-bg-color);
+  min-width: 100px;
+}
+@keyframes menuFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+:is(.doorHanger, .doorHangerRight)::after,
+:is(.doorHanger, .doorHangerRight)::before {
+  content: unset;
+}
+.horizontalToolbarSeparator {
+  height: 0;
+  border-top: var(--toolbar-border-width) solid var(--doorhanger-separator-color);
+}
+:is(#findbar, [data-dom-id="findbar"]) {
+  max-width: 80vw;
+  padding: 6px;
+}
+:is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"]) {
+  margin-inline-start: unset;
+}
+:is(#findbar, [data-dom-id="findbar"]) .ui-toolbar {
+  background-color: unset !important;
+}
+:is(#findbar, [data-dom-id="findbar"]).wrapContainers {
+  height: auto;
+}
+:is(#findbar, [data-dom-id="findbar"]).wrapContainers > div,
+:is(#findbar, [data-dom-id="findbar"]).wrapContainers
+  > div:is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"])
+  > * {
+  clear: unset;
+}
+:is(#findbar, [data-dom-id="findbar"]).wrapContainers
+  > :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"]),
+:is(#findbar, [data-dom-id="findbar"]).wrapContainers
+  > :is(#findbarOptionsTwoContainer, [data-dom-id="findbarOptionsTwoContainer"]) {
+  clear: both;
+  margin: 0;
+}
+:is(#findbar, [data-dom-id="findbar"]).wrapContainers .toolbarLabel {
+  margin: 0;
+  width: auto;
+}
+:is(#findbar, [data-dom-id="findbar"]).wrapContainers .toolbarHorizontalGroup {
+  flex-wrap: wrap;
+}
+:is(#findMsg, [data-dom-id="findMsg"]),
+:is(#findResultsCount, [data-dom-id="findResultsCount"]) {
+  margin: 0 !important;
+  padding: var(--toolbar-button-paddingY) var(--toolbar-button-paddingX) !important;
+  background-color: var(--field-bg-color) !important;
+  color: var(--field-color) !important;
+  height: unset !important;
+  min-height: unset !important;
+}
+:is(
+    :is(#findbar, [data-dom-id="findbar"])
+      :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"])
+  ):has(
+    > :is(
+        :is(#findResultsCount, [data-dom-id="findResultsCount"]),
+        :is(#findMsg, [data-dom-id="findMsg"])
+      ):not(:empty)
+  ) {
+  display: inline-flex;
+}
+:is(
+    :is(#findResultsCount, [data-dom-id="findResultsCount"]),
+    :is(#findMsg, [data-dom-id="findMsg"])
+  ):empty {
+  display: none !important;
+}
+:is(
+    :is(#findbar, [data-dom-id="findbar"])
+      :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  )
+  :is(#findInput, [data-dom-id="findInput"]) {
+  padding: var(--toolbar-button-paddingY) var(--toolbar-button-paddingX);
+}
+:is(.toolbarButtonWithContainer .editorParamsToolbar) .editorParamsLabel {
+  font: inherit;
+  font-size: inherit;
+}
+:is(:is(.toolbarButtonWithContainer .editorParamsToolbar) .editorParamsToolbarContainer)
+  .editorParamsColor {
+  width: var(--toolbar-button-width);
+  height: var(--toolbar-button-height);
+}
+:is(
+    :is(
+        :is(#highlightParamsToolbarContainer, [data-dom-id="highlightParamsToolbarContainer"])
+          :is(#editorHighlightThickness, [data-dom-id="editorHighlightThickness"])
+      )
+      .thicknessPicker
+  )
+  .editorParamsSlider,
+:is(:is(.toolbarButtonWithContainer .editorParamsToolbar) .editorParamsToolbarContainer)
+  .editorParamsSlider {
+  height: var(--toolbar-button-height);
+}
+:is(#highlightColorPickerLabel, [data-dom-id="highlightColorPickerLabel"]) {
+  margin-bottom: 8px;
+}
+.toggle-button {
+  --size-item-small: var(--toolbar-icon-width);
+  --size-item-large: calc(var(--toolbar-icon-width) * 2);
+}
+:is(#editorSignatureParamsToolbar, [data-dom-id="editorSignatureParamsToolbar"]) {
+  padding: unset;
+  padding-block: 5px;
+}
+:is(#editorSignatureParamsToolbar, [data-dom-id="editorSignatureParamsToolbar"])
+  :is(#addSignatureDoorHanger, [data-dom-id="addSignatureDoorHanger"]) {
+  padding: unset;
+}
+:is(
+    :is(#editorSignatureParamsToolbar, [data-dom-id="editorSignatureParamsToolbar"])
+      :is(#addSignatureDoorHanger, [data-dom-id="addSignatureDoorHanger"])
+  )
+  .toolbarAddSignatureButtonContainer {
+  padding: 0 4px;
+}
+:is(
+    :is(#editorSignatureParamsToolbar, [data-dom-id="editorSignatureParamsToolbar"])
+      :is(#addSignatureDoorHanger, [data-dom-id="addSignatureDoorHanger"])
+  )
+  .toolbarAddSignatureButtonContainer
+  .toolbarAddSignatureButton,
+:is(
+    :is(#editorSignatureParamsToolbar, [data-dom-id="editorSignatureParamsToolbar"])
+      :is(#addSignatureDoorHanger, [data-dom-id="addSignatureDoorHanger"])
+  )
+  .toolbarAddSignatureButtonContainer
+  .toolbarAddSignatureButton
+  > span {
+  font: inherit;
+}
+.editToolbar {
+  --editor-toolbar-delete-image: inherit !important;
+}
+.editToolbar .buttons button::before {
+  width: 60% !important;
+  height: 60% !important;
+}
+:is(#editorCommentParamsToolbar, [data-dom-id="editorCommentParamsToolbar"]) {
+  padding-block: unset;
+}
+:is(#editorCommentsSidebar, [data-dom-id="editorCommentsSidebar"]) {
+  border: none;
+  box-shadow: none;
+}
+:is(#editorCommentsSidebar, [data-dom-id="editorCommentsSidebar"])
+  :is(#editorCommentsSidebarHeader, [data-dom-id="editorCommentsSidebarHeader"])
+  :is(#editorCommentsSidebarCloseButton, [data-dom-id="editorCommentsSidebarCloseButton"]) {
+  display: inline-flex;
+}
+:is(#editorCommentsSidebar, [data-dom-id="editorCommentsSidebar"])
+  :is(#editorCommentsSidebarHeader, [data-dom-id="editorCommentsSidebarHeader"])
+  .commentCount
+  :is(#editorCommentsSidebarTitle, [data-dom-id="editorCommentsSidebarTitle"]) {
+  font-family: inherit;
+  line-height: inherit;
+  font-size: 1.2em;
+}
+:is(#editorCommentsSidebar, [data-dom-id="editorCommentsSidebar"])
+  :is(#editorCommentsSidebarHeader, [data-dom-id="editorCommentsSidebarHeader"])
+  .commentCount
+  :is(#editorCommentsSidebarCount, [data-dom-id="editorCommentsSidebarCount"]) {
+  font-family: inherit;
+  line-height: inherit;
+  font-size: 0.9375em;
+}
+:is(#editorCommentsSidebar, [data-dom-id="editorCommentsSidebar"])
+  :is(#editorCommentsSidebarListContainer, [data-dom-id="editorCommentsSidebarListContainer"]) {
+  scrollbar-width: var(--scrollbar-width);
+}
+:is(#editorCommentsSidebar, [data-dom-id="editorCommentsSidebar"])
+  :is(#editorCommentsSidebarListContainer, [data-dom-id="editorCommentsSidebarListContainer"])
+  #editorCommentsSidebarList
+  .sidebarComment
+  time {
+  font-family: inherit;
+  line-height: inherit;
+  font-size: 0.9375em;
+  color: var(--comment-date-fg-color);
+}
+:is(#editorCommentsSidebar, [data-dom-id="editorCommentsSidebar"])
+  :is(#editorCommentsSidebarListContainer, [data-dom-id="editorCommentsSidebarListContainer"])
+  #editorCommentsSidebarList
+  .sidebarComment
+  .sidebarCommentText {
+  font-family: inherit;
+  line-height: inherit;
+  font-size: 1.0625em;
+}
+:is(#editorCommentsSidebar, [data-dom-id="editorCommentsSidebar"])
+  :is(#editorCommentsSidebarListContainer, [data-dom-id="editorCommentsSidebarListContainer"])
+  #editorCommentsSidebarList
+  .sidebarComment
+  time::after {
+  display: unset;
+  background-color: transparent;
+}
+.commentPopup {
+  font-family: var(--font-family);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+}
+.commentPopup .commentPopupTop .commentPopupTime {
+  font-family: inherit;
+  line-height: inherit;
+  font-size: 0.9375em;
+}
+.commentPopup .commentPopupText {
+  font-family: inherit;
+  line-height: inherit;
+  font-size: 1.0625em;
+}
+#sidebarContainer {
+  font: inherit;
+  inset-block: var(--toolbarViewer-height) 0;
+  border-top: none;
+}
+@media (min-width: 840px) {
+  #sidebarContainer {
+    background-color: var(--sidebar-toolbar-bg-color);
+  }
+}
+:is(#attachmentsView, [data-dom-id="attachmentsView"]),
+:is(#layersView, [data-dom-id="layersView"]),
+#outlineView,
+#thumbnailView {
+  box-sizing: border-box;
+  width: 100%;
+  padding-top: calc(var(--toolbar-paddingY) * 4);
+  padding-right: calc(var(--toolbar-paddingX) * 4);
+  padding-bottom: calc(var(--toolbar-paddingY) * 4);
+  padding-left: calc(var(--toolbar-paddingY) * 2);
+  scrollbar-width: var(--scrollbar-width);
+}
+#thumbnailView {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  row-gap: calc(var(--toolbar-gapY) * 4);
+  column-gap: calc(var(--toolbar-gapX) * 5);
+  justify-items: center;
+  position: relative;
+  padding: calc(var(--toolbar-paddingY) * 8) calc(var(--toolbar-paddingX) * 8);
+  max-height: 100%;
+}
+#thumbnailView > a:last-of-type > .thumbnail {
+  margin-bottom: unset;
+}
+#thumbnailView > a > .thumbnail {
+  float: unset;
+  padding: var(--toolbar-paddingY) var(--toolbar-paddingX);
+  outline-color: transparent;
+  box-shadow: none;
+  margin: 0;
+  transition: var(--button-transition);
+}
+#thumbnailView > a > .thumbnail.missingThumbnailImage {
+  border-width: var(--toolbar-border-width);
+  padding: var(--toolbar-paddingY) var(--toolbar-paddingX);
+}
+#thumbnailView > a > .thumbnail:focus-visible {
+  border-color: var(--thumbnail-hover-color);
+}
+#thumbnailView > a > .thumbnail.selected {
+  outline: var(--toolbar-border-width) solid var(--thumbnail-selected-color);
+}
+#toolbarSidebar {
+  border-right: var(--toolbar-border-width) solid;
+  box-shadow: none;
+  justify-content: unset;
+}
+#toolbarSidebar:dir(rtl) {
+  border-right: none;
+  border-left: var(--toolbar-border-width) solid;
+}
+#toolbarSidebar > * {
+  padding: 0 !important;
+}
+#toolbarSidebar #outlineOptionsContainer {
+  flex-direction: column;
+  gap: inherit;
+}
+#sidebarContent {
+  inset-block: 0 0;
+  inset-inline-start: var(--toolbarSidebar-width);
+  width: calc(100% - var(--toolbarSidebar-width));
+}
+#sidebarContent {
+  border-right: var(--toolbar-border-width) solid var(--toolbar-border-color);
+  box-shadow: none;
+}
+#sidebarContent:dir(rtl) {
+  border-right: none;
+  border-left: var(--toolbar-border-width) solid var(--toolbar-border-color);
+}
+.treeItem > a {
+  font-size: inherit;
+  line-height: inherit;
+  padding: var(--toolbar-button-paddingY) var(--toolbar-button-paddingX);
+  min-width: calc(100% - var(--toolbar-button-paddingX) * 2);
+  border-radius: 4px;
+}
+.treeItem.selected > a:hover {
+  background-color: var(--treeitem-selected-hover-bg-color);
+}
+.treeItem > .treeItems,
+.treeWithDeepNesting > .treeItem {
+  margin-inline-start: calc(var(--toolbar-gapX) * 5);
+}
+.treeItemToggler::before {
+  inset-block-start: calc(var(--toolbar-button-paddingY) + var(--font-size) / 6);
+  inset-inline-end: var(--toolbar-paddingX);
+}
+#sidebarResizer {
+  width: var(--toolbar-gapX);
+  inset-inline-end: -5px;
+  transition: var(--menu-transition);
+  transition-delay: 0.15s;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  user-select: none;
+}
+#sidebarResizer:hover {
+  background-color: var(--focus-border-color);
+}
+:is(#layersView, [data-dom-id="layersView"]) .treeItem > a > label {
+  display: flex;
+  line-height: var(--toolbar-icon-height) !important;
+}
+:is(#layersView, [data-dom-id="layersView"]) .treeItem > a > label > input {
+  float: unset;
+  order: -1;
+  margin: 0;
+  margin-inline-end: var(--toolbar-button-paddingX);
+  height: var(--toolbar-icon-height) !important;
+}
+dialog {
+  box-shadow: #fff 0 0 0 0, rgba(0, 0, 0, 0.05) 0 0 0 1px, rgba(0, 0, 0, 0.1) 0 10px 15px -3px,
+    rgba(0, 0, 0, 0.1) 0 4px 6px -4px;
+  border: none;
+}
+dialog[open] {
+  animation: menuFadeIn 0.15s;
+}
+dialog:focus-visible {
+  outline: var(--toolbar-border-width) solid var(--focus-border-color);
+}
+.dialogButton,
+dialog {
+  font: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.05);
+  backdrop-filter: blur(4px);
+}
+.dialogButton {
+  margin: 0 !important;
+  padding: calc((var(--font-size) + 2px) / 2) calc(var(--font-size) + 2px);
+  transition: var(--button-transition);
+  height: auto;
+  font-weight: 500;
+}
+.dialogButton:disabled {
+  pointer-events: none;
+}
+dialog .buttonRow {
+  margin-top: calc(var(--toolbar-gapY) * 3) !important;
+}
+dialog .relative-progress {
+  width: 50px;
+}
+:is(#documentPropertiesDialog, [data-dom-id="documentPropertiesDialog"]) {
+  border-spacing: 0;
+  padding: 15px 0;
+}
+:is(#documentPropertiesDialog, [data-dom-id="documentPropertiesDialog"]) .row > span {
+  box-sizing: border-box;
+  width: 12rem;
+  max-width: unset;
+  padding: 4px 4px 4px 15px;
+}
+:is(#documentPropertiesDialog, [data-dom-id="documentPropertiesDialog"]) .row > p {
+  box-sizing: border-box;
+  width: 20rem;
+  max-width: unset;
+  padding: 4px 15px 4px 4px;
+}
+:is(#documentPropertiesDialog, [data-dom-id="documentPropertiesDialog"]) .row:hover {
+  background-color: var(--row-hover-color);
+}
+dialog :link {
+  color: unset;
+}
+#errorDialog .content {
+  display: grid;
+  column-gap: calc(var(--toolbar-gapX) * 3);
+  row-gap: calc(var(--toolbar-gapY) * 3);
+  grid-template-columns: calc(var(--toolbar-icon-width) * 2) min-content;
+}
+#errorDialog .errorIcon {
+  margin-top: var(--toolbar-gapY);
+}
+#errorDialog .errorIcon:before {
+  -webkit-mask-image: var(--errorDialog-icon);
+  mask-image: var(--errorDialog-icon);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  width: calc(var(--toolbar-icon-width) * 2);
+  height: calc(var(--toolbar-icon-height) * 2);
+  content: "";
+  display: block;
+  background-color: var(--main-color);
+}
+#errorDialog .errorMessage {
+  min-width: 350px;
+}
+#errorDialog .errorDetails {
+  resize: both;
+  max-height: unset;
+  min-height: calc(var(--font-size) * 2);
+  min-width: 350px;
+  transition: unset;
+  font: inherit;
+  outline-color: transparent;
+}
+#preparingDialog .content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  row-gap: calc(var(--toolbar-gapY) * 3);
+  padding: calc(var(--toolbar-gapY) * 3) calc(var(--toolbar-gapX) * 3);
+  padding-bottom: 0;
+  min-width: 350px;
+}
+#preparingDialog .preparingIcon:before {
+  -webkit-mask-image: var(--preparingDialog-icon);
+  mask-image: var(--preparingDialog-icon);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  width: calc(var(--toolbar-icon-width) * 3);
+  height: calc(var(--toolbar-icon-height) * 3);
+  content: "";
+  display: block;
+  background-color: var(--progressBar-color);
+}
+:is(#addSignatureDialog, [data-dom-id="addSignatureDialog"])
+  :is(#clearSignatureButton, [data-dom-id="clearSignatureButton"])
+  > span::after {
+  -webkit-mask-size: contain !important;
+  mask-size: contain !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  -webkit-mask-position: center !important;
+  mask-position: center !important;
+}
+:is(#viewerContainer, [data-dom-id="viewerContainer"]) {
+  inset: var(--toolbarViewer-height) 0 0;
+  inset-inline-end: var(--toolbarVertical-width);
+  scrollbar-width: var(--scrollbar-width);
+}
+.pdfViewer .canvasWrapper {
+  outline: 1px solid var(--thumbnail-border-color);
+}
+.textLayer:focus-visible {
+  outline: 1px solid var(--focus-border-color);
+}
+.textLayer ::selection {
+  background-color: var(--text-selection-bg-color);
+}
+.textLayer .highlight {
+  --highlight-bg-color: var(--find-highlight-color);
+  --highlight-selected-bg-color: var(--find-highlight-active-color);
+}
+:is(#mainContainer, [data-dom-id="mainContainer"]) {
+  display: grid;
+  grid-template-areas: "toolbar toolbar" "viewer toolbarVertical";
+  grid-template-columns: 1fr auto;
+  grid-auto-rows: auto 1fr;
+  position: relative;
+  inset: unset;
+  width: 100%;
+  height: 100%;
+}
+:is(#mainContainer, [data-dom-id="mainContainer"]) .toolbar {
+  grid-area: toolbar;
+  position: unset;
+  width: unset;
+}
+:is(#viewerContainer, [data-dom-id="viewerContainer"]) {
+  grid-area: viewer;
+  margin-inline-start: 0;
+  inset: unset;
+  inset-inline-end: unset;
+}
+#toolbarVertical {
+  grid-area: toolbarVertical;
+  position: unset;
+  inset-block: unset;
+  inset-inline-end: unset;
+}
+:is(#outerContainer, [data-dom-id="outerContainer"]).sidebarOpen
+  :is(#viewerContainer, [data-dom-id="viewerContainer"]):not(.pdfPresentationMode) {
+  margin-inline-start: var(--sidebar-width);
+  inset-inline-start: unset;
+  transition-property: margin-inline-start;
+}
+@media (max-width: 840px) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]).sidebarOpen
+    :is(#viewerContainer, [data-dom-id="viewerContainer"]) {
+    margin-inline-start: 0 !important;
+  }
+}
+:is(#outerContainer, [data-dom-id="outerContainer"]).toolbarAtBottom
+  :is(#mainContainer, [data-dom-id="mainContainer"]) {
+  grid-template-areas: "viewer toolbarVertical" "toolbar toolbar";
+  grid-auto-rows: 1fr auto;
+}
+:is(#outerContainer, [data-dom-id="outerContainer"]).toolbarAtBottom
+  :is(#toolbarViewer, [data-dom-id="toolbarViewer"]) {
+  border-top: var(--toolbar-border-width) solid;
+  border-bottom: none;
+  --toolbarViewer-vdir-factor: -1;
+}
+:is(#outerContainer, [data-dom-id="outerContainer"]).toolbarAtBottom #sidebarContainer {
+  inset-block: 0 var(--toolbarViewer-height);
+}
+:is(#outerContainer, [data-dom-id="outerContainer"]).toolbarAtBottom
+  :is(#toolbarContainer, [data-dom-id="toolbarContainer"])
+  :is(#loadingBar, [data-dom-id="loadingBar"]) {
+  border-bottom: none;
+  border-top: 1px solid var(--toolbar-border-color);
+}
+#pageRotateMode::before {
+  -webkit-mask-image: var(--rotateSingle-icon);
+  mask-image: var(--rotateSingle-icon);
+}
+#fullScreenMode::before {
+  -webkit-mask-image: var(--fullScreen-icon);
+  mask-image: var(--fullScreen-icon);
+}
+#downloadOriginal::before {
+  -webkit-mask-image: var(--download-icon);
+  mask-image: var(--download-icon);
+}
+#secondaryDownloadOriginal::before {
+  -webkit-mask-image: var(--download-icon);
+  mask-image: var(--download-icon);
+}
+:is(#firstPage, [data-dom-id="firstPage"])::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-firstPage-icon) !important;
+  mask-image: var(--secondaryToolbarButton-firstPage-icon) !important;
+}
+:is(#lastPage, [data-dom-id="lastPage"])::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-lastPage-icon) !important;
+  mask-image: var(--secondaryToolbarButton-lastPage-icon) !important;
+}
+:is(#pageRotateCcw, [data-dom-id="pageRotateCcw"])::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-rotateCcw-icon) !important;
+  mask-image: var(--secondaryToolbarButton-rotateCcw-icon) !important;
+}
+:is(#pageRotateCw, [data-dom-id="pageRotateCw"])::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-rotateCw-icon) !important;
+  mask-image: var(--secondaryToolbarButton-rotateCw-icon) !important;
+}
+:is(#cursorSelectTool, [data-dom-id="cursorSelectTool"])::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-selectTool-icon) !important;
+  mask-image: var(--secondaryToolbarButton-selectTool-icon) !important;
+}
+:is(#cursorHandTool, [data-dom-id="cursorHandTool"])::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-handTool-icon) !important;
+  mask-image: var(--secondaryToolbarButton-handTool-icon) !important;
+}
+:is(#scrollPage, [data-dom-id="scrollPage"])::before,
+.scrollPage::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-scrollPage-icon) !important;
+  mask-image: var(--secondaryToolbarButton-scrollPage-icon) !important;
+}
+:is(#scrollVertical, [data-dom-id="scrollVertical"])::before,
+.scrollVertical::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-scrollVertical-icon) !important;
+  mask-image: var(--secondaryToolbarButton-scrollVertical-icon) !important;
+}
+:is(#scrollHorizontal, [data-dom-id="scrollHorizontal"])::before,
+.scrollHorizontal::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-scrollHorizontal-icon) !important;
+  mask-image: var(--secondaryToolbarButton-scrollHorizontal-icon) !important;
+}
+:is(#scrollWrapped, [data-dom-id="scrollWrapped"])::before,
+.scrollWrapped::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-scrollWrapped-icon) !important;
+  mask-image: var(--secondaryToolbarButton-scrollWrapped-icon) !important;
+}
+:is(#spreadNone, [data-dom-id="spreadNone"])::before,
+.spreadNone::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-spreadNone-icon) !important;
+  mask-image: var(--secondaryToolbarButton-spreadNone-icon) !important;
+}
+:is(#spreadOdd, [data-dom-id="spreadOdd"])::before,
+.spreadOdd::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-spreadOdd-icon) !important;
+  mask-image: var(--secondaryToolbarButton-spreadOdd-icon) !important;
+}
+:is(#spreadEven, [data-dom-id="spreadEven"])::before,
+.spreadEven::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-spreadEven-icon) !important;
+  mask-image: var(--secondaryToolbarButton-spreadEven-icon) !important;
+}
+:is(#imageAltTextSettings, [data-dom-id="imageAltTextSettings"])::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-imageAltTextSettings-icon) !important;
+  mask-image: var(--secondaryToolbarButton-imageAltTextSettings-icon) !important;
+}
+:is(#documentProperties, [data-dom-id="documentProperties"])::before {
+  -webkit-mask-image: var(--secondaryToolbarButton-documentProperties-icon) !important;
+  mask-image: var(--secondaryToolbarButton-documentProperties-icon) !important;
+}
+@font-face {
+  font-family: InterVariable;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(fonts/inter/InterVariable.woff2) format("woff2");
+}

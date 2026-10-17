@@ -90,12 +90,16 @@ function runSmoke(options) {
   const viewerCssPath = path.join(webDir, "viewer.css");
 
   checks.push({
-    name: "viewer.css includes the scoped reader shell and responsive layout",
+    // Chrome layering since the @document-kits/shell split: the shared
+    // package's tokens/classes (dk-shell, @container dk-shell) concatenated
+    // BEFORE the pdf.js-template-specific reader_shell.css overrides.
+    name: "viewer.css includes the shared shell chrome and pdf.js-specific overrides",
     ok:
       exists(viewerCssPath) &&
-      checkFileContains(viewerCssPath, ".reader-shell") &&
-      checkFileContains(viewerCssPath, "@container reader"),
-    detail: "expected reader_shell.css appended to the native stylesheet",
+      checkFileContains(viewerCssPath, ".dk-shell") &&
+      checkFileContains(viewerCssPath, "@container dk-shell") &&
+      checkFileContains(viewerCssPath, ".reader-shell"),
+    detail: "expected shell.css + reader_shell.css appended to the native stylesheet",
   });
 
   if (exists(appBundlePath)) {
@@ -106,11 +110,15 @@ function runSmoke(options) {
         detail: "expected createViewerApp symbol in app bundle",
       },
       {
-        name: "app.js includes reader shell presentation and theme controls",
+        // The generic chrome (header/title/theme) now comes from the bundled
+        // @document-kits/shell modules; only the pdf.js template surgery
+        // (toolbar regrouping, Tools toggle) stays in reader_shell.js.
+        name: "app.js bundles the shared shell chrome and pdf.js template surgery",
         ok:
-          checkFileContains(appBundlePath, "reader-shell-title") &&
-          checkFileContains(appBundlePath, "readerTheme"),
-        detail: "expected the decorated template in the viewer bundle",
+          checkFileContains(appBundlePath, "dk-shell-title") &&
+          checkFileContains(appBundlePath, "dkTheme") &&
+          checkFileContains(appBundlePath, "reader-shell-tools-toggle"),
+        detail: "expected the bundled shell modules + decorated template in the viewer bundle",
       },
       {
         name: "app.js contains dynamic _openFileInput usage",

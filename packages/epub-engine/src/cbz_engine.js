@@ -26,6 +26,9 @@ const CBZ_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   outline: true, // TOC = the page files
   annotationEditing: false,
   tts: false, // image-only pages have no text
+  // one image per page; defaultStyleCSS has no img rules, so font-size zoom
+  // is a no-op — image-fit zoom needs cbz-specific CSS (out of scope here)
+  zoom: false,
 });
 
 /**

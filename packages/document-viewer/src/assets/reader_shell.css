@@ -3,16 +3,30 @@
    here selects pdf.js internals; the generic chrome (tokens, header, status
    bar contents, theme) lives in packages/shell/src/shell.css. */
 
-/* pdf.js toolbar metrics (consumed by the viewerContainer insets below). */
+/* pdf.js toolbar metrics (consumed by the viewerContainer insets below).
+   Heights follow the upstream PdfJsKit rhythm (their toolbar measures 37px:
+   button 32 + 2×2 padding + 1px border) — the mirror compare page is the
+   reference. Palette likewise matches their computed values: toolbar
+   #f9f9fa over a mid-gray #d4d4d7 canvas (dark: #2a2a2e). */
 .reader-shell {
-  --toolbar-height: 48px;
-  --toolbar-horizontal-padding: 12px;
-  --toolbar-vertical-padding: 7px;
-  /* Compare-page fidelity (vs upstream PdfJsKit classic-light): their body
-     and toolbar backgrounds form one near-white continuous surface. Lighter
-     than the shared token default; the dark-theme blocks in shell.css
-     outrank this (higher specificity), so dark is unaffected. */
-  --dk-shell-canvas: #f8f8f8;
+  --toolbar-height: 38px;
+  --toolbar-horizontal-padding: 8px;
+  --toolbar-vertical-padding: 2px;
+  /* Compare-page fidelity (vs upstream PdfJsKit computed values): mid-gray
+     canvas #d4d4d7 under a #f9f9fa toolbar. The dark-theme blocks in
+     shell.css outrank this (higher specificity), so dark keeps its token —
+     overridden right below. */
+  --dk-shell-canvas: #d4d4d7;
+}
+
+.reader-shell[data-dk-theme="dark"] {
+  --dk-shell-canvas: #2a2a2e;
+}
+
+@media (prefers-color-scheme: dark) {
+  .reader-shell:not([data-dk-theme="light"]) {
+    --dk-shell-canvas: #2a2a2e;
+  }
 }
 
 /* Palette bridge widened for the vendored theme: pdf.js surface vars follow
@@ -46,10 +60,8 @@
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .toolbarContainer {
-  --toolbar-bg-color: var(--dk-shell-canvas);
+  --toolbar-bg-color: #f9f9fa;
   --toolbar-box-shadow: none;
-  /* upstream merges toolbar and document area into one continuous surface
-     (no separator line) — mirror that */
   /* the theme collapses the toolbar to content height and zeroes its
      padding (height: unset; padding: 0, both at id specificity); restore
      our metrics — the id-prefixed selector is required to outrank it */

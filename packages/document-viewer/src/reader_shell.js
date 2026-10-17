@@ -50,10 +50,19 @@ export function decorateReaderShell(fragment) {
   const left = q("toolbarViewerLeft");
   const children = [...left.children];
   const navigationStart = children.findIndex((el) => el.contains(q("previous")));
-  group("browse", children.slice(0, navigationStart));
+  const browse = children.slice(0, navigationStart);
+  group("browse", browse);
   group("navigation", children.slice(navigationStart));
   q("toolbarViewerMiddle").setAttribute("role", "group");
   q("toolbarViewerMiddle").setAttribute("aria-label", "Zoom");
+
+  // Upstream PdfJsKit keeps search at the right end of the toolbar: move the
+  // find button out of the browse group into the right group (before the
+  // editor tools), matching the reference layout on the compare page.
+  const findButton = browse.find((el) => el.contains(q("viewFindButton")));
+  if (findButton) {
+    q("editorModeButtons").before(findButton);
+  }
 
   const toolsToggle = document.createElement("button");
   toolsToggle.type = "button";

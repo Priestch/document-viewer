@@ -35,6 +35,7 @@ const router = createRouter({
       path: "/skin-compare",
       name: "skinCompare",
       component: () => import("../views/SkinCompare.vue"),
+      meta: { bare: true }, // 全宽对比：默认收起 demos 侧栏（App.vue 浮动按钮可唤回）
     },
   ],
 });

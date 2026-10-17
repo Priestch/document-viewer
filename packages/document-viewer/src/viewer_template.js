@@ -2340,6 +2340,9 @@ function getViewerTemplate({ readerShell = true } = {}) {
     templateFragment = el.content;
   }
   const fragment = document.importNode(templateFragment, true);
+  // Both paths get the vendored PdfJsKit skin (readerShell:false keeps the
+  // native layout, still re-skinned — "PDF look" applies to the whole app).
+  fragment.querySelector('[data-dom-id="outerContainer"]')?.classList.add("viewer-skin");
   return readerShell ? decorateReaderShell(fragment) : fragment;
 }
 

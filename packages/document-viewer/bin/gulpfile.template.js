@@ -95,13 +95,50 @@ function buildGenericApp(defines, dir) {
 
 function overrideStyle(done) {
   // Concatenation order matters: shell.css (shared chrome tokens) before
-  // reader_shell.css (pdf.js-template-specific overrides layered on top).
+  // pdfjskit/theme.css (its font longhands must beat shell.css's `font:`
+  // shorthand) before reader_shell.css (our overrides always win last).
   const styles = [
     path.join(ROOT_DIR, "src/assets/viewer.css"),
     path.join(ROOT_DIR, "..", "shell", "src", "shell.css"),
+    path.join(ROOT_DIR, "src/assets/pdfjskit/theme.css"),
     path.join(ROOT_DIR, "src/assets/reader_shell.css"),
   ].map((file) => fs.readFileSync(file, "utf8"));
   fs.writeFileSync(path.join(ROOT_DIR, "dist/generic/web/viewer.css"), styles.join("\n"));
+  done();
+}
+
+function copyPdfJsKitAssets(done) {
+  // Vendored theme payload: icons + variable font + their licenses. Also
+  // prunes what builds never remove: the stale icon experiment that once
+  // lived in images/ (unreferenced ui-icons/ + gv-*.svg from a manual port).
+  fs.cpSync(
+    path.join(ROOT_DIR, "src/assets/pdfjskit/icons"),
+    path.join(ROOT_DIR, "dist/generic/web/icons"),
+    { recursive: true }
+  );
+  fs.cpSync(
+    path.join(ROOT_DIR, "src/assets/pdfjskit/fonts"),
+    path.join(ROOT_DIR, "dist/generic/web/fonts"),
+    { recursive: true }
+  );
+  fs.copyFileSync(
+    path.join(ROOT_DIR, "src/assets/pdfjskit/LICENSE-PDFJSKIT"),
+    path.join(ROOT_DIR, "dist/generic/web/LICENSE-PDFJSKIT")
+  );
+  fs.copyFileSync(
+    path.join(ROOT_DIR, "src/assets/pdfjskit/LICENSE-INTER.txt"),
+    path.join(ROOT_DIR, "dist/generic/web/LICENSE-INTER.txt")
+  );
+  fs.rmSync(path.join(ROOT_DIR, "dist/generic/web/images/ui-icons"), {
+    recursive: true,
+    force: true,
+  });
+  const imagesDir = path.join(ROOT_DIR, "dist/generic/web/images");
+  for (const stale of fs.readdirSync(imagesDir)) {
+    if (stale.startsWith("gv-")) {
+      fs.rmSync(path.join(imagesDir, stale));
+    }
+  }
   done();
 }
 
@@ -122,6 +159,7 @@ gulp.task(
       return buildGenericApp(defines, GENERIC_DIR);
     },
     copyToDist,
-    overrideStyle
+    overrideStyle,
+    copyPdfJsKitAssets
   )
 );

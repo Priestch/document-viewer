@@ -10,6 +10,32 @@
   --toolbar-vertical-padding: 7px;
 }
 
+/* Palette bridge widened for the vendored theme: pdf.js surface vars follow
+   the --dk-shell-* tokens, so doorhangers/dialogs/fields/tree items flip
+   with data-dk-theme instead of tracking the OS scheme. */
+.reader-shell {
+  --doorhanger-bg-color: var(--dk-shell-surface);
+  --doorhanger-color: var(--dk-shell-text);
+  --doorhanger-border-color: var(--dk-shell-line);
+  --doorhanger-hover-color: var(--dk-shell-text);
+  --doorhanger-separator-color: var(--dk-shell-line);
+  --dialog-bg-color: var(--dk-shell-surface);
+  --dialog-border-color: var(--dk-shell-line);
+  --dialog-button-bg-color: var(--dk-shell-hover);
+  --dialog-button-hover-bg-color: var(--dk-shell-hover);
+  --dialog-button-hover-color: var(--dk-shell-text);
+  --field-bg-color: var(--dk-shell-surface);
+  --field-color: var(--dk-shell-text);
+  --field-border-color: var(--dk-shell-line);
+  --toolbar-border-color: var(--dk-shell-line);
+  --toolbar-icon-opacity: 1;
+  --treeitem-color: var(--dk-shell-text);
+  --treeitem-hover-color: var(--dk-shell-text);
+  --treeitem-bg-color: var(--dk-shell-surface);
+  --treeitem-selected-color: var(--dk-shell-text);
+  --treeitem-selected-bg-color: var(--dk-shell-hover);
+}
+
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell > .mainContainer {
   min-width: 0;
 }

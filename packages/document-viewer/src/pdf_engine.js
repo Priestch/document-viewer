@@ -29,6 +29,7 @@ const PDF_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   outline: true,
   annotationEditing: false, // v1: view-only annotation layers
   tts: false,
+  zoom: true, // stable pagination: zoom ≡ presentation scale
 });
 
 /**
@@ -89,6 +90,8 @@ export function createPdfEngine(options = {}) {
   /** Resolves when the viewer built its page views (EventBus "pagesinit");
    *  navigation before this would hit empty page arrays. */
   let pagesReady = Promise.resolve();
+  /** Scale captured right after pagesinit — the 1.0 zoom reference. */
+  let baseScale = 1;
 
   const resourceUrl = (path) => new URL(`${resourcePath}/${path}`, document.baseURI).href;
 
@@ -205,6 +208,7 @@ export function createPdfEngine(options = {}) {
       eventBus.on("pagechanging", (evt) => emitRelocate(evt.pageNumber));
       pdfViewer.setDocument(pdfDocument);
       await pagesReady;
+      baseScale = pdfViewer.currentScale;
       // pdf.js does not reliably dispatch "pagechanging" for the initial
       // page during setDocument — emit the mount-time position explicitly
       // (contract: one relocate after mount establishes the initial
@@ -231,6 +235,48 @@ export function createPdfEngine(options = {}) {
         numPages,
         Math.max(1, Math.round(loc.percentage * numPages))
       );
+    },
+
+    /**
+     * Navigate to a getOutline()-shaped href (JSON {page}); the
+     * currentPageNumber assignment dispatches "pagechanging" synchronously
+     * through the existing relocate bridge. External URLs are the host's
+     * business (JSON.parse throws here).
+     * @param {string} href
+     */
+    async goToRef(href) {
+      if (!pdfViewer) {
+        throw new Error("PdfEngine: mount() before goToRef()");
+      }
+      let dest;
+      try {
+        dest = JSON.parse(String(href));
+      } catch {
+        throw new Error(`PdfEngine.goToRef: unresolvable href ${href}`);
+      }
+      if (
+        !dest ||
+        typeof dest !== "object" ||
+        !Number.isInteger(dest.page) ||
+        dest.page < 1 ||
+        dest.page > pdfDocument.numPages
+      ) {
+        throw new Error(`PdfEngine.goToRef: unresolvable href ${href}`);
+      }
+      pdfViewer.currentPageNumber = dest.page;
+    },
+
+    /** Zoom by multiplier (1.0 = the scale captured after pagesinit). */
+    async setZoom(multiplier) {
+      if (!pdfViewer) {
+        throw new Error("PdfEngine: mount() before setZoom()");
+      }
+      const m = Math.min(3, Math.max(0.5, Number(multiplier) || 1));
+      pdfViewer.currentScale = baseScale * m;
+    },
+
+    async getZoom() {
+      return baseScale ? (pdfViewer?.currentScale ?? baseScale) / baseScale : 1;
     },
 
     async getPosition() {
@@ -291,6 +337,7 @@ export function createPdfEngine(options = {}) {
       loadingTask = null;
       mountedRoot = null;
       relocateListeners.length = 0;
+      baseScale = 1;
     },
   };
 

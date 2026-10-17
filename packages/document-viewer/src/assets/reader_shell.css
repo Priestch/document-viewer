@@ -80,9 +80,17 @@
 /* Same pattern, worse symptom: the theme's `#toolbarViewer > * {
    position: unset }` strips .toolbarButtonWithContainer's relative
    positioning, so its absolutely-positioned doorHanger (the ⋮ menu) loses
-   its anchor and floats mid-document. Restore the containing block. */
+   its anchor and floats mid-document. Restore the containing block —
+   AND re-state the menu's width: the theme's `width: 100%` assumes its
+   own wide grid container; against our 32px button wrapper it collapses
+   to the upstream min-width (a 100px sliver). */
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .toolbarButtonWithContainer {
   position: relative;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#secondaryToolbar, [data-dom-id="secondaryToolbar"]) {
+  width: 220px;
 }
 
 .reader-shell .toolbarViewer {
@@ -144,15 +152,38 @@
   --toggled-btn-bg-color: var(--dk-shell-hover);
 }
 
+/* Flush sidebar per the upstream PdfJsKit look: pdf.js master floats it
+   as a rounded card (--sidebar-block-padding insets feed the viewsManager
+   geometry; the open state adds a literal 8px inline offset). Zero the
+   block padding at the root so the container calc collapses the gaps,
+   and pin the open state flush to the left edge. */
+.reader-shell {
+  --sidebar-block-padding: 0px;
+}
+
 .reader-shell .sidebar {
   --sidebar-bg-color: var(--dk-shell-surface);
   --sidebar-border-color: var(--dk-shell-line);
-  --sidebar-border-radius: 12px;
-  --sidebar-padding: 10px;
-  --sidebar-width: 280px;
+  --sidebar-border-radius: 0;
+  --sidebar-box-shadow: none;
+  --sidebar-padding: 0;
+  --sidebar-width: 230px;
   --sidebar-min-width: 180px;
+  --thumbnail-selected-color: var(--dk-shell-accent);
   color: var(--dk-shell-text);
 }
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.viewsManagerOpen
+  :is(#viewsManager, [data-dom-id="viewsManager"]) {
+  inset-inline-start: 0;
+}
+
+/* NOTE: the viewsManager sidebar is a doorhanger hanging off the toolbar's
+   browse group (one element carrying menuContainer+sidebar+viewsManager).
+   Its top offset calc(100% + --sidebar-block-padding) is chained into the
+   height calc — zeroing the padding on the element relocates the whole
+   panel off-screen, so the 8px detach gap under the toolbar stays (it is
+   the doorhanger's intended separation, not a styling miss). */
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   .viewerContainer:not(.pdfPresentationMode) {

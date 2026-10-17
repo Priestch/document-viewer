@@ -104,3 +104,37 @@ test("isCFI matches the wrapped form", () => {
 //  - range.toString() selecting individual digits ('0'..'9') via
 //    `/4/10,/3:${i},/3:${i+1}`
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// resolveHref (pipeline/cfi.js) — the engine's outline-href seam. The
+// DocumentEngine contract requires a LAZY anchor: no document access at
+// resolve time, the function is evaluated by whoever navigates.
+// ---------------------------------------------------------------------------
+
+import { resolveHref } from "../src/pipeline/cfi.js";
+
+test("resolveHref returns a lazy anchor without touching any document", () => {
+  const book = {
+    sections: [{ id: "OEBPS/chapter_001.xhtml" }, { id: "OEBPS/chapter_002.xhtml" }],
+  };
+  const resolved = resolveHref(book, "OEBPS/chapter_002.xhtml#sec-1");
+  assert.equal(resolved.index, 1);
+  assert.equal(typeof resolved.anchor, "function");
+  // lazy: the anchor function itself performs the fragment lookup only when
+  // invoked with a document (fake doc — proving zero resolve-time access)
+  const fakeDoc = { getElementById: () => "ELEMENT", querySelector: () => null };
+  assert.equal(resolved.anchor(fakeDoc), "ELEMENT");
+});
+
+test("resolveHref fragmentless href anchors to section start", () => {
+  const book = { sections: [{ id: "a.xhtml" }] };
+  const resolved = resolveHref(book, "a.xhtml");
+  assert.equal(resolved.index, 0);
+  assert.equal(typeof resolved.anchor, "function");
+  assert.equal(resolved.anchor(null), 0);
+});
+
+test("resolveHref returns null for unknown paths", () => {
+  const book = { sections: [{ id: "a.xhtml" }] };
+  assert.equal(resolveHref(book, "missing.xhtml"), null);
+});

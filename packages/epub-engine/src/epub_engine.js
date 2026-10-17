@@ -274,15 +274,14 @@ export function createBookEngine({ format, capabilities, label, backend, options
       if (!resolved) {
         return null;
       }
-      // Anchor union verified at runtime: Range | Element | number | null.
-      // Prefer the live document so ranges land in the rendered tree.
-      const doc =
-        paginator?.view?.document ?? (await book.sections?.[resolved.index]?.createDocument?.());
-      const anchorResult = resolved.anchor(doc);
-      return {
-        index: resolved.index,
-        anchor: () => anchorResult,
-      };
+      // Contract: the anchor is LAZY — whoever navigates evaluates it
+      // against the then-loaded document (paginator.goToInternal does
+      // exactly that). Returning the function untouched also fixes the
+      // dead-reference bug when the target section is not the rendered
+      // one: the previous eager capture fell back to a detached
+      // createDocument() tree whose Range/Element matches nothing once
+      // the real section loads.
+      return { index: resolved.index, anchor: resolved.anchor };
     },
 
     async *getTextContent() {

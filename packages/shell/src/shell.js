@@ -5,6 +5,7 @@
 
 import { mountShellChrome } from "./chrome.js";
 import { mountOutline } from "./outline.js";
+import { attachKeyNav } from "./keyboard.js";
 
 /**
  * @typedef {import("./chrome.js").ShellState} ShellState
@@ -272,6 +273,24 @@ export function createShell(engine, options) {
   // attached (createShell runs after mount()), so pull the position once —
   // this also covers non-emitting engines before the first command.
   refresh();
+
+  // Keyboard turning: window-level plus iframe-document listeners (key
+  // events do not bubble out of the reflowing engines' sandboxed frames).
+  // No overlap with the pdf.js app path — createViewerApp never composes
+  // createShell, and its own window handlers live only there.
+  attachKeyNav({
+    root,
+    onPrev: () => run(() => engine.prev()),
+    onNext: () => run(() => engine.next()),
+    onEscape: () => {
+      if (outline?.isOpen()) {
+        outline.close(); // returns focus to the toggle button
+        return true;
+      }
+      return false;
+    },
+    signal: ac.signal,
+  });
 
   return {
     destroy: () => {

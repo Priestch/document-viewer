@@ -234,6 +234,11 @@
   outline-offset: 2px;
 }
 
+/* tabindex=-1 focus-return target */
+.dk-shell:focus-visible {
+  outline: 2px solid var(--dk-shell-accent);
+}
+
 @container dk-shell (max-width: 640px) {
   .dk-shell-outline {
     width: 100%;

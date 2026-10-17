@@ -161,8 +161,15 @@
   --sidebar-block-padding: 0px;
 }
 
-.reader-shell .sidebar {
-  --sidebar-bg-color: var(--dk-shell-surface);
+/* Sidebar refinement, id-prefixed throughout: upstream declares the
+   sidebar vars ON #viewsManager (this element is simultaneously
+   menuContainer+sidebar+viewsManager) inside @supports at id specificity —
+   class-level overrides never win. Gray panel instead of translucent
+   white-on-white, 2px selection ring instead of the stock 6px, packed
+   thumbnail rhythm, hairline under the title. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"]) {
+  --sidebar-bg-color: #f2f2f4;
   --sidebar-border-color: var(--dk-shell-line);
   --sidebar-border-radius: 0;
   --sidebar-box-shadow: none;
@@ -170,7 +177,37 @@
   --sidebar-width: 230px;
   --sidebar-min-width: 180px;
   --thumbnail-selected-color: var(--dk-shell-accent);
+  --image-border-width: 2px;
+  --gap-between-input-and-thumbnail: 8px;
   color: var(--dk-shell-text);
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell[data-dk-theme="dark"]
+  :is(#viewsManager, [data-dom-id="viewsManager"]) {
+  --sidebar-bg-color: #232327;
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell:not([data-dk-theme="light"])
+    :is(#viewsManager, [data-dom-id="viewsManager"]) {
+    --sidebar-bg-color: #232327;
+  }
+}
+
+/* one more id tier (#viewsManager) than the vars block above: upstream's
+   nested :is() chains carry 3 id-arms, so plain 2-tier prefixes lose */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"]) {
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--dk-shell-line);
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#thumbnailsView, [data-dom-id="thumbnailsView"]) {
+  padding: 12px;
+  gap: 14px;
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.viewsManagerOpen

@@ -69,6 +69,14 @@
   padding: var(--toolbar-vertical-padding) var(--toolbar-horizontal-padding);
 }
 
+/* The theme's `#toolbarViewer { border-bottom: 1px solid }` shorthand omits
+   the color, resetting it to currentColor (≈ the dark text color → a black
+   line). Give it an explicit theme-following hairline instead. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#toolbarViewer, [data-dom-id="toolbarViewer"]) {
+  border-bottom-color: var(--dk-shell-line);
+}
+
 .reader-shell .toolbarViewer {
   gap: 12px;
 }

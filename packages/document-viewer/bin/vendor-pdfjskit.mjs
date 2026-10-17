@@ -141,6 +141,18 @@ function transform(css) {
   // 6. url normalization
   out = out.replaceAll("url(../../icons/", "url(icons/");
 
+  // 9. icon diet: an icon var ships only if our viewer.css actually
+  // consumes it (upstream mask-image usage). Vars for their fork's features
+  // we don't have (sidebar toggle, error/preparing dialogs, rotate-single,
+  // full-screen, download-original) drop out; upstream's own
+  // url(images/…) fallback still applies should one ever appear.
+  const viewerCss = fs.readFileSync(path.join(PKG_ROOT, "src/assets/viewer.css"), "utf-8");
+  const consumed = new Set([...viewerCss.matchAll(/var\((--[\w-]+-icon)\)/g)].map((m) => m[1]));
+  out = out.replace(/--[\w-]+-icon:url\(icons\/[\w.-]+\)/g, (decl) => {
+    const name = decl.slice(0, decl.indexOf(":"));
+    return consumed.has(name) ? decl : "";
+  });
+
   // 5. #id rewrite against our template's data-dom-id set
   out = rewriteCss(out, collectDomIds(path.join(PKG_ROOT, "src/viewer_template.js")));
 
@@ -155,9 +167,29 @@ fs.mkdirSync(path.join(OUT_DIR, "fonts/inter"), { recursive: true });
 const cssUrl = `${RAW}/pdfjskit.min.css`;
 const upstreamCss = fetchBin(cssUrl).toString("utf-8");
 
-const iconNames = [...upstreamCss.matchAll(/icons\/([\w.-]+\.svg)/g)].map((m) => m[1]);
-const uniqueIcons = [...new Set(iconNames)];
-for (const name of uniqueIcons) {
+// Icon keep-list (same criteria as the css diet in transform()): only what
+// our viewer.css consumes via var() reaches the disk.
+const viewerCssForIcons = fs.readFileSync(path.join(PKG_ROOT, "src/assets/viewer.css"), "utf-8");
+const consumedVars = new Set(
+  [...viewerCssForIcons.matchAll(/var\((--[\w-]+-icon)\)/g)].map((m) => m[1])
+);
+// upstream mixes url(../../icons/…) and url(icons/…) forms — accept both
+const declaredFiles = new Map(
+  [...upstreamCss.matchAll(/(--[\w-]+-icon):url\((?:\.\.\/)*icons\/([\w.-]+)\)/g)].map((m) => [
+    m[1],
+    m[2],
+  ])
+);
+const keepIcons = new Set(
+  [...declaredFiles].filter(([v]) => consumedVars.has(v)).map(([, f]) => f)
+);
+// clean stale icon files from previous runs (the diet shrinks over time)
+for (const old of fs.readdirSync(path.join(OUT_DIR, "icons"))) {
+  if (!keepIcons.has(old)) {
+    fs.rmSync(path.join(OUT_DIR, "icons", old));
+  }
+}
+for (const name of keepIcons) {
   fs.writeFileSync(path.join(OUT_DIR, "icons", name), fetchBin(`${RAW}/icons/${name}`));
 }
 fs.writeFileSync(
@@ -205,6 +237,6 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `vendor-pdfjskit: ${uniqueIcons.length} icons, 1 variable font, theme.css ` +
+  `vendor-pdfjskit: ${keepIcons.size} icons, 1 variable font, theme.css ` +
     `${theme.length} bytes -> ${path.relative(PKG_ROOT, OUT_DIR)}`
 );

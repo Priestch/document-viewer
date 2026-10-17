@@ -110,7 +110,12 @@ function overrideStyle(done) {
 function copyPdfJsKitAssets(done) {
   // Vendored theme payload: icons + variable font + their licenses. Also
   // prunes what builds never remove: the stale icon experiment that once
-  // lived in images/ (unreferenced ui-icons/ + gv-*.svg from a manual port).
+  // lived in images/ (unreferenced ui-icons/ + gv-*.svg from a manual port),
+  // and icons dropped by a later diet (cpSync only adds).
+  fs.rmSync(path.join(ROOT_DIR, "dist/generic/web/icons"), {
+    recursive: true,
+    force: true,
+  });
   fs.cpSync(
     path.join(ROOT_DIR, "src/assets/pdfjskit/icons"),
     path.join(ROOT_DIR, "dist/generic/web/icons"),

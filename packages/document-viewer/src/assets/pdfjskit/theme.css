@@ -69,7 +69,6 @@
   --toolbarButton-editorSignature-icon: url(icons/signature.svg);
   --toolbarButton-editorComment-icon: url(icons/message-lines.svg);
   --toolbarButton-menuArrow-icon: url(icons/chevron-down.svg);
-  --toolbarButton-sidebarToggle-icon: url(icons/sidebar.svg);
   --toolbarButton-secondaryToolbarToggle-icon: url(icons/ellipsis-vertical.svg);
   --toolbarButton-pageUp-icon: url(icons/angle-up.svg);
   --toolbarButton-pageDown-icon: url(icons/angle-down.svg);
@@ -106,11 +105,6 @@
   --secondaryToolbarButton-spreadOdd-icon: url(icons/spread-odd.svg);
   --secondaryToolbarButton-spreadEven-icon: url(icons/spread-even.svg);
   --secondaryToolbarButton-documentProperties-icon: url(icons/circle-info.svg);
-  --errorDialog-icon: url(icons/circle-exclamation.svg);
-  --preparingDialog-icon: url(icons/cube-loading.svg);
-  --rotateSingle-icon: url(icons/rotate-single.svg);
-  --fullScreen-icon: url(icons/maximize.svg);
-  --download-icon: url(icons/download.svg);
 }
 @media all and (max-width: 750px) {
   :is(#outerContainer, [data-dom-id="outerContainer"]) .visibleMediumView:not(.hidden, [hidden]) {

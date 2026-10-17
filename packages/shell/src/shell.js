@@ -4,6 +4,7 @@
 // zero format checks anywhere in this package.
 
 import { mountShellChrome } from "./chrome.js";
+import { mountOutline } from "./outline.js";
 
 /**
  * @typedef {import("./chrome.js").ShellState} ShellState
@@ -45,11 +46,14 @@ function fromLocation(loc) {
  * @param {number | false} [options.poll=400] Fallback getPosition() interval
  *   for engines that do not emit "relocate"; permanently stops after the
  *   first relocate arrives (compliant engines pay zero steady-state cost).
+ * @param {(url: string) => void} [options.onExternalHref] Outline links with
+ *   http(s)/mailto schemes; default opens a new tab with noopener.
  * @returns {{
  *   destroy: () => void,
  *   update: (state: ShellState) => void,
  *   setTheme: (t: "system" | "light" | "dark") => void,
  *   element: HTMLElement,
+ *   outline: { open: () => void, close: () => void, toggle: () => void } | null,
  * }}
  */
 export function createShell(engine, options) {
@@ -67,6 +71,9 @@ export function createShell(engine, options) {
   host.replaceWith(root);
   root.append(body);
   body.append(host);
+  // focus-return target (outline panel close/Escape returns focus here or
+  // to the toggle button); also styles :focus-visible on the root
+  root.tabIndex = -1;
 
   const caps = engine.capabilities();
   const stable = caps.pagination === "stable";
@@ -102,6 +109,23 @@ export function createShell(engine, options) {
       /* command failures surface via the engine "error" channel */
     }
   };
+
+  const external =
+    options.onExternalHref ?? ((url) => window.open(url, "_blank", "noopener,noreferrer"));
+
+  // Outline panel — gated on the capability AND the optional method (hosts
+  // degrade to no panel when either is missing).
+  let outline = null;
+  if (caps.outline === true && typeof engine.goToRef === "function") {
+    outline = mountOutline({
+      engine,
+      body,
+      header: chrome.elements.header,
+      onNavigate: (href) => run(() => engine.goToRef(href)),
+      onExternalHref: external,
+      signal: ac.signal,
+    });
+  }
 
   // Engine-bound controls injected into the generic status bar (before the
   // position slot so reading order is controls → position → progress).
@@ -195,6 +219,7 @@ export function createShell(engine, options) {
   return {
     destroy: () => {
       stopPoll();
+      outline?.destroy();
       chrome.destroy();
       // Unwrap the host back to its original DOM position.
       root.replaceWith(host);
@@ -203,5 +228,6 @@ export function createShell(engine, options) {
     update: chrome.update,
     setTheme: chrome.setTheme,
     element: root,
+    outline: outline ? { open: outline.open, close: outline.close, toggle: outline.toggle } : null,
   };
 }

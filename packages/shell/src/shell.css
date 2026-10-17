@@ -164,6 +164,68 @@
   margin-inline-start: auto;
 }
 
+/* Outline panel — overlays the body (in-flow would resize the host and
+   re-trigger paginators' ResizeObserver relayout). */
+.dk-shell-outline {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: min(280px, 85%);
+  z-index: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+  background: var(--dk-shell-surface);
+  border-inline-end: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-outline[hidden] {
+  display: none;
+}
+
+.dk-shell-outline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dk-shell-outline ul ul {
+  padding-inline-start: 14px;
+}
+
+.dk-shell-outline-item {
+  display: block;
+  width: 100%;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--dk-shell-text);
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-shell-outline-item:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-outline-heading {
+  display: block;
+  padding: 8px 14px 4px;
+  color: var(--dk-shell-muted);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-shell-header .dk-shell-outline-toggle {
+  width: 28px;
+  padding: 5px 0;
+  line-height: 1;
+}
+
 .dk-shell-header :is(button, select, input):focus-visible,
 .dk-shell-status :is(button, select, input):focus-visible {
   outline: 2px solid var(--dk-shell-accent);
@@ -171,6 +233,9 @@
 }
 
 @container dk-shell (max-width: 640px) {
+  .dk-shell-outline {
+    width: 100%;
+  }
   .dk-shell-header,
   .dk-shell-status {
     padding-inline: 12px;

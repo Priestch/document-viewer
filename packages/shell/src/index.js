@@ -9,6 +9,7 @@
 
 export { createShell } from "./shell.js";
 export { mountShellChrome } from "./chrome.js";
+export { mountOutline } from "./outline.js";
 export { createThemeController } from "./theme.js";
 
 /** Hook class on every shell root (pairs with shell.css). */

@@ -182,6 +182,40 @@
   color: var(--dk-shell-text);
 }
 
+/* ---- icon unification ----
+   The theme wires 43 vars to its icon set, but elements their fork doesn't
+   have kept upstream pdf.js glyphs (sidebar toggle, viewsManager header and
+   view menu, comment buttons, message bars) — two visibly different icon
+   languages on one screen. Map the stragglers onto the vendored set; X-close
+   and spinner glyphs have no counterpart and stay upstream (low visibility).
+   :root-level vars are re-declared on .reader-shell (inheritance beats
+   :root); element-level ones ride the id-prefixed blocks beside their
+   upstream declarations. */
+.reader-shell {
+  --toolbarButton-viewsManagerToggle-icon: url(icons/grid-2.svg);
+  --comment-edit-button-icon: url(icons/pen.svg);
+  --comment-popup-edit-button-icon: url(icons/pen.svg);
+  --comment-popup-delete-button-icon: url(icons/trash-can.svg);
+  --message-bar-icon: url(icons/circle-exclamation.svg);
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"]) {
+  --views-manager-button-icon: url(icons/grid-2.svg);
+  --views-manager-button-arrow-icon: url(icons/chevron-down.svg);
+  --views-manager-add-file-button-icon: url(icons/circle-plus.svg);
+  --menuitem-thumbnailsView-icon: url(icons/grid-2.svg);
+  --menuitem-outlinesView-icon: url(icons/list-tree.svg);
+  --menuitem-layersView-icon: url(icons/layer-group.svg);
+  --menuitem-attachmentsView-icon: url(icons/paperclip-vertical.svg);
+  --current-outline-button-icon: url(icons/arrow-pointer.svg);
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#editorUndoBar, [data-dom-id="editorUndoBar"]) {
+  --message-bar-icon: url(icons/circle-exclamation.svg);
+}
+
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell[data-dk-theme="dark"]
   :is(#viewsManager, [data-dom-id="viewsManager"]) {
   --sidebar-bg-color: #232327;

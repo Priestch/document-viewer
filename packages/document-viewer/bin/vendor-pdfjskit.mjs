@@ -183,6 +183,12 @@ const declaredFiles = new Map(
 const keepIcons = new Set(
   [...declaredFiles].filter(([v]) => consumedVars.has(v)).map(([, f]) => f)
 );
+// Icons we wire by hand in reader_shell.css's unification block (mapped to
+// vars their fork names differently — e.g. our --message-bar-icon consumes
+// their circle-exclamation). Extend this set, not the diet criteria.
+for (const forced of ["circle-exclamation.svg"]) {
+  keepIcons.add(forced);
+}
 // clean stale icon files from previous runs (the diet shrinks over time)
 for (const old of fs.readdirSync(path.join(OUT_DIR, "icons"))) {
   if (!keepIcons.has(old)) {

@@ -31,6 +31,11 @@ const router = createRouter({
       name: "engineDemo",
       component: () => import("../views/EngineDemo.vue"),
     },
+    {
+      path: "/skin-compare",
+      name: "skinCompare",
+      component: () => import("../views/SkinCompare.vue"),
+    },
   ],
 });
 

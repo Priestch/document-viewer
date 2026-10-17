@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PdfJsKit upstream (compare)</title>
+    <link rel="stylesheet" href="pdfjskit/pdfjskit.min.css" />
+    <script src="pdfjskit/pdfjskit.min.js"></script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      #container {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Upstream PdfJsKit running its own dist unmodified: the reference
+         side of the /#/skin-compare mirror. The dist itself lives in the
+         gitignored demos/public/pdfjskit/ (fetched by
+         demos/scripts/fetch-pdfjskit.mjs). Theme comes from ?theme= -->
+    <div id="container"></div>
+    <script>
+      var params = new URLSearchParams(location.search);
+      var viewer = new PdfJsKit.PdfViewer({
+        documentUrl: "/document-viewer/web/compressed.tracemonkey-pldi-09.pdf",
+        width: "100%",
+        height: "100%",
+        theme: params.get("theme") || "classic-light",
+      });
+      viewer.render(document.getElementById("container"));
+    </script>
+  </body>
+</html>

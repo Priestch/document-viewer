@@ -8,6 +8,11 @@
   --toolbar-height: 48px;
   --toolbar-horizontal-padding: 12px;
   --toolbar-vertical-padding: 7px;
+  /* Compare-page fidelity (vs upstream PdfJsKit classic-light): their body
+     and toolbar backgrounds form one near-white continuous surface. Lighter
+     than the shared token default; the dark-theme blocks in shell.css
+     outrank this (higher specificity), so dark is unaffected. */
+  --dk-shell-canvas: #f8f8f8;
 }
 
 /* Palette bridge widened for the vendored theme: pdf.js surface vars follow
@@ -41,9 +46,10 @@
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .toolbarContainer {
-  --toolbar-bg-color: var(--dk-shell-surface);
+  --toolbar-bg-color: var(--dk-shell-canvas);
   --toolbar-box-shadow: none;
-  border-bottom: 1px solid var(--dk-shell-line);
+  /* upstream merges toolbar and document area into one continuous surface
+     (no separator line) — mirror that */
   /* the theme collapses the toolbar to content height and zeroes its
      padding (height: unset; padding: 0, both at id specificity); restore
      our metrics — the id-prefixed selector is required to outrank it */
@@ -88,11 +94,12 @@
   height: 32px;
 }
 
+/* Flat fields per the upstream look (compare page): the v1 border/radius
+   treatment read as "outlined form controls" against PdfJsKit's seamless
+   toolbar — keep them transparent, hover comes from the theme. */
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   :is(.scaleSelectContainer, .toolbarField) {
-  border: 1px solid var(--dk-shell-line);
-  border-radius: 7px;
-  background: var(--dk-shell-surface);
+  background: transparent;
   color: var(--dk-shell-text);
 }
 
@@ -128,6 +135,14 @@
 
 .reader-shell .viewerContainer:not(.pdfPresentationMode) > .pdfViewer {
   padding-block: 20px;
+}
+
+/* Page definition: upstream's pages sit on the surface with a crisp hairline
+   + soft shadow; keep that readable against the lightened canvas. */
+.reader-shell .pdfViewer .page {
+  border: 1px solid var(--dk-shell-line);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+  background: #fff;
 }
 
 /* The pdf.js mainContainer is the positioning context — the shell's

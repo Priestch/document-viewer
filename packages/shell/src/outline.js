@@ -20,7 +20,7 @@ let nextPanelId = 0;
  * @param {object} options
  * @param {DocumentEngine} options.engine
  * @param {HTMLElement} options.body The .dk-shell-body element (panel overlays it).
- * @param {HTMLElement} options.header Chrome header (toggle button mounts here).
+ * @param {HTMLElement} options.toolbar Chrome toolbar (toggle button mounts in its start slot).
  * @param {(href: string) => void} options.onNavigate Called with engine-native hrefs.
  * @param {(url: string) => void} options.onExternalHref Called with http(s)/mailto URLs.
  * @param {AbortSignal} options.signal
@@ -33,7 +33,7 @@ let nextPanelId = 0;
  *   button: HTMLButtonElement,
  * }}
  */
-export function mountOutline({ engine, body, header, onNavigate, onExternalHref, signal }) {
+export function mountOutline({ engine, body, toolbar, onNavigate, onExternalHref, signal }) {
   const panelId = `dk-shell-outline-${++nextPanelId}`;
 
   const button = document.createElement("button");
@@ -58,8 +58,9 @@ export function mountOutline({ engine, body, header, onNavigate, onExternalHref,
   panel.hidden = true;
   body.append(panel);
 
-  // Reading order: outline toggle before the theme selector.
-  header.querySelector(".dk-shell-theme")?.before(button);
+  // Reading order: outline toggle first in the toolbar's start slot (ahead
+  // of the navigation/zoom controls createShell appends there).
+  toolbar.querySelector(".dk-shell-toolbar-start")?.append(button);
 
   /** @type {OutlineItem[] | null} outline cache (fetched on first open) */
   let outline = null;

@@ -60,7 +60,7 @@ const open = async (format, source) => {
   // measure the host during first layout (the paginator) must see their
   // final geometry. poll:false keeps the demo on the pure event path (both
   // first-party engines emit relocate).
-  shell = createShell(engine, { host: host.value, poll: false, mark: "D" });
+  shell = createShell(engine, { host: host.value, poll: false });
   await engine.mount(host.value);
   // docId guard: a saved position from a DIFFERENT book of the same format
   // must not be restored (its CFI cannot resolve here — Location.docId

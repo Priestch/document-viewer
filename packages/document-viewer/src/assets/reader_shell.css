@@ -59,6 +59,26 @@
   min-width: 0;
 }
 
+/* The generic header is dropped on this path; its theme select is folded
+   into the toolbar right group (reader_shell.js). Hide the visible "Theme"
+   text via font-size: 0 (keeps the label/select association for a11y) and
+   dress the select as a compact field matching the toolbar's inputs. */
+.reader-shell .dk-shell-theme {
+  align-items: center;
+  font-size: 0;
+  gap: 0;
+}
+
+.reader-shell .dk-shell-theme select {
+  font-size: 12px;
+  height: 28px;
+  padding-inline: 6px;
+  border: 1px solid var(--field-border-color);
+  border-radius: 4px;
+  background: var(--field-bg-color);
+  color: var(--field-color);
+}
+
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .toolbarContainer {
   --toolbar-bg-color: #f9f9fa;
   --toolbar-box-shadow: none;
@@ -258,7 +278,7 @@
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   .viewerContainer:not(.pdfPresentationMode) {
-  inset-block-start: calc(var(--dk-shell-header-height) + var(--toolbar-height));
+  inset-block-start: var(--toolbar-height);
   inset-block-end: var(--dk-shell-status-height);
   background: var(--dk-shell-canvas);
 }

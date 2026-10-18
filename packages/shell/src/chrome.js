@@ -1,4 +1,4 @@
-// Shell chrome — the generic header (mark/title/theme) and status bar
+// Shell chrome — the generic toolbar (controls slot + theme) and status bar
 // (position/progress/scale/message). Pure DOM: no engine, no format
 // knowledge. This is the seam the pdf.js app path composes (its template
 // surgery stays local to @document-kits/viewer), and the foundation
@@ -31,7 +31,7 @@ const percent = new Intl.NumberFormat(undefined, {
 });
 
 /**
- * Mount generic shell chrome: prepends a header to headerParent, appends a
+ * Mount generic shell chrome: prepends a toolbar to toolbarParent, appends a
  * status bar to footerParent, wires theme switching onto root (which gets
  * the dk-shell class + data-dk-theme attribute). For hosts that own their
  * own document lifecycle and only want the chrome (e.g. the pdf.js app
@@ -39,10 +39,11 @@ const percent = new Intl.NumberFormat(undefined, {
  *
  * @param {object} options
  * @param {HTMLElement} options.root Element that carries dk-shell + theme attribute.
- * @param {HTMLElement} options.headerParent Header is prepended here.
+ * @param {HTMLElement} options.toolbarParent Toolbar is prepended here.
  * @param {HTMLElement} options.footerParent Status bar is appended here.
- * @param {string} [options.mark] Header badge glyph ("" hides it, default "D").
- * @param {string} [options.title] Initial title (default "Document").
+ * @param {string} [options.title] Initial title (default "Document"); rendered
+ *   as screen-reader-only text (no visible title row — matches the pdf.js
+ *   app path, where the title lives in the host page).
  * @param {AbortSignal} [options.signal] Aborts theme listeners; may also be
  *   attached later via attachSignal (the app path mounts chrome at template
  *   clone time, before any signal exists).
@@ -52,11 +53,11 @@ const percent = new Intl.NumberFormat(undefined, {
  *   setTheme: (t: "system" | "light" | "dark") => void,
  *   attachSignal: (signal: AbortSignal) => void,
  *   destroy: () => void,
- *   elements: { root: HTMLElement, header: HTMLElement, status: HTMLElement },
+ *   elements: { root: HTMLElement, toolbar: HTMLElement, status: HTMLElement },
  * }}
  */
 export function mountShellChrome(options) {
-  const { root, headerParent, footerParent, mark = "D", title = "Document" } = options;
+  const { root, toolbarParent, footerParent, title = "Document" } = options;
 
   // Late-signal support: internal controller aborted by attachSignal/destroy.
   const ac = new AbortController();
@@ -67,10 +68,10 @@ export function mountShellChrome(options) {
   root.classList.add("dk-shell");
   const theme = createThemeController({ root, signal: ac.signal });
 
-  const header = document.createElement("header");
-  header.className = "dk-shell-header";
-  header.innerHTML = `
-    ${mark ? `<span class="dk-shell-mark" aria-hidden="true">${mark}</span>` : ""}
+  const toolbar = document.createElement("div");
+  toolbar.className = "dk-shell-toolbar";
+  toolbar.innerHTML = `
+    <div class="dk-shell-toolbar-start"></div>
     <span class="dk-shell-title"></span>
     <label class="dk-shell-theme">Theme
       <select aria-label="Shell theme">
@@ -79,12 +80,12 @@ export function mountShellChrome(options) {
         <option value="dark">Dark</option>
       </select>
     </label>`;
-  const titleEl = /** @type {HTMLElement} */ (header.querySelector(".dk-shell-title"));
+  const titleEl = /** @type {HTMLElement} */ (toolbar.querySelector(".dk-shell-title"));
   const themeSelect = /** @type {HTMLSelectElement} */ (
-    header.querySelector(".dk-shell-theme select")
+    toolbar.querySelector(".dk-shell-theme select")
   );
   theme.bindSelect(themeSelect);
-  headerParent.prepend(header);
+  toolbarParent.prepend(toolbar);
 
   const status = document.createElement("footer");
   status.className = "dk-shell-status";
@@ -161,9 +162,9 @@ export function mountShellChrome(options) {
     },
     destroy: () => {
       ac.abort();
-      header.remove();
+      toolbar.remove();
       status.remove();
     },
-    elements: { root, header, status },
+    elements: { root, toolbar, status },
   };
 }

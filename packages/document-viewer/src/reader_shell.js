@@ -28,16 +28,23 @@ export function decorateReaderShell(fragment) {
   const root = q("outerContainer");
   root.classList.add("reader-shell");
 
-  // Generic header + status bar (mountShellChrome also adds .dk-shell and
+  // Generic toolbar + status bar (mountShellChrome also adds .dk-shell and
   // wires the theme select; signal arrives later via attachSignal).
   const mainContainer = q("mainContainer");
   const chrome = mountShellChrome({
     root,
-    headerParent: mainContainer,
+    toolbarParent: mainContainer,
     footerParent: mainContainer,
-    mark: "D",
   });
   chromeByRoot.set(root, chrome);
+
+  // The pdf.js app path keeps a single toolbar row: fold the theme select
+  // into the right toolbar group and drop the generic shell toolbar (the
+  // pdf.js toolbar is the chrome here; the title lives in the host page).
+  const themeLabel = chrome.elements.toolbar.querySelector(".dk-shell-theme");
+  themeLabel.classList.add("reader-shell-theme");
+  q("editorModeSeparator").after(themeLabel);
+  chrome.elements.toolbar.remove();
 
   const group = (name, nodes) => {
     const el = document.createElement("div");

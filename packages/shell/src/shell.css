@@ -4,15 +4,18 @@
    content. pdf.js-template-specific overrides stay in @document-kits/viewer
    (reader_shell.css) and layer ON TOP of this file. */
 
+/* Palette/metrics mirror the PdfJsKit skin the pdf.js app path wears
+   (reader_shell.css is the reference: #f9f9fa toolbar over a #d4d4d7
+   canvas, dark #2a2a2e) so both chrome paths read as one product. */
 .dk-shell {
-  --dk-shell-surface: #ffffff;
-  --dk-shell-canvas: #edf0f5;
-  --dk-shell-text: #263449;
-  --dk-shell-muted: #58677b;
-  --dk-shell-line: #dbe2ec;
+  --dk-shell-surface: #f9f9fa;
+  --dk-shell-canvas: #d4d4d7;
+  --dk-shell-text: #1c1c1f;
+  --dk-shell-muted: #5b5b66;
+  --dk-shell-line: #cfcfd4;
   --dk-shell-accent: #345dcc;
-  --dk-shell-hover: #e8eefc;
-  --dk-shell-header-height: 48px;
+  --dk-shell-hover: #e8e8ec;
+  --dk-shell-toolbar-height: 38px;
   --dk-shell-status-height: 30px;
   color-scheme: light;
   color: var(--dk-shell-text);
@@ -22,29 +25,29 @@
 
 @media (prefers-color-scheme: dark) {
   .dk-shell:not([data-dk-theme="light"]) {
-    --dk-shell-surface: #202938;
-    --dk-shell-canvas: #141b26;
-    --dk-shell-text: #e2e9f5;
-    --dk-shell-muted: #a9b8ce;
-    --dk-shell-line: #3c495d;
+    --dk-shell-surface: #2a2a2e;
+    --dk-shell-canvas: #1c1c1f;
+    --dk-shell-text: #e0e0e4;
+    --dk-shell-muted: #a0a0ab;
+    --dk-shell-line: #3f3f46;
     --dk-shell-accent: #9ab7ff;
-    --dk-shell-hover: #334461;
+    --dk-shell-hover: #3a3a41;
     color-scheme: dark;
   }
 }
 
 .dk-shell[data-dk-theme="dark"] {
-  --dk-shell-surface: #202938;
-  --dk-shell-canvas: #141b26;
-  --dk-shell-text: #e2e9f5;
-  --dk-shell-muted: #a9b8ce;
-  --dk-shell-line: #3c495d;
+  --dk-shell-surface: #2a2a2e;
+  --dk-shell-canvas: #1c1c1f;
+  --dk-shell-text: #e0e0e4;
+  --dk-shell-muted: #a0a0ab;
+  --dk-shell-line: #3f3f46;
   --dk-shell-accent: #9ab7ff;
-  --dk-shell-hover: #334461;
+  --dk-shell-hover: #3a3a41;
   color-scheme: dark;
 }
 
-/* Engine-path layout: header / body / status as a flex column. The pdf.js
+/* Engine-path layout: toolbar / body / status as a flex column. The pdf.js
    app path overrides this with its own mainContainer geometry. */
 .dk-shell:has(> .dk-shell-body) {
   display: flex;
@@ -67,52 +70,57 @@
   min-height: 0;
 }
 
-.dk-shell-header,
+.dk-shell-toolbar,
 .dk-shell-status {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-inline: 18px;
-  background: var(--dk-shell-surface);
   box-sizing: border-box;
+  background: var(--dk-shell-surface);
 }
 
-.dk-shell-header {
-  height: var(--dk-shell-header-height);
+/* Single top toolbar row — the same geometry the pdf.js app path's
+   toolbarContainer gets in reader_shell.css (38px, 8px inline padding). */
+.dk-shell-toolbar {
+  height: var(--dk-shell-toolbar-height);
   flex: none;
+  padding-inline: 8px;
   border-bottom: 1px solid var(--dk-shell-line);
 }
 
-.dk-shell-mark {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--dk-shell-accent);
-  color: var(--dk-shell-surface);
-  font-weight: 750;
+/* Engine-bound controls (outline toggle / navigation / zoom) land here in
+   reading order; the theme select sits at the far right. */
+.dk-shell-toolbar-start {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
+/* No visible title row (matches the pdf.js app path) — the title stays
+   available to assistive tech. */
 .dk-shell-title {
-  flex: 1;
-  min-width: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
-  font-weight: 600;
+  border: 0;
 }
 
 .dk-shell-theme {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-inline-start: auto;
   color: var(--dk-shell-muted);
 }
 
-/* Scope control styling to shell-owned chrome (header/status) so hosts
+/* Scope control styling to shell-owned chrome (toolbar/status) so hosts
    with their own toolbars (the pdf.js app path) keep their look. */
-.dk-shell-header :is(select, button, input),
+.dk-shell-toolbar :is(select, button, input),
 .dk-shell-status :is(select, button, input) {
   border: 1px solid var(--dk-shell-line);
   border-radius: 7px;
@@ -120,6 +128,7 @@
   background: var(--dk-shell-surface);
   color: var(--dk-shell-text);
   font: inherit;
+  box-sizing: border-box;
 }
 
 .dk-shell-nav,
@@ -128,19 +137,26 @@
   gap: 4px;
 }
 
+/* Toolbar buttons take the PdfJsKit 32×32 target (reader_shell.css sizes
+   its toolbar buttons identically). */
 .dk-shell-nav button,
-.dk-shell-zoom button {
-  width: 28px;
-  padding: 5px 0;
+.dk-shell-zoom button,
+.dk-shell-toolbar .dk-shell-outline-toggle {
+  width: 32px;
+  height: 32px;
+  padding: 0;
   line-height: 1;
 }
 
-.dk-shell-nav button:hover {
+.dk-shell-nav button:hover,
+.dk-shell-zoom button:hover,
+.dk-shell-toolbar .dk-shell-outline-toggle:hover {
   background: var(--dk-shell-hover);
 }
 
 .dk-shell-jump {
   width: 56px;
+  height: 32px;
   padding: 5px 6px;
 }
 
@@ -149,6 +165,7 @@
 .dk-shell:has(> .dk-shell-body) > .dk-shell-status {
   flex: none;
   height: var(--dk-shell-status-height);
+  padding-inline: 12px;
   border-top: 1px solid var(--dk-shell-line);
   color: var(--dk-shell-muted);
   font-variant-numeric: tabular-nums;
@@ -222,13 +239,7 @@
   white-space: nowrap;
 }
 
-.dk-shell-header .dk-shell-outline-toggle {
-  width: 28px;
-  padding: 5px 0;
-  line-height: 1;
-}
-
-.dk-shell-header :is(button, select, input):focus-visible,
+.dk-shell-toolbar :is(button, select, input):focus-visible,
 .dk-shell-status :is(button, select, input):focus-visible {
   outline: 2px solid var(--dk-shell-accent);
   outline-offset: 2px;
@@ -243,7 +254,6 @@
   .dk-shell-outline {
     width: 100%;
   }
-  .dk-shell-header,
   .dk-shell-status {
     padding-inline: 12px;
   }
@@ -269,7 +279,7 @@
 }
 
 @media print {
-  .dk-shell-header,
+  .dk-shell-toolbar,
   .dk-shell-status {
     display: none;
   }

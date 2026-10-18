@@ -1,5 +1,5 @@
 // createShell — bind full reader chrome to a DocumentEngine. Wraps the host
-// (the element the engine mounted into) in a dk-shell root: header + host +
+// (the element the engine mounted into) in a dk-shell root: toolbar + host +
 // status footer. All control gating is capabilities-driven (red line 2):
 // zero format checks anywhere in this package.
 
@@ -42,7 +42,6 @@ function fromLocation(loc) {
  * @param {HTMLElement} options.host Element the engine mounted into.
  * @param {AbortSignal} [options.signal] Extra teardown path besides destroy().
  * @param {"system" | "light" | "dark"} [options.theme]
- * @param {string} [options.mark]
  * @param {string} [options.title] Fallback until getMetadata() resolves.
  * @param {number | false} [options.poll=400] Fallback getPosition() interval
  *   for engines that do not emit "relocate"; permanently stops after the
@@ -59,14 +58,14 @@ function fromLocation(loc) {
  * }}
  */
 export function createShell(engine, options) {
-  const { host, signal, theme, mark, title, poll = 400 } = options;
+  const { host, signal, theme, title, poll = 400 } = options;
 
   const ac = new AbortController();
   if (signal) {
     signal.addEventListener("abort", () => ac.abort(), { once: true });
   }
 
-  // Wrap the host: root (header / body / status) takes over host's position.
+  // Wrap the host: root (toolbar / body / status) takes over host's position.
   const root = document.createElement("div");
   const body = document.createElement("div");
   body.className = "dk-shell-body";
@@ -82,9 +81,8 @@ export function createShell(engine, options) {
 
   const chrome = mountShellChrome({
     root,
-    headerParent: root,
+    toolbarParent: root,
     footerParent: root,
-    mark,
     title,
     signal: ac.signal,
   });
@@ -122,16 +120,17 @@ export function createShell(engine, options) {
     outline = mountOutline({
       engine,
       body,
-      header: chrome.elements.header,
+      toolbar: chrome.elements.toolbar,
       onNavigate: (href) => run(() => engine.goToRef(href)),
       onExternalHref: external,
       signal: ac.signal,
     });
   }
 
-  // Engine-bound controls injected into the generic status bar (before the
-  // position slot so reading order is controls → position → progress).
-  const status = chrome.elements.status;
+  // Engine-bound controls live in the toolbar's start slot — one top row
+  // (toggle → navigation → zoom), mirroring the pdf.js app path's toolbar;
+  // the status bar below stays display-only (position/progress/scale).
+  const controls = chrome.elements.toolbar.querySelector(".dk-shell-toolbar-start");
   const nav = document.createElement("div");
   nav.className = "dk-shell-nav";
   nav.setAttribute("role", "group");
@@ -172,8 +171,7 @@ export function createShell(engine, options) {
     { signal: ac.signal }
   );
 
-  const positionSlot = /** @type {HTMLElement} */ (status.querySelector(".dk-shell-position"));
-  positionSlot.before(nav, jump);
+  controls.append(nav, jump);
 
   // Zoom controls — gated on the capability AND the optional method. The
   // readout reuses the .dk-shell-scale slot (display-only; the shell tracks
@@ -202,7 +200,7 @@ export function createShell(engine, options) {
       zoomButton("out", "−", "Zoom out", 1 / ZOOM_STEP),
       zoomButton("in", "+", "Zoom in", ZOOM_STEP)
     );
-    positionSlot.before(group);
+    controls.append(group);
 
     const applyZoom = (multiplier) => {
       current =

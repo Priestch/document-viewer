@@ -91,7 +91,7 @@ export function mountShellChrome(options) {
     <span class="dk-shell-title"></span>
     ${
       withTheme
-        ? `<div class="dk-shell-toolbar-end"><label class="dk-shell-theme">Theme
+        ? `<div class="dk-shell-toolbar-end"><label class="dk-shell-theme"><span class="dk-shell-theme-label">Theme</span>
       <select aria-label="Shell theme">
         <option value="system">System</option>
         <option value="light">Light</option>

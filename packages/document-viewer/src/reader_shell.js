@@ -41,8 +41,10 @@ export function decorateReaderShell(fragment) {
   // The pdf.js app path keeps a single toolbar row: fold the theme select
   // into the right toolbar group and drop the generic shell toolbar (the
   // pdf.js toolbar is the chrome here; the title lives in the host page).
+  // dropdownToolbarButton dresses the select in the pdf.js dropdown skin —
+  // the same classes the zoom select wears (theme.css styles the pair).
   const themeLabel = chrome.elements.toolbar.querySelector(".dk-shell-theme");
-  themeLabel.classList.add("reader-shell-theme");
+  themeLabel.classList.add("reader-shell-theme", "dropdownToolbarButton");
   q("editorModeSeparator").after(themeLabel);
   chrome.elements.toolbar.remove();
 

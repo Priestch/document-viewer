@@ -59,24 +59,15 @@
   min-width: 0;
 }
 
-/* The generic header is dropped on this path; its theme select is folded
-   into the toolbar right group (reader_shell.js). Hide the visible "Theme"
-   text via font-size: 0 (keeps the label/select association for a11y) and
-   dress the select as a compact field matching the toolbar's inputs. */
-.reader-shell .dk-shell-theme {
-  align-items: center;
-  font-size: 0;
-  gap: 0;
-}
-
-.reader-shell .dk-shell-theme select {
-  font-size: 12px;
-  height: 28px;
-  padding-inline: 6px;
-  border: 1px solid var(--field-border-color);
-  border-radius: 4px;
-  background: var(--field-bg-color);
-  color: var(--field-color);
+/* The relocated theme select wears the pdf.js dropdown skin
+   (dropdownToolbarButton — same as the zoom select), so the vendored theme
+   styles it natively. Only the visible "Theme" caption is dropped; the span
+   keeps the label/select association for a11y. NB: never zero the label's
+   font-size to hide the caption — the theme's `:is(.toolbar, …, #findbar…)
+   :is(select) { font: inherit }` carries ID specificity via :is() and would
+   inherit the zero into the select, blanking its text. */
+.reader-shell .dk-shell-theme-label {
+  display: none;
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .toolbarContainer {

@@ -288,12 +288,6 @@
   .dk-shell-status {
     padding-inline: 12px;
   }
-  .dk-shell-theme {
-    font-size: 0;
-  }
-  .dk-shell-theme select {
-    font-size: 13px;
-  }
 }
 
 @media (forced-colors: active) {

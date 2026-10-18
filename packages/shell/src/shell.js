@@ -57,6 +57,7 @@ function fromLocation(loc) {
  *   element: HTMLElement,
  *   outline: { open: () => void, close: () => void, toggle: () => void } | null,
  *   setZoom: (multiplier: number) => void,
+ *   setFontSize: (px: number) => void,
  * }}
  */
 export function createShell(engine, options) {
@@ -203,12 +204,97 @@ export function createShell(engine, options) {
 
   controls.append(nav, jump);
 
-  // Zoom controls — gated on the capability AND the optional method. The
-  // readout reuses the .dk-shell-scale slot (display-only; the shell tracks
-  // the multiplier itself, no engine event). Structure mirrors the pdf.js
-  // toolbar's middle zone: − [preset select] +.
+  // Middle toolbar zone — capability-branched (red line 2: never on format).
+  // Typography-capable engines get the font-size group (A− [16px ▾] A+ over
+  // setStyle — for reflowing text, zoom was font size in disguise and fought
+  // the typography state); zoom engines (stable pagination, e.g. PDF) get
+  // the presentation-scale group (− [100% ▾] +). Both mirror their readout
+  // into the .dk-shell-scale status slot.
   let zoomControls = null;
-  if (caps.zoom === true && typeof engine.setZoom === "function") {
+  let typoControls = null;
+  if (caps.textStyle === true && typeof engine.setStyle === "function") {
+    const SIZE_MIN = 12;
+    const SIZE_MAX = 28;
+    const SIZE_PRESETS = [12, 14, 16, 18, 20, 24, 28];
+    let sizePx = 16;
+
+    const group = document.createElement("div");
+    group.className = "dk-shell-typo";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Font size");
+    const sizeButton = (name, glyph, label, delta) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `dk-shell-typo-${name}`;
+      button.textContent = glyph;
+      button.setAttribute("aria-label", label);
+      button.addEventListener("click", () => applySize(sizePx + delta), { signal: ac.signal });
+      return button;
+    };
+    const select = document.createElement("select");
+    select.className = "dk-shell-typo-select";
+    select.setAttribute("aria-label", "Font size");
+    for (const preset of SIZE_PRESETS) {
+      const option = document.createElement("option");
+      option.value = String(preset);
+      option.textContent = `${preset}px`;
+      select.append(option);
+    }
+    // between-preset values (button stepping) still show a readable label
+    const custom = document.createElement("option");
+    custom.hidden = true;
+    select.append(custom);
+    select.value = "16";
+    select.addEventListener("change", () => applySize(Number(select.value)), {
+      signal: ac.signal,
+    });
+    const syncSelect = () => {
+      if (SIZE_PRESETS.includes(sizePx)) {
+        select.value = String(sizePx);
+      } else {
+        custom.value = String(sizePx);
+        custom.textContent = `${sizePx}px`;
+        custom.selected = true;
+      }
+    };
+    group.append(
+      sizeButton("smaller", "A−", "Smaller text", -1),
+      select,
+      sizeButton("larger", "A+", "Larger text", 1)
+    );
+    controls.after(group);
+
+    const applySize = (px) => {
+      sizePx = Math.round(Math.min(SIZE_MAX, Math.max(SIZE_MIN, Number(px) || 16)));
+      syncSelect();
+      chrome.update({ fontSize: sizePx });
+      engine.setStyle({ fontSize: `${sizePx}px` });
+    };
+
+    // Initial paint: pull the engine's real typography once the first
+    // position lands (mount-time measurement settles by then). Engines whose
+    // style state has no explicit fontSize (CSS default applies) still paint
+    // the slot with our default.
+    let initialStyleDone = false;
+    const pullInitialStyle = () => {
+      if (initialStyleDone || typeof engine.getStyle !== "function") {
+        return;
+      }
+      initialStyleDone = true;
+      engine.getStyle().then(
+        (style) => {
+          const m = /^([\d.]+)px$/.exec(String(style?.fontSize ?? ""));
+          if (m) {
+            sizePx = Math.round(Number(m[1]));
+            syncSelect();
+          }
+          chrome.update({ fontSize: sizePx });
+        },
+        () => {} /* cosmetic; keep 16px */
+      );
+    };
+    typoControls = { applySize, pullInitialStyle };
+  } else if (caps.zoom === true && typeof engine.setZoom === "function") {
     const ZOOM_MIN = 0.5;
     const ZOOM_MAX = 3;
     const ZOOM_STEP = 1.2;
@@ -261,9 +347,8 @@ export function createShell(engine, options) {
       zoomButton("in", "+", "Zoom in", ZOOM_STEP)
     );
 
-    // Middle toolbar zone, mirroring the pdf.js layout (left = navigation,
-    // middle = zoom, right = free): margin-inline auto centers the group in
-    // the space left of the start slot.
+    // Middle toolbar zone, mirroring the pdf.js layout (navigation left,
+    // zoom centered, right free).
     controls.after(group);
 
     const applyZoom = (multiplier) => {
@@ -304,6 +389,7 @@ export function createShell(engine, options) {
   let lastKey = "";
   const renderLocation = (loc) => {
     zoomControls?.pullInitialZoom();
+    typoControls?.pullInitialStyle();
     const key = `${loc.page ?? ""}|${loc.sectionIndex ?? ""}|${loc.percentage ?? ""}|${
       loc.nativeAddress ?? ""
     }`;
@@ -380,5 +466,6 @@ export function createShell(engine, options) {
     element: root,
     outline: outline ? { open: outline.open, close: outline.close, toggle: outline.toggle } : null,
     setZoom: (multiplier) => zoomControls?.applyZoom(multiplier),
+    setFontSize: (px) => typoControls?.applySize(px),
   };
 }

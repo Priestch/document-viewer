@@ -146,14 +146,16 @@
 }
 
 .dk-shell-nav,
-.dk-shell-zoom {
+.dk-shell-zoom,
+.dk-shell-typo {
   display: flex;
   gap: 4px;
 }
 
-/* Zoom sits in the toolbar's middle zone (mirrors the pdf.js layout:
-   navigation left, zoom centered, right free). */
-.dk-shell-zoom {
+/* Zoom / typography groups sit in the toolbar's middle zone (mirrors the
+   pdf.js layout: navigation left, size centered, right free). */
+.dk-shell-zoom,
+.dk-shell-typo {
   grid-column: 2;
 }
 
@@ -161,6 +163,7 @@
    its toolbar buttons identically); the zoom preset select matches height. */
 .dk-shell-nav button,
 .dk-shell-zoom button,
+.dk-shell-typo button,
 .dk-shell-toolbar .dk-shell-outline-toggle {
   width: 32px;
   height: 32px;
@@ -168,7 +171,8 @@
   line-height: 1;
 }
 
-.dk-shell-zoom-select {
+.dk-shell-zoom-select,
+.dk-shell-typo-select {
   height: 32px;
   min-width: 64px;
   padding-inline: 6px;
@@ -176,6 +180,7 @@
 
 .dk-shell-nav button:hover,
 .dk-shell-zoom button:hover,
+.dk-shell-typo button:hover,
 .dk-shell-toolbar .dk-shell-outline-toggle:hover {
   background: var(--dk-shell-hover);
 }

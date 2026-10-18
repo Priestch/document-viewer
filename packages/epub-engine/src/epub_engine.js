@@ -33,7 +33,9 @@ const EPUB_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   outline: true,
   annotationEditing: false, // overlayer draws; editing flow is a later phase
   tts: true,
-  zoom: true, // reflowing: zoom ≡ font size (setZoom/getZoom)
+  // Typography is the honest size control for reflowing text (setStyle);
+  // zoom stays off — a font-size multiplier in disguise would fight setStyle.
+  zoom: false,
 });
 
 /** Pipeline metadata can hold arrays (author) or language maps; flatten both. */
@@ -60,13 +62,6 @@ export function createBookEngine({ format, capabilities, label, backend, options
   const { height = "100%", textStyle = {}, layout = {} } = options;
   /** Current typography settings — backs the textStyle capability. */
   let styleState = { ...textStyle };
-  /** Zoom multiplier (1.0 = default) — backs the zoom capability. */
-  let zoom = 1;
-  // defaultStyleCSS's own fallback when no explicit fontSize is given
-  const basePx = (() => {
-    const m = /^([\d.]+)px$/.exec(String(textStyle.fontSize ?? ""));
-    return m ? Number(m[1]) : 16;
-  })();
 
   /** @type {any} book object from the backend ({sections, metadata, toc, ...}) */
   let book = null;
@@ -243,25 +238,11 @@ export function createBookEngine({ format, capabilities, label, backend, options
     },
 
     /**
-     * Zoom by multiplier (1.0 = default presentation size; reflowing
-     * engines map this to font size). NOTE: a later explicit
-     * setStyle({fontSize}) overrides the zoom-derived size and leaves
-     * getZoom() stale until the next setZoom — v2 keeps the two
-     * independent; a combined typography panel is a later increment.
-     * @param {number} multiplier
+     * Current typography state (the initial-paint source for hosts). A copy —
+     * callers patch through setStyle, never mutate this.
      */
-    async setZoom(multiplier) {
-      if (!paginator) {
-        throw new Error(`${label}: mount() before setZoom()`);
-      }
-      zoom = Math.min(3, Math.max(0.5, Number(multiplier) || 1));
-      styleState = { ...styleState, fontSize: `${(basePx * zoom).toFixed(2)}px` };
-      // reflow in place; the frame's expand pass re-anchors and emits relocate
-      paginator.setStyles(defaultStyleCSS(styleState));
-    },
-
-    async getZoom() {
-      return zoom;
+    async getStyle() {
+      return { ...styleState };
     },
 
     async goTo(loc) {

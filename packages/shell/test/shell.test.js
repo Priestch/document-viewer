@@ -6,14 +6,16 @@ import { createShell } from "../src/shell.js";
 const fakeEngine = (caps = {}) => {
   const listeners = {};
   let position = { version: 1, percentage: 0.25, sectionIndex: 2 };
+  let styleState = { fontSize: "16px" };
   let zoomLevel = 1; // echo setZoom back through getZoom (pullInitialZoom)
-  const calls = { goTo: [], setZoom: [] };
+  const calls = { goTo: [], setZoom: [], setStyle: [] };
   return {
     calls,
     capabilities: () => ({
       pagination: "reflowing",
       outline: true,
-      zoom: true,
+      textStyle: true,
+      zoom: false, // typography is the size control for reflowing text
       ...caps,
     }),
     on: (event, cb) => {
@@ -30,6 +32,11 @@ const fakeEngine = (caps = {}) => {
     goToRef: async () => {},
     prev: async () => {},
     next: async () => {},
+    setStyle(patch) {
+      calls.setStyle.push(patch);
+      styleState = { ...styleState, ...patch };
+    },
+    getStyle: async () => ({ ...styleState }),
     setZoom: async (m) => {
       calls.setZoom.push(m);
       zoomLevel = m;
@@ -70,11 +77,12 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     expect(start.querySelector(".dk-shell-outline-toggle")).not.toBe(null);
     expect(start.querySelector(".dk-shell-nav")).not.toBe(null);
     expect(start.querySelector(".dk-shell-jump")).not.toBe(null);
-    // zoom is the centered middle zone (direct toolbar child after start);
-    // the engine path mounts no theme switcher for now
+    // typography group is the centered middle zone (textStyle engines);
+    // no zoom group, no theme switcher on the engine path
     const toolbar = shell.element.querySelector(".dk-shell-toolbar");
-    expect(toolbar.querySelector(":scope > .dk-shell-zoom")).not.toBe(null);
-    expect(toolbar.querySelector(".dk-shell-zoom-select")).not.toBe(null);
+    expect(toolbar.querySelector(":scope > .dk-shell-typo")).not.toBe(null);
+    expect(toolbar.querySelector(".dk-shell-typo-select")).not.toBe(null);
+    expect(toolbar.querySelector(".dk-shell-zoom")).toBe(null);
     expect(toolbar.querySelector(".dk-shell-theme")).toBe(null);
     // status bar is display-only: position/progress/scale, no controls
     const status = shell.element.querySelector(".dk-shell-status");
@@ -84,21 +92,39 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     shell.destroy();
   });
 
-  test("zoom select drives setZoom and the − + buttons step it", async () => {
+  test("font size select drives setStyle and the A− A+ buttons step it", async () => {
     const host = mountHost();
     const engine = fakeEngine();
     const shell = createShell(engine, { host });
-    const select = shell.element.querySelector(".dk-shell-zoom-select");
+    const select = shell.element.querySelector(".dk-shell-typo-select");
+    select.value = "18";
+    select.dispatchEvent(new Event("change"));
+    expect(engine.calls.setStyle.at(-1)).toEqual({ fontSize: "18px" });
+
+    shell.element.querySelector(".dk-shell-typo-larger").click();
+    expect(engine.calls.setStyle.at(-1)).toEqual({ fontSize: "19px" });
+    // between-preset value still renders a readable label; status shows px
+    expect(select.selectedOptions[0].textContent).toBe("19px");
+    expect(shell.element.querySelector(".dk-shell-scale").textContent).toBe("19px");
+
+    // clamped at the ceiling
+    shell.setFontSize(40);
+    expect(engine.calls.setStyle.at(-1)).toEqual({ fontSize: "28px" });
+    shell.destroy();
+  });
+
+  test("zoom-capable engines (textStyle off) keep the scale group", async () => {
+    const host = mountHost();
+    const engine = fakeEngine({ textStyle: false, zoom: true });
+    const shell = createShell(engine, { host });
+    const toolbar = shell.element.querySelector(".dk-shell-toolbar");
+    expect(toolbar.querySelector(".dk-shell-typo")).toBe(null);
+    const select = toolbar.querySelector(".dk-shell-zoom-select");
+    expect(select).not.toBe(null);
     select.value = "1.25";
     select.dispatchEvent(new Event("change"));
     await new Promise((resolve) => setTimeout(resolve));
     expect(engine.calls.setZoom).toContain(1.25);
-
-    shell.element.querySelector(".dk-shell-zoom-in").click();
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(engine.calls.setZoom.at(-1)).toBeGreaterThan(1.25);
-    // between-preset value still renders a readable label
-    expect(select.selectedOptions[0].textContent).toMatch(/%\s*$/);
     shell.destroy();
   });
 

@@ -60,11 +60,21 @@
  *   outside this contract — hosts intercept them before calling.
  * @property {(multiplier: number) => Promise<void>} [setZoom] OPTIONAL, gated
  *   by capabilities.zoom. 1.0 = the engine's default presentation size.
- *   Multiplier semantics follow pagination: "stable" → presentation scale,
- *   "reflowing" → font size. Engines clamp to [0.5, 3.0].
+ *   Presentation scale — meaningful for pagination:"stable" engines (PDF).
+ *   Reflowing engines adjust size through setStyle instead (zoom ≡ font
+ *   size there was a disguise that fought the typography state). Engines
+ *   clamp to [0.5, 3.0].
  * @property {() => Promise<number>} [getZoom] OPTIONAL, gated by
  *   capabilities.zoom. Current multiplier (1.0 before any setZoom) — the
  *   initial-paint source for hosts.
+ * @property {(patch: object) => void} [setStyle] OPTIONAL, gated by
+ *   capabilities.textStyle. Live typography update — restyles in place,
+ *   never reloads the document. Patch shape (all keys optional):
+ *   {fontSize: "16px", fontFamily: string, lineHeight: number,
+ *    justify: boolean, hyphenate: boolean}.
+ * @property {() => Promise<object>} [getStyle] OPTIONAL, gated by
+ *   capabilities.textStyle. Current typography state — the initial-paint
+ *   source for hosts. A copy; callers patch through setStyle.
  * @property {() => AsyncIterableIterator<{str: string, page?: number, index?: number}>} getTextContent
  *   Stream text content for search/export. Geometry is engine-native and
  *   deliberately not unified (research doc §4).

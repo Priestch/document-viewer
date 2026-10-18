@@ -27,7 +27,7 @@ const MOBI_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   outline: true, // TOC from the INDX records (KF8) / guide (MOBI6)
   annotationEditing: false,
   tts: false, // no CFI-anchored ranges; text anchors are a later phase
-  zoom: true, // renders HTML through the shared paginator; zoom ≡ font size
+  zoom: false, // typography via setStyle is the size control; zoom would fight it
 });
 
 /**

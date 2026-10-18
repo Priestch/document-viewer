@@ -24,7 +24,7 @@ const FB2_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   outline: true, // TOC from the section titles (data-foliate-id anchors)
   annotationEditing: false,
   tts: false, // no CFI-anchored ranges; text anchors are a later phase
-  zoom: true, // renders HTML through the shared paginator; zoom ≡ font size
+  zoom: false, // typography via setStyle is the size control; zoom would fight it
 });
 
 /**

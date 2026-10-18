@@ -25,6 +25,8 @@ import { createThemeController } from "./theme.js";
  *   section under the current layout.
  * @property {number} [scale] Zoom percent (85 → "85%"). Display-only: zoom
  *   is not in the engine contract, the shell never issues zoom commands.
+ * @property {number} [fontSize] Font size in px (16 → "16px") for
+ *   typography-capable engines; shown only when scale is unset.
  * @property {string} [message] Transient/error message; overrides the
  *   position label while set.
  */
@@ -111,7 +113,7 @@ export function mountShellChrome(options) {
   status.innerHTML = `
     <span class="dk-shell-position" role="status" aria-label="Reading position">— / —</span>
     <progress class="dk-shell-progress" value="0" max="1" aria-label="Reading progress"></progress>
-    <span class="dk-shell-scale" aria-label="Zoom level"></span>`;
+    <span class="dk-shell-scale" aria-label="Reading size"></span>`;
   const position = /** @type {HTMLElement} */ (status.querySelector(".dk-shell-position"));
   const progress = /** @type {HTMLProgressElement} */ (status.querySelector(".dk-shell-progress"));
   const scaleLabel = /** @type {HTMLElement} */ (status.querySelector(".dk-shell-scale"));
@@ -131,6 +133,7 @@ export function mountShellChrome(options) {
     sectionPage: 0,
     sectionPageCount: 0,
     scale: 0,
+    fontSize: 0,
     message: "",
   };
 
@@ -162,8 +165,14 @@ export function mountShellChrome(options) {
         : "— / —");
     progress.value = ratio ?? 0;
     progress.hidden = ratio == null;
-    // scale is a multiplier (pdf.js currentScale: 1.25 → "125%").
-    scaleLabel.textContent = state.scale > 0 ? percent.format(state.scale) : "";
+    // scale is a multiplier (pdf.js currentScale: 1.25 → "125%"); typography
+    // engines report their font size instead (16 → "16px").
+    scaleLabel.textContent =
+      state.scale > 0
+        ? percent.format(state.scale)
+        : state.fontSize > 0
+        ? `${state.fontSize}px`
+        : "";
   };
 
   const update = (patch = /** @type {ShellState} */ ({})) => {

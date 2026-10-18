@@ -80,8 +80,14 @@
 }
 
 /* Single top toolbar row — the same geometry the pdf.js app path's
-   toolbarContainer gets in reader_shell.css (38px, 8px inline padding). */
+   toolbarContainer gets in reader_shell.css (38px, 8px inline padding).
+   Three-zone grid (mirrors pdf.js: navigation left, zoom centered, right
+   free) so the middle zone stays screen-centered regardless of zone widths. */
 .dk-shell-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
   height: var(--dk-shell-toolbar-height);
   flex: none;
   padding-inline: 8px;
@@ -89,26 +95,20 @@
 }
 
 /* Engine-bound controls (outline toggle / navigation) land here in reading
-   order; the end cluster holds zoom + theme at the far right. */
+   order; the end cluster holds the theme select at the far right. */
 .dk-shell-toolbar-start {
   display: flex;
   align-items: center;
   gap: 8px;
+  justify-self: start;
 }
 
 .dk-shell-toolbar-end {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-inline-start: auto;
-}
-
-/* Hairline between the zoom group and the theme select (mirrors the pdf.js
-   toolbar's vertical separators). */
-.dk-shell-toolbar-sep {
-  width: 1px;
-  height: 20px;
-  background: var(--dk-shell-line);
+  justify-self: end;
+  grid-column: 3;
 }
 
 /* No visible title row (matches the pdf.js app path) — the title stays
@@ -149,6 +149,12 @@
 .dk-shell-zoom {
   display: flex;
   gap: 4px;
+}
+
+/* Zoom sits in the toolbar's middle zone (mirrors the pdf.js layout:
+   navigation left, zoom centered, right free). */
+.dk-shell-zoom {
+  grid-column: 2;
 }
 
 /* Toolbar buttons take the PdfJsKit 32×32 target (reader_shell.css sizes

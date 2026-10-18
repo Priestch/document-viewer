@@ -49,6 +49,9 @@ const percent = new Intl.NumberFormat(undefined, {
  * @param {string} [options.title] Initial title (default "Document"); rendered
  *   as screen-reader-only text (no visible title row — matches the pdf.js
  *   app path, where the title lives in the host page).
+ * @param {boolean} [options.theme=true] Mount the theme select in the
+ *   toolbar's end cluster. False omits the select (the setTheme API keeps
+ *   working — the controller is independent of the DOM).
  * @param {AbortSignal} [options.signal] Aborts theme listeners; may also be
  *   attached later via attachSignal (the app path mounts chrome at template
  *   clone time, before any signal exists).
@@ -62,7 +65,13 @@ const percent = new Intl.NumberFormat(undefined, {
  * }}
  */
 export function mountShellChrome(options) {
-  const { root, toolbarParent, footerParent, title = "Document" } = options;
+  const {
+    root,
+    toolbarParent,
+    footerParent,
+    title = "Document",
+    theme: withTheme = true,
+  } = options;
 
   // Late-signal support: internal controller aborted by attachSignal/destroy.
   const ac = new AbortController();
@@ -78,20 +87,23 @@ export function mountShellChrome(options) {
   toolbar.innerHTML = `
     <div class="dk-shell-toolbar-start"></div>
     <span class="dk-shell-title"></span>
-    <div class="dk-shell-toolbar-end">
-      <label class="dk-shell-theme">Theme
-        <select aria-label="Shell theme">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-    </div>`;
+    ${
+      withTheme
+        ? `<div class="dk-shell-toolbar-end"><label class="dk-shell-theme">Theme
+      <select aria-label="Shell theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select></label></div>`
+        : ""
+    }`;
   const titleEl = /** @type {HTMLElement} */ (toolbar.querySelector(".dk-shell-title"));
-  const themeSelect = /** @type {HTMLSelectElement} */ (
-    toolbar.querySelector(".dk-shell-theme select")
-  );
-  theme.bindSelect(themeSelect);
+  if (withTheme) {
+    const themeSelect = /** @type {HTMLSelectElement} */ (
+      toolbar.querySelector(".dk-shell-theme select")
+    );
+    theme.bindSelect(themeSelect);
+  }
   toolbarParent.prepend(toolbar);
 
   const status = document.createElement("footer");

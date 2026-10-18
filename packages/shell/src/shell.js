@@ -86,6 +86,9 @@ export function createShell(engine, options) {
     toolbarParent: root,
     footerParent: root,
     title,
+    // No theme switcher on the engine path for now — hosts drive setTheme()
+    // themselves (the pdf.js app path keeps its own relocated select).
+    theme: false,
     signal: ac.signal,
   });
   if (theme) {
@@ -165,38 +168,45 @@ export function createShell(engine, options) {
     jump.placeholder = mode === "page" ? "page" : "%";
   };
   setJumpMode(stable ? "page" : "percent");
-  jump.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key !== "Enter" || jump.value === "") {
-        return;
-      }
-      const value = Number(jump.value);
-      let loc;
-      if (stable) {
-        loc = { version: 1, page: value };
-      } else if (last?.sectionPageCount > 0) {
-        loc = {
-          version: 1,
-          sectionIndex: last.sectionIndex,
-          sectionPage: value,
-          sectionPageCount: last.sectionPageCount,
-        };
-      } else {
-        loc = { version: 1, percentage: Math.min(100, Math.max(0, value)) / 100 };
-      }
-      run(() => engine.goTo(loc));
-    },
-    { signal: ac.signal }
-  );
+  // Commit on Enter AND on blur (the change event covers blur with a
+  // modified value; the dirty flag keeps programmatic mirrors — and the
+  // browsers that also fire change on Enter — from double-navigating).
+  let jumpDirty = false;
+  jump.addEventListener("input", () => {
+    jumpDirty = true;
+  });
+  const commitJump = () => {
+    if (!jumpDirty || jump.value === "") {
+      return;
+    }
+    jumpDirty = false;
+    const value = Number(jump.value);
+    let loc;
+    if (stable) {
+      loc = { version: 1, page: value };
+    } else if (last?.sectionPageCount > 0) {
+      loc = {
+        version: 1,
+        sectionIndex: last.sectionIndex,
+        sectionPage: value,
+        sectionPageCount: last.sectionPageCount,
+      };
+    } else {
+      loc = { version: 1, percentage: Math.min(100, Math.max(0, value)) / 100 };
+    }
+    run(() => engine.goTo(loc));
+  };
+  jump.addEventListener("keydown", (event) => event.key === "Enter" && commitJump(), {
+    signal: ac.signal,
+  });
+  jump.addEventListener("change", () => commitJump(), { signal: ac.signal });
 
   controls.append(nav, jump);
 
   // Zoom controls — gated on the capability AND the optional method. The
   // readout reuses the .dk-shell-scale slot (display-only; the shell tracks
   // the multiplier itself, no engine event). Structure mirrors the pdf.js
-  // toolbar: − [preset select] +, parked in the toolbar's END cluster ahead
-  // of the theme select so the right side reads as one group.
+  // toolbar's middle zone: − [preset select] +.
   let zoomControls = null;
   if (caps.zoom === true && typeof engine.setZoom === "function") {
     const ZOOM_MIN = 0.5;
@@ -251,11 +261,10 @@ export function createShell(engine, options) {
       zoomButton("in", "+", "Zoom in", ZOOM_STEP)
     );
 
-    const end = chrome.elements.toolbar.querySelector(".dk-shell-toolbar-end");
-    const separator = document.createElement("span");
-    separator.className = "dk-shell-toolbar-sep";
-    separator.setAttribute("aria-hidden", "true");
-    end.querySelector(".dk-shell-theme").before(group, separator);
+    // Middle toolbar zone, mirroring the pdf.js layout (left = navigation,
+    // middle = zoom, right = free): margin-inline auto centers the group in
+    // the space left of the start slot.
+    controls.after(group);
 
     const applyZoom = (multiplier) => {
       current =

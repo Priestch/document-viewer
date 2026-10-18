@@ -70,12 +70,12 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     expect(start.querySelector(".dk-shell-outline-toggle")).not.toBe(null);
     expect(start.querySelector(".dk-shell-nav")).not.toBe(null);
     expect(start.querySelector(".dk-shell-jump")).not.toBe(null);
-    // zoom + theme form the right cluster, separated by a hairline
-    const end = shell.element.querySelector(".dk-shell-toolbar-end");
-    expect(end.querySelector(".dk-shell-zoom")).not.toBe(null);
-    expect(end.querySelector(".dk-shell-zoom-select")).not.toBe(null);
-    expect(end.querySelector(".dk-shell-toolbar-sep")).not.toBe(null);
-    expect(end.querySelector(".dk-shell-theme")).not.toBe(null);
+    // zoom is the centered middle zone (direct toolbar child after start);
+    // the engine path mounts no theme switcher for now
+    const toolbar = shell.element.querySelector(".dk-shell-toolbar");
+    expect(toolbar.querySelector(":scope > .dk-shell-zoom")).not.toBe(null);
+    expect(toolbar.querySelector(".dk-shell-zoom-select")).not.toBe(null);
+    expect(toolbar.querySelector(".dk-shell-theme")).toBe(null);
     // status bar is display-only: position/progress/scale, no controls
     const status = shell.element.querySelector(".dk-shell-status");
     expect(status.querySelector("button")).toBe(null);
@@ -121,6 +121,7 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     expect(jump.value).toBe("5");
 
     jump.value = "7";
+    jump.dispatchEvent(new Event("input", { bubbles: true }));
     jump.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(engine.calls.goTo.at(-1)).toEqual({
       version: 1,
@@ -128,23 +129,32 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
       sectionPage: 7,
       sectionPageCount: 18,
     });
+
+    // blur commit: edit + change event navigates; untouched blur does not
+    jump.value = "9";
+    jump.dispatchEvent(new Event("input", { bubbles: true }));
+    jump.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(engine.calls.goTo.at(-1)).toEqual({
+      version: 1,
+      sectionIndex: 2,
+      sectionPage: 9,
+      sectionPageCount: 18,
+    });
+    const callsBeforeBlur = engine.calls.goTo.length;
+    jump.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(engine.calls.goTo.length).toBe(callsBeforeBlur);
     shell.destroy();
   });
 
-  test("theme select in the toolbar switches data-dk-theme on the root", () => {
+  test("no visible theme switcher, but setTheme still drives data-dk-theme", () => {
     const host = mountHost();
     const shell = createShell(fakeEngine(), { host });
-    const root = shell.element;
-    const select = root.querySelector(".dk-shell-toolbar .dk-shell-theme select");
-    expect(root.getAttribute("data-dk-theme")).toBe(null);
+    expect(shell.element.querySelector(".dk-shell-theme")).toBe(null);
 
-    select.value = "dark";
-    select.dispatchEvent(new Event("change"));
-    expect(root.getAttribute("data-dk-theme")).toBe("dark");
-
-    select.value = "system";
-    select.dispatchEvent(new Event("change"));
-    expect(root.getAttribute("data-dk-theme")).toBe(null);
+    shell.setTheme("dark");
+    expect(shell.element.getAttribute("data-dk-theme")).toBe("dark");
+    shell.setTheme("system");
+    expect(shell.element.getAttribute("data-dk-theme")).toBe(null);
     shell.destroy();
   });
 

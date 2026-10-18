@@ -18,6 +18,11 @@ import { createThemeController } from "./theme.js";
  * @property {number} [percentage] 0–1, drives the progress bar.
  * @property {number} [section] 0-based section index (reflowing engines);
  *   shown as "§N+1 ·" ahead of the percentage.
+ * @property {number} [sectionPage] 1-based page within the current section
+ *   (reflowing engines, post-layout). With sectionPageCount the position
+ *   label reads "§N · p / P" instead of the percentage.
+ * @property {number} [sectionPageCount] Content pages in the current
+ *   section under the current layout.
  * @property {number} [scale] Zoom percent (85 → "85%"). Display-only: zoom
  *   is not in the engine contract, the shell never issues zoom commands.
  * @property {string} [message] Transient/error message; overrides the
@@ -73,13 +78,15 @@ export function mountShellChrome(options) {
   toolbar.innerHTML = `
     <div class="dk-shell-toolbar-start"></div>
     <span class="dk-shell-title"></span>
-    <label class="dk-shell-theme">Theme
-      <select aria-label="Shell theme">
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>`;
+    <div class="dk-shell-toolbar-end">
+      <label class="dk-shell-theme">Theme
+        <select aria-label="Shell theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </div>`;
   const titleEl = /** @type {HTMLElement} */ (toolbar.querySelector(".dk-shell-title"));
   const themeSelect = /** @type {HTMLSelectElement} */ (
     toolbar.querySelector(".dk-shell-theme select")
@@ -109,6 +116,8 @@ export function mountShellChrome(options) {
     total: 0,
     percentage: null,
     section: null,
+    sectionPage: 0,
+    sectionPageCount: 0,
     scale: 0,
     message: "",
   };
@@ -130,6 +139,10 @@ export function mountShellChrome(options) {
         ? state.total > 0
           ? `${numbers.format(state.page)} / ${numbers.format(state.total)}`
           : `page ${numbers.format(state.page)}`
+        : state.sectionPage > 0 && state.sectionPageCount > 0
+        ? `${
+            state.section != null ? `§${numbers.format(state.section + 1)} · ` : ""
+          }${numbers.format(state.sectionPage)} / ${numbers.format(state.sectionPageCount)}`
         : state.percentage != null
         ? `${
             state.section != null ? `§${numbers.format(state.section + 1)} · ` : ""

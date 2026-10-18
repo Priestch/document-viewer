@@ -88,12 +88,27 @@
   border-bottom: 1px solid var(--dk-shell-line);
 }
 
-/* Engine-bound controls (outline toggle / navigation / zoom) land here in
-   reading order; the theme select sits at the far right. */
+/* Engine-bound controls (outline toggle / navigation) land here in reading
+   order; the end cluster holds zoom + theme at the far right. */
 .dk-shell-toolbar-start {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.dk-shell-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+/* Hairline between the zoom group and the theme select (mirrors the pdf.js
+   toolbar's vertical separators). */
+.dk-shell-toolbar-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--dk-shell-line);
 }
 
 /* No visible title row (matches the pdf.js app path) — the title stays
@@ -114,7 +129,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-inline-start: auto;
   color: var(--dk-shell-muted);
 }
 
@@ -138,7 +152,7 @@
 }
 
 /* Toolbar buttons take the PdfJsKit 32×32 target (reader_shell.css sizes
-   its toolbar buttons identically). */
+   its toolbar buttons identically); the zoom preset select matches height. */
 .dk-shell-nav button,
 .dk-shell-zoom button,
 .dk-shell-toolbar .dk-shell-outline-toggle {
@@ -146,6 +160,12 @@
   height: 32px;
   padding: 0;
   line-height: 1;
+}
+
+.dk-shell-zoom-select {
+  height: 32px;
+  min-width: 64px;
+  padding-inline: 6px;
 }
 
 .dk-shell-nav button:hover,

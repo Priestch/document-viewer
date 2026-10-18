@@ -26,6 +26,8 @@ function fromLocation(loc) {
     page: typeof loc.page === "number" ? loc.page : 0,
     percentage: typeof loc.percentage === "number" ? loc.percentage : null,
     section: typeof loc.sectionIndex === "number" ? loc.sectionIndex : null,
+    sectionPage: typeof loc.sectionPage === "number" ? loc.sectionPage : 0,
+    sectionPageCount: typeof loc.sectionPageCount === "number" ? loc.sectionPageCount : 0,
   };
 }
 
@@ -152,10 +154,17 @@ export function createShell(engine, options) {
   const jump = document.createElement("input");
   jump.type = "number";
   jump.className = "dk-shell-jump";
-  jump.setAttribute("aria-label", stable ? "Go to page" : "Go to percent");
-  jump.min = stable ? "1" : "0";
-  jump.max = stable ? "" : "100";
-  jump.placeholder = stable ? "page" : "%";
+  // Latest relocate (drives the reflowing jump target + input mode). Reflowing
+  // engines start in percent mode and flip to section-page mode on the first
+  // relocate that carries layout pages (renderLocation below).
+  let last = null;
+  const setJumpMode = (mode, pageCount = 0) => {
+    jump.setAttribute("aria-label", mode === "page" ? "Go to page" : "Go to percent");
+    jump.min = mode === "page" ? "1" : "0";
+    jump.max = mode === "page" ? (pageCount ? String(pageCount) : "") : "100";
+    jump.placeholder = mode === "page" ? "page" : "%";
+  };
+  setJumpMode(stable ? "page" : "percent");
   jump.addEventListener(
     "keydown",
     (event) => {
@@ -163,9 +172,19 @@ export function createShell(engine, options) {
         return;
       }
       const value = Number(jump.value);
-      const loc = stable
-        ? { version: 1, page: value }
-        : { version: 1, percentage: Math.min(100, Math.max(0, value)) / 100 };
+      let loc;
+      if (stable) {
+        loc = { version: 1, page: value };
+      } else if (last?.sectionPageCount > 0) {
+        loc = {
+          version: 1,
+          sectionIndex: last.sectionIndex,
+          sectionPage: value,
+          sectionPageCount: last.sectionPageCount,
+        };
+      } else {
+        loc = { version: 1, percentage: Math.min(100, Math.max(0, value)) / 100 };
+      }
       run(() => engine.goTo(loc));
     },
     { signal: ac.signal }
@@ -175,12 +194,15 @@ export function createShell(engine, options) {
 
   // Zoom controls — gated on the capability AND the optional method. The
   // readout reuses the .dk-shell-scale slot (display-only; the shell tracks
-  // the multiplier itself, no engine event).
+  // the multiplier itself, no engine event). Structure mirrors the pdf.js
+  // toolbar: − [preset select] +, parked in the toolbar's END cluster ahead
+  // of the theme select so the right side reads as one group.
   let zoomControls = null;
   if (caps.zoom === true && typeof engine.setZoom === "function") {
     const ZOOM_MIN = 0.5;
     const ZOOM_MAX = 3;
     const ZOOM_STEP = 1.2;
+    const ZOOM_PRESETS = [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
     let current = 1;
 
     const group = document.createElement("div");
@@ -196,15 +218,49 @@ export function createShell(engine, options) {
       button.addEventListener("click", () => applyZoom(current * factor), { signal: ac.signal });
       return button;
     };
+    const select = document.createElement("select");
+    select.className = "dk-shell-zoom-select";
+    select.setAttribute("aria-label", "Zoom");
+    const percentText = (m) => `${Math.round(m * 100)}%`;
+    for (const preset of ZOOM_PRESETS) {
+      const option = document.createElement("option");
+      option.value = String(preset);
+      option.textContent = percentText(preset);
+      select.append(option);
+    }
+    // between-preset values (button stepping) still show a readable label
+    const custom = document.createElement("option");
+    custom.hidden = true;
+    select.append(custom);
+    select.value = "1";
+    select.addEventListener("change", () => applyZoom(Number(select.value)), {
+      signal: ac.signal,
+    });
+    const syncSelect = () => {
+      if (ZOOM_PRESETS.includes(current)) {
+        select.value = String(current);
+      } else {
+        custom.value = String(current);
+        custom.textContent = percentText(current);
+        custom.selected = true;
+      }
+    };
     group.append(
       zoomButton("out", "−", "Zoom out", 1 / ZOOM_STEP),
+      select,
       zoomButton("in", "+", "Zoom in", ZOOM_STEP)
     );
-    controls.append(group);
+
+    const end = chrome.elements.toolbar.querySelector(".dk-shell-toolbar-end");
+    const separator = document.createElement("span");
+    separator.className = "dk-shell-toolbar-sep";
+    separator.setAttribute("aria-hidden", "true");
+    end.querySelector(".dk-shell-theme").before(group, separator);
 
     const applyZoom = (multiplier) => {
       current =
         Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(multiplier) || 1)) * 100) / 100;
+      syncSelect();
       chrome.update({ scale: current });
       run(() => engine.setZoom(current));
     };
@@ -220,6 +276,7 @@ export function createShell(engine, options) {
       engine.getZoom().then(
         (m) => {
           current = typeof m === "number" && m > 0 ? m : 1;
+          syncSelect();
           chrome.update({ scale: current });
         },
         () => {} /* cosmetic; keep 1.0 */
@@ -245,6 +302,16 @@ export function createShell(engine, options) {
       return;
     }
     lastKey = key;
+    last = loc;
+    // Section pages arrived (or changed with a relayout): flip the jump
+    // input to page mode and mirror the current page while not editing —
+    // same feel as the pdf.js toolbar's page box.
+    if (!stable && loc.sectionPageCount > 0) {
+      setJumpMode("page", loc.sectionPageCount);
+      if (document.activeElement !== jump) {
+        jump.value = String(loc.sectionPage ?? "");
+      }
+    }
     chrome.update(fromLocation(loc));
   };
 

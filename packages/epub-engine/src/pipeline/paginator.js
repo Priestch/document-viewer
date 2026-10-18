@@ -99,6 +99,10 @@ export function createPaginator({ host, ...layoutOptions }) {
       // fraction runs from the first to the last *content* page
       detail.fraction = (page() - 1) / (pages() - 2);
       detail.size = 1 / (pages() - 2);
+      // Section-local page numbers for display/jump (Location.sectionPage):
+      // same sentinel math — content pages are 1..pages()-2.
+      detail.sectionPage = page();
+      detail.sectionPageCount = pages() - 2;
     }
     emit("relocate", detail);
   }

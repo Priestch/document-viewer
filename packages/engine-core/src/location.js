@@ -15,6 +15,13 @@
  *   pagination:"stable" engines (PDF).
  * @property {number} [sectionIndex] Spine/array index. Strong field for
  *   section-based engines (EPUB/MOBI/FB2).
+ * @property {number} [sectionPage] 1-based page within the current section
+ *   (reflowing engines, post-layout). Synthetic: changes with view
+ *   parameters — pair with sectionPageCount for display, prefer
+ *   nativeAddress for restore. goTo({sectionIndex, sectionPage}) resolves
+ *   it against the current layout.
+ * @property {number} [sectionPageCount] Content pages in the current
+ *   section under the current layout (present iff sectionPage is).
  * @property {string} [nativeAddress] Engine-opaque exact address: CFI string
  *   for EPUB, PDF destination array (JSON) for PDF. Prefer this over the
  *   strong fields when restoring position.

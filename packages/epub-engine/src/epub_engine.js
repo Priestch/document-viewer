@@ -117,7 +117,13 @@ export function createBookEngine({ format, capabilities, label, backend, options
     return /** @type {Location} */ ({
       version: 1,
       sectionIndex: index,
-      ...(stable ? { page: index + 1 } : null),
+      ...(stable
+        ? { page: index + 1 }
+        : // reflowing: carry the section-local page numbers when the
+        // paginator has laid out the section (Location.sectionPage)
+        d.sectionPageCount != null
+        ? { sectionPage: d.sectionPage, sectionPageCount: d.sectionPageCount }
+        : null),
       nativeAddress: getCFI(book, d.index, d.range),
       percentage: stable ? (index + (d.fraction ?? 0)) / sectionCount : d.fraction ?? 0,
       docId: book?.metadata?.identifier ?? null,
@@ -269,6 +275,11 @@ export function createBookEngine({ format, capabilities, label, backend, options
       } else if (capabilities.pagination === "stable" && typeof loc.page === "number") {
         // stable formats (cbz): Location.page is the 1-based strong field
         target = { index: loc.page - 1 };
+      } else if (typeof loc.sectionIndex === "number" && typeof loc.sectionPage === "number") {
+        // reflowing page jump: anchor as a section fraction so the paginator
+        // resolves it against the CURRENT layout (count may have shifted)
+        const count = Math.max(1, (loc.sectionPageCount ?? 2) - 1);
+        target = { index: loc.sectionIndex, anchor: (loc.sectionPage - 1) / count };
       } else if (typeof loc.sectionIndex === "number") {
         target = { index: loc.sectionIndex };
       } else if (typeof loc.percentage === "number") {

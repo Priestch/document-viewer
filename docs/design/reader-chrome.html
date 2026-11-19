@@ -1077,18 +1077,22 @@
     color: var(--accent);
   }
   .rail .toggle svg {
+    grid-area: 1 / 1; /* 两个状态图标叠在同一格，交叉淡入 */
     width: 18px;
     height: 18px;
-    transition: transform 0.36s var(--ease);
+    transition: opacity 0.18s ease, transform 0.22s var(--ease);
   }
-  .rail.open .toggle svg {
-    display: none;
+  .rail .toggle svg:last-child {
+    opacity: 0;
+    transform: scale(0.72);
   }
-  .rail.open .toggle::before {
-    content: "^";
-    font-size: 18px;
-    line-height: 1;
-    color: var(--accent);
+  .rail.open .toggle svg:first-child {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  .rail.open .toggle svg:last-child {
+    opacity: 1;
+    transform: none;
   }
   .rail-tools {
     grid-row: 2;
@@ -1950,7 +1954,10 @@
     sign: '<path d="M4 16c2 0 3-8 5-8s0 8 2 8 2-4 4-4 1 4 5 4M4 19.5h16"/>',
     undo: '<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>',
     redo: '<path d="M15 7l4 4-4 4"/><path d="M19 11h-9a5 5 0 0 0 0 10h2"/>',
-    chev: '<rect x="7" y="7" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 4L7 7M20 4L17 7M4 20L7 17M20 20L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' /* 正方形四角向外（展开），旋转 180° 成四角向内（收起） */,
+    expand:
+      '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>' /* lucide maximize-2：收起态，角点向外（微信「展开」同形） */,
+    collapse:
+      '<path d="M14 3v5h5"/><path d="m19 4-6 6"/><path d="M10 21v-5H5"/><path d="m5 20 6-6"/>' /* lucide minimize-2：展开态，角点向内 */,
     copy: '<rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
     trans:
       '<path d="M4 6h9M8.5 4v2M6 6c1 4 3.5 6.5 6 7.5M11 6c-.8 3.5-3 6.5-6 8"/><path d="M13 20l3.5-8 3.5 8M14.2 17.5h4.6"/>',
@@ -2224,10 +2231,11 @@
   function rail() {
     const open = S.annot && !S.narrow;
     const idx = TOOLS.findIndex(([k]) => k === S.tool);
-    // 开关：< > 形双箭头，收起时朝左，展开时旋转 90° 朝右。
+    // 开关：lucide maximize-2（收起态，角点向外）↔ minimize-2（展开态，角点向内），
+    // 两个图标叠放交叉淡入。
     const toggle = `<button type="button" class="toggle" data-act="annot" aria-expanded="${open}" data-tip="${
       open ? "收起标注工具（A）" : "展开标注工具（A）"
-    }" aria-label="标注工具">${svg("chev")}</button>`;
+    }" aria-label="标注工具">${svg("expand")}${svg("collapse")}</button>`;
     let i = 0;
     const items =
       TOOLS.map(

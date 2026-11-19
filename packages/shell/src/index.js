@@ -14,6 +14,7 @@ export { mountOverflowMenu } from "./menu.js";
 export { mountShortcuts } from "./shortcuts.js";
 export { attachKeyNav } from "./keyboard.js";
 export { createThemeController } from "./theme.js";
+export { createFormatPrefs, createPositionStore } from "./prefs.js";
 
 /** Hook class on every shell root (pairs with shell.css). */
 export const SHELL_ROOT_CLASS = "dk-shell";

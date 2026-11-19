@@ -8,6 +8,7 @@ import { mountOutline } from "./outline.js";
 import { attachKeyNav } from "./keyboard.js";
 import { mountOverflowMenu } from "./menu.js";
 import { mountShortcuts } from "./shortcuts.js";
+import { createFormatPrefs, createPositionStore } from "./prefs.js";
 
 /**
  * @typedef {import("./chrome.js").ShellState} ShellState
@@ -57,6 +58,10 @@ function fromLocation(loc) {
  * @param {() => void} [options.onSave] Host save action (the menu entry also
  *   appears when the engine exposes save()).
  * @param {() => void} [options.onProperties] Host document-properties dialog.
+ * @param {Storage} [options.storage] Preference storage; defaults to
+ *   window.localStorage. The shell persists size choices per format
+ *   (dk-prefs:<format>) and the reading position per document
+ *   (dk-position:<docId>), restoring both on open.
  * @returns {{
  *   destroy: () => void,
  *   update: (state: ShellState) => void,
@@ -89,6 +94,12 @@ export function createShell(engine, options) {
 
   const caps = engine.capabilities();
   const stable = caps.pagination === "stable";
+
+  // Preference memory (reader-chrome design): size/layout choices persist
+  // per format, reading positions per document. engine.format() is a
+  // STORAGE NAMESPACE only — no UI ever branches on it (red line 2).
+  const prefs = createFormatPrefs({ format: engine.format(), storage: options.storage });
+  const positions = createPositionStore(options.storage);
 
   const chrome = mountShellChrome({
     root,
@@ -279,18 +290,28 @@ export function createShell(engine, options) {
       syncSelect();
       chrome.update({ fontSize: sizePx });
       engine.setStyle({ fontSize: `${sizePx}px` });
+      prefs.save({ fontSize: sizePx });
     };
 
     // Initial paint: pull the engine's real typography once the first
-    // position lands (mount-time measurement settles by then). Engines whose
-    // style state has no explicit fontSize (CSS default applies) still paint
-    // the slot with our default.
+    // position lands (mount-time measurement settles by then). A persisted
+    // size (per-format memory) wins over the engine default; engines whose
+    // style state has no explicit fontSize still paint the slot.
     let initialStyleDone = false;
     const pullInitialStyle = () => {
-      if (initialStyleDone || typeof engine.getStyle !== "function") {
+      if (initialStyleDone) {
         return;
       }
       initialStyleDone = true;
+      const saved = prefs.get().fontSize;
+      if (typeof saved === "number") {
+        applySize(saved);
+        return;
+      }
+      if (typeof engine.getStyle !== "function") {
+        chrome.update({ fontSize: sizePx });
+        return;
+      }
       engine.getStyle().then(
         (style) => {
           const m = /^([\d.]+)px$/.exec(String(style?.fontSize ?? ""));
@@ -372,16 +393,26 @@ export function createShell(engine, options) {
       syncSelect();
       chrome.update({ scale: current });
       run(() => engine.setZoom(current));
+      prefs.save({ zoom: current });
     };
 
     // Initial paint: pdf engines need their viewer mounted before getZoom
     // is meaningful, so pull it once lazily after the first position lands.
+    // A persisted multiplier (per-format memory) wins over the engine value.
     let initialZoomDone = false;
     const pullInitialZoom = () => {
-      if (initialZoomDone || typeof engine.getZoom !== "function") {
+      if (initialZoomDone) {
         return;
       }
       initialZoomDone = true;
+      const saved = prefs.get().zoom;
+      if (typeof saved === "number" && saved > 0) {
+        applyZoom(saved);
+        return;
+      }
+      if (typeof engine.getZoom !== "function") {
+        return;
+      }
       engine.getZoom().then(
         (m) => {
           current = typeof m === "number" && m > 0 ? m : 1;
@@ -474,6 +505,7 @@ export function createShell(engine, options) {
   // Dedupe key of the last rendered location (contract: hosts tolerate
   // duplicate relocations, shells collapse them).
   let lastKey = "";
+  let restoreTried = false;
   const renderLocation = (loc) => {
     zoomControls?.pullInitialZoom();
     typoControls?.pullInitialStyle();
@@ -485,6 +517,24 @@ export function createShell(engine, options) {
     }
     lastKey = key;
     last = loc;
+    // Per-document memory: jump back to the last reading place once on open
+    // (before this frame's save would overwrite it), then keep the store
+    // fresh on every distinct location. Locations are restored verbatim —
+    // the size prefs above re-establish the layout that produced them.
+    if (loc.docId) {
+      if (!restoreTried) {
+        restoreTried = true;
+        const saved = positions.load(loc.docId);
+        if (
+          saved?.version === 1 &&
+          saved.docId === loc.docId &&
+          JSON.stringify(saved) !== JSON.stringify(loc)
+        ) {
+          run(() => engine.goTo(/** @type {Location} */ (saved)));
+        }
+      }
+      positions.save(loc.docId, loc);
+    }
     // Section pages arrived (or changed with a relayout): flip the jump
     // input to page mode and mirror the current page while not editing —
     // same feel as the pdf.js toolbar's page box.

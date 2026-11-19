@@ -1,5 +1,10 @@
-import { describe, expect, test } from "@rstest/core";
+import { beforeEach, describe, expect, test } from "@rstest/core";
 import { createShell } from "../src/shell.js";
+import { createFormatPrefs, createPositionStore } from "../src/prefs.js";
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 // Minimal fake engine covering the surface createShell probes: capabilities
 // drive the control gating, getPosition/getMetadata feed the chrome slots.
@@ -11,6 +16,7 @@ const fakeEngine = (caps = {}) => {
   const calls = { goTo: [], setZoom: [], setStyle: [], setSpread: [] };
   return {
     calls,
+    format: () => "epub",
     capabilities: () => ({
       pagination: "reflowing",
       outline: true,
@@ -313,5 +319,96 @@ describe("overflow menu, immersive mode, shortcuts panel", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "t" }));
     expect(panel.hidden).toBe(true);
     shell.destroy();
+  });
+});
+
+describe("preference memory (per format) and reading position (per document)", () => {
+  test("saved font size is applied on open; changes persist", async () => {
+    localStorage.setItem("dk-prefs:epub", JSON.stringify({ fontSize: 20 }));
+    const host = mountHost();
+    const engine = fakeEngine();
+    const shell = createShell(engine, { host });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(engine.calls.setStyle.at(-1)).toEqual({ fontSize: "20px" });
+    expect(shell.element.querySelector(".dk-shell-typo-select").value).toBe("20");
+    expect(shell.element.querySelector(".dk-shell-scale").textContent).toBe("20px");
+
+    shell.setFontSize(22);
+    expect(JSON.parse(localStorage.getItem("dk-prefs:epub"))).toEqual({ fontSize: 22 });
+    shell.destroy();
+  });
+
+  test("zoom engines restore the saved multiplier instead", async () => {
+    localStorage.setItem("dk-prefs:epub", JSON.stringify({ zoom: 1.5 }));
+    const host = mountHost();
+    const engine = fakeEngine({ textStyle: false, zoom: true });
+    const shell = createShell(engine, { host });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(engine.calls.setZoom).toContain(1.5);
+    expect(shell.element.querySelector(".dk-shell-zoom-select").value).toBe("1.5");
+    shell.destroy();
+  });
+
+  test("reading position: restored once on open, saved on every turn", async () => {
+    localStorage.setItem(
+      "dk-position:book-1",
+      JSON.stringify({ version: 1, percentage: 0.75, sectionIndex: 9, docId: "book-1" })
+    );
+    const host = mountHost();
+    const engine = fakeEngine();
+    const shell = createShell(engine, { host });
+    engine.emit("relocate", { version: 1, percentage: 0.25, sectionIndex: 2, docId: "book-1" });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(engine.calls.goTo).toContainEqual({
+      version: 1,
+      percentage: 0.75,
+      sectionIndex: 9,
+      docId: "book-1",
+    });
+
+    engine.emit("relocate", { version: 1, percentage: 0.5, sectionIndex: 5, docId: "book-1" });
+    const stored = JSON.parse(localStorage.getItem("dk-position:book-1"));
+    expect(stored.percentage).toBe(0.5);
+    shell.destroy();
+  });
+
+  test("positions without docId are ignored (no storage noise)", async () => {
+    const host = mountHost();
+    const engine = fakeEngine();
+    const shell = createShell(engine, { host });
+    engine.emit("relocate", { version: 1, percentage: 0.25, sectionIndex: 2 });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(localStorage.getItem("dk-position:book-1")).toBe(null);
+    // the fake's own initial pull has no docId either: no position keys at all
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("dk-position:"))).toEqual([]);
+    shell.destroy();
+  });
+});
+
+describe("prefs storage resilience", () => {
+  test("corrupt JSON reads as empty; throwing storage never breaks save", () => {
+    const store = {
+      getItem: () => "{not json",
+      setItem: () => {
+        throw new Error("quota");
+      },
+    };
+    const prefs = createFormatPrefs({ format: "epub", storage: store });
+    expect(prefs.get()).toEqual({});
+    prefs.save({ fontSize: 20 });
+    expect(prefs.get()).toEqual({ fontSize: 20 });
+  });
+
+  test("position store round-trips and skips empty ids", () => {
+    const store = new Map();
+    const storage = {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+    };
+    const positions = createPositionStore(storage);
+    positions.save("", { version: 1 });
+    positions.save("doc-1", { version: 1, percentage: 0.4, docId: "doc-1" });
+    expect(positions.load("doc-1")).toEqual({ version: 1, percentage: 0.4, docId: "doc-1" });
+    expect(positions.load("")).toBe(null);
   });
 });

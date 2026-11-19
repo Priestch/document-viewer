@@ -1,0 +1,3059 @@
+<title>Reader Chrome</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+/>
+<style>
+  /* Layout: 设计说明页。顶部一行说明，正中是一台可以直接操作的阅读器样机，下方是功能分布表和四条规则 */
+  :root {
+    --bg: #eceef0;
+    --surface: #fbfbfa;
+    --canvas: #d8dbde;
+    --hover: #e7eaec;
+    --line: #d2d6db;
+    --text: #1c2126;
+    --muted: #5d666f;
+    --accent: #1d5f6b;
+    --accent-soft: #dcebed;
+    --on-accent: #ffffff;
+    --warn: #8f5410;
+    --paper: #ffffff;
+    --ink: #24282c;
+    --cell: #e3e6e8;
+    --cell-2: #c9ced3;
+    --ui: "IBM Plex Sans", -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei",
+      sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --read: "Source Serif 4", "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
+    --shadow: 0 10px 30px rgb(20 30 40 / 0.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121518;
+      --surface: #1b1f23;
+      --canvas: #0d1012;
+      --hover: #262b30;
+      --line: #2d3339;
+      --text: #e2e6e9;
+      --muted: #8f99a2;
+      --accent: #6db8c3;
+      --accent-soft: #1d383d;
+      --on-accent: #0c2024;
+      --warn: #e2a65c;
+      --paper: #22272b;
+      --ink: #d5d9dc;
+      --cell: #2c3237;
+      --cell-2: #3a4147;
+      --shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121518;
+    --surface: #1b1f23;
+    --canvas: #0d1012;
+    --hover: #262b30;
+    --line: #2d3339;
+    --text: #e2e6e9;
+    --muted: #8f99a2;
+    --accent: #6db8c3;
+    --accent-soft: #1d383d;
+    --on-accent: #0c2024;
+    --warn: #e2a65c;
+    --paper: #22272b;
+    --ink: #d5d9dc;
+    --cell: #2c3237;
+    --cell-2: #3a4147;
+    --shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  body {
+    margin: 0;
+  }
+  html,
+  body {
+    background: var(--bg);
+  }
+  body {
+    color: var(--text);
+    font: 14px/1.55 var(--ui);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding-block: 28px 64px;
+    display: grid;
+    gap: 22px;
+  }
+  header {
+    display: grid;
+    gap: 6px;
+    max-width: 70ch;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .lede {
+    margin: 0;
+    color: var(--muted);
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+  }
+  .field {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 2px;
+    background: var(--surface);
+  }
+  .seg button {
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .seg.sm button {
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+  .check {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .caps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .chip {
+    font: 12px/1 var(--mono);
+    padding: 5px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .chip.on {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .chip.off {
+    text-decoration: line-through;
+    opacity: 0.6;
+  }
+  .chip.key {
+    border-style: dashed;
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .stage {
+    display: flex;
+    justify-content: center;
+  }
+  .app {
+    position: relative;
+    width: 100%;
+    max-width: 1160px;
+    height: 620px;
+    display: flex;
+    flex-direction: column;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: max-width 0.25s;
+  }
+  .app.narrow {
+    max-width: 390px;
+  }
+  .tb {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    z-index: 5;
+    transition: transform 0.22s, opacity 0.22s;
+  }
+  .zone {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .zone.end {
+    justify-content: flex-end;
+  }
+  .ib {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    position: relative;
+  }
+  .ib:hover {
+    background: var(--hover);
+  }
+  .ib[aria-pressed="true"],
+  .ib[aria-expanded="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .ib svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ib.reserve {
+    border: 1px dashed var(--warn);
+    color: var(--warn);
+  }
+  .ib.wide {
+    width: auto;
+    padding: 0 10px;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 13px;
+  }
+  .ib.save {
+    background: var(--accent-soft);
+    color: var(--accent);
+    margin-right: 4px;
+  }
+  .ib.txt {
+    font-family: var(--read);
+    font-weight: 600;
+  }
+  .ib.txt .s {
+    font-size: 12px;
+  }
+  .ib.txt .l {
+    font-size: 17px;
+  }
+  .sep {
+    width: 1px;
+    height: 20px;
+    background: var(--line);
+    margin: 0 6px;
+    flex: none;
+  }
+  .pg {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    margin: 0 2px;
+  }
+  .pg input {
+    width: 44px;
+    height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    text-align: center;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  .readout {
+    min-width: 72px;
+    height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 6px 0 10px;
+    margin: 0 2px;
+  }
+  .readout svg {
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+  }
+  .readout[aria-expanded="true"] {
+    border-color: var(--accent);
+  }
+  .row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 6px 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    z-index: 4;
+  }
+  .tool {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 52px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    flex: none;
+  }
+  .tool svg {
+    width: 18px;
+    height: 18px;
+  }
+  .tool:hover {
+    background: var(--hover);
+  }
+  .tool[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .row .push {
+    margin-left: auto;
+  }
+  .row input[type="search"] {
+    width: min(280px, 50vw);
+    height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .count {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .planned {
+    font: 11px var(--mono);
+    color: var(--warn);
+    white-space: nowrap;
+  }
+  .main {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .tb,
+  .row,
+  .st,
+  .nb {
+    flex: none;
+  }
+  .side {
+    width: 0;
+    flex: none;
+    overflow: hidden;
+    background: var(--surface);
+    border-right: 0 solid var(--line);
+    min-height: 0;
+    visibility: hidden;
+    transition: width 0.24s ease, visibility 0s 0.24s;
+  }
+  .side-in {
+    width: 232px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    transform: translateX(-24px);
+    opacity: 0;
+    transition: transform 0.24s ease, opacity 0.2s;
+  }
+  .app.side-open .side {
+    width: 232px;
+    border-right-width: 1px;
+    visibility: visible;
+    transition: width 0.24s ease;
+  }
+  .app.side-open .side-in {
+    transform: none;
+    opacity: 1;
+  }
+  .app.narrow .side {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 7;
+    width: min(300px, 82%);
+    border-right-width: 1px;
+    box-shadow: var(--shadow);
+    transform: translateX(-102%);
+    transition: transform 0.26s ease, visibility 0s 0.26s;
+  }
+  .app.narrow .side-in {
+    width: 100%;
+    transform: none;
+    opacity: 1;
+  }
+  .app.narrow.side-open .side {
+    transform: none;
+    transition: transform 0.26s ease;
+  }
+  .side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 6px 0 14px;
+  }
+  .side .side-head h3 {
+    padding: 0;
+  }
+  .app:not(.narrow) .side-head .ib {
+    display: none;
+  }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    background: rgb(10 14 18 / 0.32);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s;
+  }
+  .app.narrow.side-open .scrim,
+  .app.narrow.sheet-open .scrim,
+  .app.keys-open .scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .side .tabs {
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .side .tabs .seg {
+    width: 100%;
+  }
+  .side .tabs .seg button {
+    flex: 1;
+  }
+  .side h3 {
+    margin: 0;
+    padding: 10px 14px 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  .side ol {
+    list-style: none;
+    margin: 0;
+    padding: 4px 8px 12px;
+    overflow: auto;
+    display: grid;
+    gap: 1px;
+    align-content: start;
+  }
+  .side li {
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .side li:hover {
+    background: var(--hover);
+  }
+  .side li.cur {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .side li.sub {
+    padding-left: 24px;
+    color: var(--muted);
+  }
+  .side li.sub.cur {
+    color: var(--accent);
+  }
+  .thumbs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px 12px;
+    padding: 12px 16px;
+    overflow: auto;
+    align-content: start;
+  }
+  .thumb {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .thumb i {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1.414;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+  }
+  .thumb.cur i {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .empty {
+    padding: 16px;
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0;
+  }
+  .view {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 28px 16px;
+  }
+  .sheet {
+    --z: 1;
+    width: calc(360px * var(--z));
+    max-width: none;
+    flex: none;
+    aspect-ratio: 1 / 1.414;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+    padding: calc(32px * var(--z));
+    font-size: calc(8.5px * var(--z));
+    line-height: 1.65;
+    display: flex;
+    flex-direction: column;
+    gap: calc(8px * var(--z));
+    position: relative;
+  }
+  .app.narrow .sheet {
+    width: calc(300px * var(--z));
+  }
+  .sheet h4 {
+    margin: 0;
+    font-size: 1.6em;
+    font-weight: 600;
+  }
+  .sheet p {
+    margin: 0;
+  }
+  .sheet .bars {
+    display: grid;
+    gap: calc(5px * var(--z));
+  }
+  .sheet .bars i {
+    display: block;
+    height: calc(4px * var(--z));
+    background: var(--cell);
+    border-radius: 2px;
+  }
+  .sheet .fig {
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: calc(10px * var(--z));
+    display: grid;
+    gap: calc(6px * var(--z));
+  }
+  .sheet .flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(6px * var(--z));
+    font-family: var(--mono);
+  }
+  .sheet .flow b {
+    font-weight: 500;
+    border: 1px solid var(--muted);
+    border-radius: 3px;
+    padding: 0.3em 0.7em;
+  }
+  .sheet .cap {
+    text-align: center;
+    color: var(--muted);
+  }
+  .sheet .folio {
+    position: absolute;
+    bottom: calc(14px * var(--z));
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .hl {
+    background: color-mix(in srgb, #f2c94c 55%, transparent);
+  }
+  .spread {
+    display: flex;
+    flex: none;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  }
+  .cpage {
+    --z: 1;
+    width: calc(250px * var(--z));
+    aspect-ratio: 2 / 3;
+    background: var(--paper);
+    padding: calc(10px * var(--z));
+    display: grid;
+    grid-template: 1fr 1.4fr 1fr / 1fr 1fr;
+    gap: calc(6px * var(--z));
+    position: relative;
+  }
+  .app.narrow .cpage {
+    width: calc(300px * var(--z));
+  }
+  .cpage i {
+    display: block;
+    border: 2px solid var(--ink);
+    background: linear-gradient(160deg, var(--cell), var(--cell-2));
+  }
+  .cpage i.w {
+    grid-column: span 2;
+  }
+  .cpage span {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font: 10px var(--mono);
+    color: var(--muted);
+  }
+  .book {
+    width: min(100%, 36em);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+    padding: 40px 48px 56px;
+    font-family: var(--read);
+    font-size: var(--fs, 18px);
+    line-height: 1.85;
+    position: relative;
+  }
+  .app.narrow .book {
+    padding: 28px 22px 48px;
+  }
+  .book h4 {
+    margin: 0 0 1em;
+    font-size: 1.3em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .book p {
+    margin: 0 0 0.6em;
+    text-indent: 2em;
+  }
+  .book .folio {
+    position: absolute;
+    bottom: 18px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font: 12px var(--ui);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .st {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    height: 28px;
+    align-items: center;
+    padding: 0 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    z-index: 5;
+    transition: transform 0.22s, opacity 0.22s;
+  }
+  .app.imm .tb {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    transform: translateY(-100%);
+    opacity: 0;
+    box-shadow: var(--shadow);
+  }
+  .app.imm .st {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  .app.imm.peek .tb,
+  .app.imm.peek .st {
+    transform: none;
+    opacity: 1;
+  }
+  .app.imm .row {
+    display: none;
+  }
+  .mini {
+    position: absolute;
+    right: 14px;
+    bottom: 8px;
+    font: 12px var(--mono);
+    color: var(--muted);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s;
+    font-variant-numeric: tabular-nums;
+  }
+  .app.imm:not(.peek) .mini {
+    opacity: 0.85;
+  }
+  .hint {
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    transform: translateX(-50%);
+    background: var(--text);
+    color: var(--bg);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 9;
+    white-space: nowrap;
+    max-width: calc(100% - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hint.show {
+    opacity: 0.94;
+  }
+  .pop {
+    position: absolute;
+    top: 48px;
+    z-index: 8;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 4px;
+    width: 276px;
+    max-width: calc(100% - 16px);
+    max-height: calc(100% - 60px);
+    overflow: auto;
+  }
+  .pop.menu {
+    right: 8px;
+  }
+  .pop.mid {
+    left: 50%;
+    transform: translateX(-50%);
+    width: 248px;
+  }
+  .app.imm .pop {
+    top: 48px;
+  }
+  .grp {
+    display: grid;
+    gap: 1px;
+    padding: 4px 0;
+  }
+  .grp + .grp {
+    border-top: 1px solid var(--line);
+  }
+  .grp h3 {
+    margin: 0;
+    padding: 6px 10px 3px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .mi {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+  }
+  .mi:hover {
+    background: var(--hover);
+  }
+  .mi kbd {
+    font: 11px var(--mono);
+    color: var(--muted);
+  }
+  .mi.cur {
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .mrow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 10px;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 6px;
+  }
+  .presets button {
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    padding: 5px 0;
+    border-radius: 6px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .presets button[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .spec {
+    display: grid;
+    gap: 12px;
+    padding-top: 12px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .tbl {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 820px;
+    font-size: 13px;
+  }
+  th,
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  thead th {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    background: var(--bg);
+  }
+  tbody th {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  tr:last-child td,
+  tr:last-child th {
+    border-bottom: 0;
+  }
+  td code {
+    font: 12px var(--mono);
+    color: var(--muted);
+  }
+  td code.new {
+    color: var(--warn);
+  }
+  td small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .p {
+    display: inline-block;
+    font-size: 12px;
+    padding: 1px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .p.m {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .p.o {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .p.x {
+    border-color: var(--line);
+    color: var(--muted);
+  }
+  .p.r {
+    border: 1px dashed var(--warn);
+    color: var(--warn);
+  }
+  .p.n {
+    color: var(--muted);
+    padding-inline: 0;
+  }
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px 28px;
+    padding-top: 8px;
+  }
+  .note {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+  .note h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .note p,
+  .note ol {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .note ol {
+    padding-left: 1.3em;
+    display: grid;
+    gap: 2px;
+  }
+  .note code {
+    font: 12px var(--mono);
+  }
+  /* 标注栏：统一的卡片容器，开关始终在顶部第一个元素。
+   收起：卡片高 46px，内容全部裁剪在下面，只看到开关。
+   展开：卡片在右侧垂直居中，向下长到完整高度，开关停在顶端，工具图标依次淡入。 */
+  .rail {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    width: 46px;
+    z-index: 6;
+    transform: translateY(-50%);
+    pointer-events: none;
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .rail-card {
+    position: relative;
+    width: 46px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    pointer-events: auto;
+    height: 46px;
+    transition: height 0.36s var(--ease);
+    display: grid;
+    grid-template-rows: 46px minmax(0, 1fr);
+  }
+  .rail.open .rail-card {
+    height: var(--h, 360px);
+  }
+  .rail .toggle {
+    width: 100%;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    grid-row: 1;
+    background: var(--surface);
+    color: inherit;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.2s, color 0.2s;
+  }
+  .rail .toggle:hover {
+    background: var(--hover);
+  }
+  .rail.open .toggle {
+    color: var(--accent);
+  }
+  .rail .toggle svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.36s var(--ease);
+  }
+  .rail.open .toggle svg {
+    display: none;
+  }
+  .rail.open .toggle::before {
+    content: "^";
+    font-size: 18px;
+    line-height: 1;
+    color: var(--accent);
+  }
+  .rail-tools {
+    grid-row: 2;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 4px 4px 0;
+    overflow: hidden;
+  }
+  .rail-item {
+    opacity: 0;
+    transform: scale(0.88);
+    transition: opacity 0.12s, transform 0.12s;
+  }
+  .rail.open .rail-item {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.2s, transform 0.28s var(--ease);
+    transition-delay: calc(var(--i) * 18ms + 80ms);
+  }
+  .rail .ib {
+    width: 36px;
+    height: 36px;
+    flex: none;
+  }
+  .rail hr {
+    width: 22px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 3px 0;
+  }
+  .app.narrow .rail {
+    top: auto;
+    bottom: 64px;
+    transform: none;
+  }
+  .app.narrow .rail-card {
+    border-radius: 999px;
+  }
+  .app.narrow.annot-open .rail {
+    display: none;
+  }
+  .props {
+    position: absolute;
+    right: calc(100% + 10px);
+    top: var(--top, 8px);
+    width: 200px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 10px 12px;
+    display: grid;
+    gap: 10px;
+  }
+  .props h3 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .props .lbl {
+    font-size: 11px;
+  }
+  .sw {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sw button {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--surface);
+    outline: 1px solid var(--line);
+    cursor: pointer;
+    padding: 0;
+  }
+  .sw button[aria-pressed="true"] {
+    outline: 2px solid var(--accent);
+  }
+  .props input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    margin: 0;
+  }
+  .app.imm .rail {
+    display: none;
+  }
+  [data-tip] {
+    position: relative;
+  }
+  .ib.has-badge::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34c724;
+    box-shadow: 0 0 0 1px var(--surface);
+  }
+
+  .mi {
+    position: relative;
+  }
+  .mi.has-mark::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34c724;
+  }
+  [data-tip]:hover::after,
+  [data-tip]:focus-visible::after {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 20;
+    white-space: nowrap;
+    pointer-events: none;
+    font: 12px/1 var(--ui);
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--text);
+    color: var(--bg);
+  }
+  .rail-card [data-tip]:hover::after,
+  .rail-card [data-tip]:focus-visible::after {
+    position: fixed;
+  }
+  .rail [data-tip]:hover::after,
+  .rail [data-tip]:focus-visible::after {
+    right: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .sbar [data-tip]:hover::after,
+  .sbar [data-tip]:focus-visible::after {
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%);
+  }
+  .rail-card:has(.props) [data-tip]:hover::after {
+    display: none;
+  }
+  .ann-mark {
+    position: absolute;
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .selbar {
+    position: absolute;
+    z-index: 8;
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    max-width: calc(100% - 16px);
+  }
+  .sbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  .sbar .sep {
+    margin: 0 3px;
+    height: 18px;
+  }
+  .split {
+    display: inline-flex;
+    border-radius: 6px;
+  }
+  .split .caret {
+    width: 16px;
+  }
+  .split .caret svg {
+    width: 12px;
+    height: 12px;
+  }
+  .hlb {
+    position: relative;
+  }
+  .hlb i,
+  .picker i {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 5px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--c);
+  }
+  .hlb svg {
+    margin-bottom: 3px;
+  }
+  .picker {
+    justify-self: start;
+  }
+  .picker .sb {
+    position: relative;
+  }
+  .picker i {
+    position: static;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  }
+  .picker .sb[aria-pressed="true"] {
+    background: var(--hover);
+  }
+  .sb {
+    width: 32px;
+    height: 32px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    flex: none;
+  }
+  .sb svg {
+    width: 18px;
+    height: 18px;
+  }
+  .sb:hover {
+    background: var(--hover);
+  }
+  .sb[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .sbar .reserve {
+    outline: 1px dashed var(--warn);
+    outline-offset: -2px;
+  }
+  .trans {
+    width: min(340px, 100%);
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 10px 12px;
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .trans .src {
+    color: var(--muted);
+    font-family: var(--read);
+  }
+  .trans .by {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .mk {
+    color: inherit;
+    background: none;
+  }
+  .mk.hl {
+    background: color-mix(in srgb, var(--c) 50%, transparent);
+    border-radius: 2px;
+  }
+  .mk.ul {
+    text-decoration: underline 2px var(--c);
+    text-underline-offset: 3px;
+  }
+  .mk.wv {
+    text-decoration: underline wavy 1.5px var(--c);
+    text-underline-offset: 3px;
+  }
+  .mk.st {
+    text-decoration: line-through 1.5px var(--c);
+  }
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: 44px;
+    transform: translateX(-50%);
+    z-index: 9;
+    background: var(--text);
+    color: var(--bg);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  /* 窄屏：标注栏改为底部横条，替换翻页底栏 */
+  .ab {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    overflow-x: auto;
+    z-index: 5;
+    flex: none;
+  }
+  .ab .tool {
+    min-width: 50px;
+  }
+  .ab .push {
+    margin-left: auto;
+  }
+  .abp {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    flex: none;
+  }
+  .abp input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+  /* 窄屏：顶栏只放 侧栏 · 标题 · 读数 · 搜索 · ⋯；翻页挪到底栏；弹出层改成底部面板 */
+  .app.narrow .tb {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    height: 48px;
+    gap: 4px;
+  }
+  .app.narrow .ib {
+    width: 40px;
+    height: 40px;
+  }
+  .doc-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 0 4px;
+  }
+  .app.narrow .readout {
+    min-width: 0;
+    height: 32px;
+    padding: 0 8px;
+  }
+  .nb {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    height: 52px;
+    padding: 0 6px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    z-index: 5;
+    transition: transform 0.22s, opacity 0.22s;
+  }
+  .nb .mid {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .nb input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    margin: 0;
+  }
+  .nb .lab {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .app.imm .nb {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  .app.imm.peek .nb {
+    transform: none;
+    opacity: 1;
+  }
+  .app.narrow .pop {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    transform: none;
+    border-radius: 14px 14px 0 0;
+    border-bottom: 0;
+    padding: 4px 8px 12px;
+    max-height: 75%;
+  }
+  .app.narrow .pop::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+    margin: 6px auto 4px;
+  }
+  .app.narrow .mi {
+    padding: 11px 10px;
+    font-size: 14px;
+  }
+  .tap {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1fr;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .tap span {
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border: 1px dashed var(--accent);
+  }
+  .tap span + span {
+    border-left: 0;
+  }
+  .keys {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 9;
+    width: min(560px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 16px 18px 18px;
+    display: grid;
+    gap: 12px;
+  }
+  .keys header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .keys h2 {
+    font-size: 15px;
+  }
+  .kgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px 24px;
+  }
+  .kgrid section {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+  .kgrid h3 {
+    margin: 0 0 2px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .kr {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .kr span:last-child {
+    display: inline-flex;
+    gap: 4px;
+    flex: none;
+  }
+  kbd.k {
+    font: 11px/1 var(--mono);
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .keys .foot {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .st .kbtn {
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 0;
+  }
+  .st .kbtn:hover {
+    color: var(--text);
+  }
+  .st .right {
+    display: inline-flex;
+    gap: 14px;
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .app {
+      height: 560px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .app,
+    .tb,
+    .st,
+    .mini,
+    .hint {
+      transition: none;
+    }
+  }
+</style>
+<div class="wrap">
+  <header>
+    <h1>统一阅读器界面</h1>
+    <p class="lede">
+      三种能力画像共用一套工具栏：左边导航，中间显示控制，右边工具和 ⋯
+      菜单。界面只看引擎声明的能力，不看文件格式。下面的样机可以直接点。
+    </p>
+  </header>
+
+  <div class="bar">
+    <div class="field">
+      <span class="lbl">能力画像</span>
+      <div class="seg" id="seg-profile">
+        <button type="button" id="pf-pdf" data-profile="pdf">PDF 文档</button>
+        <button type="button" id="pf-cbz" data-profile="cbz">图像 · CBZ</button>
+        <button type="button" id="pf-book" data-profile="book">
+          重排书籍 · EPUB / MOBI / FB2
+        </button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="lbl">宽度</span>
+      <div class="seg" id="seg-width">
+        <button type="button" id="w-desk" data-width="desk">桌面</button>
+        <button type="button" id="w-narrow" data-width="narrow">窄屏 390</button>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="opt-reserve" checked /> 显示预留位</label>
+  </div>
+  <div class="caps" id="caps"></div>
+
+  <div class="stage">
+    <div class="app" id="app">
+      <div class="tb" id="tb"></div>
+      <div class="row" id="row" hidden></div>
+      <div class="main">
+        <aside class="side" id="side" aria-label="侧栏">
+          <div class="side-in" id="side-in"></div>
+        </aside>
+        <div class="tap" id="tap" hidden>
+          <span>上一页</span><span>呼出 / 隐藏工具栏</span><span>下一页</span>
+        </div>
+        <div class="view" id="view"></div>
+        <aside class="rail" id="rail" aria-label="标注工具" hidden></aside>
+      </div>
+      <div class="st" id="st"></div>
+      <div class="abp" id="abp" hidden></div>
+      <div class="ab" id="ab" hidden></div>
+      <div class="nb" id="nb" hidden></div>
+      <div class="scrim" id="scrim" data-act="dismiss"></div>
+      <div class="pop" id="pop" hidden></div>
+      <div
+        class="keys"
+        id="keys"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="keys-title"
+        hidden
+      ></div>
+      <div class="selbar" id="selbar" role="toolbar" aria-label="选中文字" hidden></div>
+      <div class="mini" id="mini"></div>
+      <div class="toast" id="toast" hidden></div>
+      <div class="hint" id="hint">鼠标移到顶部显示工具栏 · 轻点页面中央呼出 · Esc 退出</div>
+    </div>
+  </div>
+  <section class="spec">
+    <h2>功能分布</h2>
+    <div class="legend">
+      <span><span class="p m">主栏</span> 常驻工具栏</span>
+      <span><span class="p o">弹出</span> 点主栏控件后出现</span>
+      <span><span class="p x">⋯</span> 收在溢出菜单</span>
+      <span><span class="p r">预留</span> 位置已定，能力到位后出现</span>
+      <span><span class="p n">—</span> 不出现</span>
+      <span
+        ><code class="new" style="font: 12px var(--mono)">橙色</code> 是需要新增的能力标志</span
+      >
+    </div>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr>
+            <th>功能</th>
+            <th>PDF 文档</th>
+            <th>图像 · CBZ</th>
+            <th>重排书籍</th>
+            <th>出现条件</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>侧栏</th>
+            <td><span class="p m">主栏 左</span><small>缩略图 / 目录 / 附件</small></td>
+            <td><span class="p n">—</span></td>
+            <td><span class="p m">主栏 左</span><small>只有目录</small></td>
+            <td>
+              <code>outline</code> · <code class="new">thumbnails</code> ·
+              <code class="new">attachments</code>
+            </td>
+          </tr>
+          <tr>
+            <th>翻页与页码</th>
+            <td><span class="p m">主栏 左</span><small>窄屏移到底栏进度条</small></td>
+            <td><span class="p m">主栏 左</span><small>双页时显示 7–8</small></td>
+            <td><span class="p m">主栏 左</span><small>章节内页码</small></td>
+            <td>全部</td>
+          </tr>
+          <tr>
+            <th>缩放</th>
+            <td><span class="p m">主栏 中</span><small>− 读数 +，读数弹出预设</small></td>
+            <td><span class="p m">主栏 中</span></td>
+            <td><span class="p n">—</span></td>
+            <td><code>zoom</code></td>
+          </tr>
+          <tr>
+            <th>字号</th>
+            <td><span class="p n">—</span></td>
+            <td><span class="p n">—</span></td>
+            <td><span class="p m">主栏 中</span><small>A− 读数 A+</small></td>
+            <td><code>textStyle</code></td>
+          </tr>
+          <tr>
+            <th>字体、行距、边距</th>
+            <td><span class="p n">—</span></td>
+            <td><span class="p n">—</span></td>
+            <td><span class="p o">弹出</span><small>字号读数的面板里，后续加</small></td>
+            <td><code>textStyle</code></td>
+          </tr>
+          <tr>
+            <th>搜索</th>
+            <td><span class="p m">主栏 右</span><small>展开为第二行</small></td>
+            <td><span class="p r">预留</span></td>
+            <td><span class="p r">预留</span></td>
+            <td><code class="new">search</code> + <code class="new">engine.search()</code></td>
+          </tr>
+          <tr>
+            <th>标注工具</th>
+            <td>
+              <span class="p o">右侧浮动卡片</span
+              ><small>默认收起成笔形按钮，点开或按 A 展开；窄屏为浮动按钮 + 底部横条</small>
+            </td>
+            <td><span class="p n">—</span></td>
+            <td><span class="p n">—</span></td>
+            <td><code>annotationEditing</code></td>
+          </tr>
+          <tr>
+            <th>选中工具栏</th>
+            <td>
+              <span class="p o">浮在选区上</span
+              ><small>高亮 · 下划线 · 波浪线 · 删除线 · 评论 · 复制 · 翻译 · 搜索</small>
+            </td>
+            <td><span class="p n">—</span><small>图片没有文字层</small></td>
+            <td><span class="p o">浮在选区上</span><small>标注类预留</small></td>
+            <td>
+              <code class="new">textSelection</code>；高亮/评论 ←
+              <code>annotationEditing</code>；翻译、复制 ← 宿主注册
+            </td>
+          </tr>
+          <tr>
+            <th>保存</th>
+            <td><span class="p x">⋯</span><small>有未保存改动时进主栏</small></td>
+            <td><span class="p n">—</span></td>
+            <td><span class="p n">—</span></td>
+            <td><code>annotationEditing</code> + 有改动</td>
+          </tr>
+          <tr>
+            <th>沉浸模式</th>
+            <td><span class="p x">⋯</span><small>快捷键 F</small></td>
+            <td><span class="p x">⋯</span></td>
+            <td><span class="p x">⋯</span></td>
+            <td>全部，shell 实现</td>
+          </tr>
+          <tr>
+            <th>单页 / 双页</th>
+            <td><span class="p x">⋯</span></td>
+            <td><span class="p x">⋯</span></td>
+            <td><span class="p n">—</span></td>
+            <td><code class="new">spread</code></td>
+          </tr>
+          <tr>
+            <th>翻页方向</th>
+            <td><span class="p n">—</span></td>
+            <td><span class="p x">⋯</span><small>漫画常为右→左</small></td>
+            <td><span class="p n">—</span></td>
+            <td><code class="new">direction</code></td>
+          </tr>
+          <tr>
+            <th>滚动方式、旋转、手型工具、演示模式</th>
+            <td><span class="p x">⋯</span></td>
+            <td><span class="p n">—</span></td>
+            <td><span class="p n">—</span></td>
+            <td>
+              <code class="new">scrollMode</code> · <code class="new">rotate</code> ·
+              <code class="new">presentation</code>
+            </td>
+          </tr>
+          <tr>
+            <th>首页 / 末页</th>
+            <td><span class="p n">快捷键</span><small>Home / End；窄屏拖进度条</small></td>
+            <td><span class="p n">快捷键</span></td>
+            <td><span class="p n">快捷键</span><small>书首 / 书尾</small></td>
+            <td>全部，不占菜单</td>
+          </tr>
+          <tr>
+            <th>快捷键面板</th>
+            <td><span class="p x">⋯</span><small>按 ? 或点状态栏「快捷键」</small></td>
+            <td><span class="p x">⋯</span></td>
+            <td><span class="p x">⋯</span></td>
+            <td>全部；窄屏显示手势</td>
+          </tr>
+          <tr>
+            <th>打开文件</th>
+            <td><span class="p x">⋯</span></td>
+            <td><span class="p x">⋯</span></td>
+            <td><span class="p x">⋯</span></td>
+            <td>宿主提供</td>
+          </tr>
+          <tr>
+            <th>打印、文档属性</th>
+            <td><span class="p x">⋯</span></td>
+            <td><span class="p n">—</span></td>
+            <td><span class="p x">⋯</span><small>只有书籍信息</small></td>
+            <td><code class="new">print</code> · <code class="new">metadata</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="notes">
+      <div class="note">
+        <h3>窄屏布局</h3>
+        <ol>
+          <li>顶栏：侧栏 · 文档名 · 读数 · 搜索 · ⋯，按钮 40px 便于手指点</li>
+          <li>底栏：‹ 进度条 ›，拖动可跳到任意位置</li>
+          <li>页面点按区：左右三分之一翻页，中间切换沉浸</li>
+          <li>菜单和缩放/字号改为底部面板，侧栏改为抽屉</li>
+          <li>标注挪进 ⋯ 的「工具」组</li>
+        </ol>
+      </div>
+      <div class="note">
+        <h3>搜索接入点</h3>
+        <p>
+          引擎声明 <code>search</code> 并实现
+          <code>search(query)</code>，逐个返回匹配位置（Location）。搜索框、上一个/下一个、计数都由
+          shell 绘制。PDF 接 pdf.js 已有的查找，书格式以后接入时 UI 不用改。
+        </p>
+      </div>
+      <div class="note">
+        <h3>标注栏</h3>
+        <p>
+          一张浮在页面右上方的卡片，离右边和上边
+          12px，高度只够放下工具，不占顶栏。默认收起成一个笔形按钮，笔按钮的位置始终不动，点开（或按
+          A）工具卡片从按钮处滑到右侧垂直居中的位置，图标依次淡入，悬停显示名称。选中工具后，属性面板贴着工具弹到左边。开关状态按格式记住。窄屏只留右下角的圆形笔按钮，点开后底部横条临时替换翻页底栏。
+        </p>
+      </div>
+      <div class="note">
+        <h3>选中工具栏</h3>
+        <p>
+          选中文字后浮在选区上方，放不下或在窄屏时放到下方，避开系统自带的选区菜单。只放图标，悬停显示名称。前半是标注（四色高亮、下划线、波浪线、删除线、评论），后半是对文字做事（复制、翻译、搜索）。翻译不属于引擎能力，由宿主通过
+          <code>shell.registerSelectionAction()</code> 注册，词典、AI 解释以后也走这个入口。
+        </p>
+      </div>
+      <div class="note">
+        <h3>侧栏</h3>
+        <p>
+          默认收起，不占空间。点侧栏按钮或按 T，宽度从 0 展开；窄屏从左边滑出，盖在页面上，点遮罩或
+          Esc 关闭。
+        </p>
+      </div>
+      <div class="note">
+        <h3>快捷键</h3>
+        <p>
+          首页、末页这类操作只给快捷键，不进菜单。桌面按 ? 或点状态栏右侧「快捷键」打开面板；窄屏在
+          ⋯ 里打开「手势与快捷键」。面板条目随能力变化。
+        </p>
+      </div>
+      <div class="note">
+        <h3>沉浸模式</h3>
+        <p>
+          工具栏和状态栏淡出，右下角只留进度。鼠标移到顶部或轻点页面中央会临时呼出工具栏，Esc
+          退出。PDF 的演示模式是全屏放映，和沉浸模式分开，仍然收在 ⋯ 里。
+        </p>
+      </div>
+      <div class="note">
+        <h3>偏好记忆</h3>
+        <p>
+          按格式 id 存，比如
+          <code>dk-prefs:pdf</code
+          >、<code>dk-prefs:epub</code>。存缩放或字号、单页/双页、滚动方式、翻页方向。阅读位置按文档单独存。格式
+          id 只做存储键，界面仍然只看能力。
+        </p>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+  const I = {
+    side: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15"/>',
+    toc: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1" fill="currentColor" stroke="none"/>',
+    left: '<path d="M14.5 6l-6 6 6 6"/>',
+    right: '<path d="M9.5 6l6 6-6 6"/>',
+    minus: '<path d="M6 12h12"/>',
+    plus: '<path d="M12 6v12M6 12h12"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+    pen: '<path d="M4 20l4-1 10.5-10.5a2.1 2.1 0 0 0-3-3L5 16l-1 4z"/>',
+    more: '<circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+    save: '<path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/>',
+    up: '<path d="M6 15l6-6 6 6"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
+    caret: '<path d="M7 10l5 5 5-5"/>',
+    hl: '<path d="M5 20h14M8.5 15.5l7-9.5 3 2.4-6.6 9.4z"/>',
+    text: '<path d="M6 6h12M12 6v13"/>',
+    ink: '<path d="M4 16c3-7 5-7 7-2.5s4 4.5 9-4"/>',
+    img: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4 4 3 2-2 3 3"/>',
+    sign: '<path d="M4 16c2 0 3-8 5-8s0 8 2 8 2-4 4-4 1 4 5 4M4 19.5h16"/>',
+    undo: '<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>',
+    redo: '<path d="M15 7l4 4-4 4"/><path d="M19 11h-9a5 5 0 0 0 0 10h2"/>',
+    chev: '<rect x="7" y="7" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 4L7 7M20 4L17 7M4 20L7 17M20 20L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' /* 正方形四角向外（展开），旋转 180° 成四角向内（收起） */,
+    copy: '<rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+    trans:
+      '<path d="M4 6h9M8.5 4v2M6 6c1 4 3.5 6.5 6 7.5M11 6c-.8 3.5-3 6.5-6 8"/><path d="M13 20l3.5-8 3.5 8M14.2 17.5h4.6"/>',
+    speak:
+      '<path d="M5 9.5h3l4-3.5v12l-4-3.5H5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    ul: '<path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/>',
+    wv: '<path d="M7 4v6a5 5 0 0 0 10 0V4"/><path d="M4 19.5c1.3-1.4 2.7-1.4 4 0s2.7 1.4 4 0 2.7-1.4 4 0 2.7 1.4 4 0"/>',
+    st: '<path d="M16.5 7.5C16 5.5 14.2 4.5 12 4.5c-2.6 0-4.5 1.4-4.5 3.5 0 1.6 1.1 2.6 3 3.2M8 16c.5 2.2 2.3 3.5 4.3 3.5 2.6 0 4.5-1.4 4.5-3.6 0-.6-.1-1.1-.4-1.6M4 12h16"/>',
+    annot:
+      '<path d="M13.5 5.5l5 5"/><path d="M4 20l1-4.5L15.8 4.7a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/><path d="M13 20h7"/>',
+    panel:
+      '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M15 4.5v15"/><path class="chev" d="M10.5 9.5L8 12l2.5 2.5"/>',
+    x: '<path d="M7 7l10 10M17 7L7 17"/>',
+    note: '<path d="M5 5h14v10h-9l-4 4v-4H5z"/>',
+  };
+  const svg = (k) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+
+  const IMM = ["item", "沉浸模式", "F", "imm"];
+  const OPEN = ["item", "打开文件…", "Ctrl O"];
+  const P = {
+    pdf: {
+      key: "dk-prefs:pdf",
+      title: "PDF.js 渲染架构.pdf",
+      total: 48,
+      mid: "zoom",
+      search: "real",
+      annot: true,
+      caps: [
+        ["pagination: stable", 1],
+        ["outline", 1],
+        ["zoom", 1],
+        ["search", 1],
+        ["annotationEditing", 1],
+        ["textStyle", 0],
+      ],
+      side: { icon: "side", label: "侧栏", tabs: ["缩略图", "目录", "附件"] },
+      menu: [
+        [
+          "视图",
+          [
+            IMM,
+            ["seg", "页面布局", ["单页", "双页"], 0],
+            ["seg", "滚动方式", ["连续", "翻页", "横向"], 0],
+            ["item", "顺时针旋转", "R"],
+            ["item", "手型工具", "H"],
+            ["item", "演示模式", ""],
+          ],
+        ],
+        [
+          "文件",
+          [
+            OPEN,
+            ["item", "保存", "Ctrl S", "save"],
+            ["item", "打印", "Ctrl P"],
+            ["item", "文档属性", ""],
+          ],
+        ],
+      ],
+    },
+    cbz: {
+      key: "dk-prefs:cbz",
+      title: "第 3 话 · 夜航",
+      total: 32,
+      mid: "zoom",
+      search: "reserve",
+      annot: false,
+      caps: [
+        ["pagination: stable", 1],
+        ["zoom", 1],
+        ["outline", 0],
+        ["search", 0],
+        ["textStyle", 0],
+      ],
+      side: null,
+      menu: [
+        [
+          "视图",
+          [
+            IMM,
+            ["seg", "页面布局", ["单页", "双页"], 1],
+            ["seg", "翻页方向", ["左→右", "右→左"], 1],
+          ],
+        ],
+        ["文件", [OPEN]],
+      ],
+    },
+    book: {
+      key: "dk-prefs:epub",
+      title: "呐喊",
+      total: 14,
+      mid: "type",
+      search: "reserve",
+      annot: false,
+      caps: [
+        ["pagination: reflowing", 1],
+        ["outline", 1],
+        ["textStyle", 1],
+        ["search", 0],
+        ["zoom", 0],
+      ],
+      side: { icon: "toc", label: "目录", tabs: null },
+      menu: [
+        ["视图", [IMM]],
+        ["文件", [OPEN, ["item", "书籍信息", ""]]],
+      ],
+    },
+  };
+  const S = {
+    profile: "pdf",
+    narrow: false,
+    reserve: true,
+    imm: false,
+    peek: false,
+    side: false,
+    sideTab: 1,
+    pop: null,
+    row: null,
+    tool: null,
+    dirty: false,
+    q: "渲染",
+    keys: false,
+    tapzones: false,
+    trans: false,
+    pick: false,
+    hlColor: 0,
+    marks: {},
+    annot: false,
+    color: 0,
+    page: { pdf: 12, cbz: 7, book: 1 },
+    zoom: { pdf: 1.25, cbz: 1 },
+    fs: 18,
+    mseg: {},
+  };
+  const $ = (id) => document.getElementById(id);
+  const segIdx = (label, def) => S.mseg[S.profile + label] ?? def;
+  const isDouble = () =>
+    S.profile === "cbz" && !S.narrow
+      ? segIdx("页面布局", 1) === 1
+      : S.profile === "pdf" && !S.narrow && segIdx("页面布局", 0) === 1;
+  function pageLabel() {
+    const p = P[S.profile],
+      n = S.page[S.profile];
+    if (isDouble()) return [`${n}–${Math.min(n + 1, p.total)}`, p.total];
+    return [String(n), p.total];
+  }
+  function toolbar() {
+    const p = P[S.profile];
+    const [cur, tot] = pageLabel();
+    const open = S.pop === "mid";
+    const sideBtn = p.side
+      ? `<button type="button" class="ib" data-act="side" aria-expanded="${
+          S.side
+        }" aria-controls="side" title="${p.side.label}（T）" aria-label="${p.side.label}">${svg(
+          p.side.icon
+        )}</button>`
+      : "";
+    const searchBtn =
+      p.search === "real"
+        ? `<button type="button" class="ib" data-act="find" aria-pressed="${
+            S.row === "find"
+          }" title="搜索（Ctrl F）" aria-label="搜索">${svg("search")}</button>`
+        : S.reserve
+        ? `<button type="button" class="ib reserve" data-act="find" aria-pressed="${
+            S.row === "find"
+          }" title="搜索（预留）" aria-label="搜索（预留）">${svg("search")}</button>`
+        : "";
+    const readout =
+      p.mid === "zoom"
+        ? `<button type="button" class="readout" data-act="pop-mid" aria-expanded="${open}" aria-label="缩放">${Math.round(
+            S.zoom[S.profile] * 100
+          )}%${svg("caret")}</button>`
+        : `<button type="button" class="readout" data-act="pop-mid" aria-expanded="${open}" aria-label="字号与排版">${
+            S.narrow ? "Aa" : S.fs + "px"
+          }${svg("caret")}</button>`;
+    const menuBtn = `<button type="button" class="ib${
+      p.annot && S.dirty ? " has-badge" : ""
+    }" data-act="menu" aria-expanded="${S.pop === "menu"}" title="更多${
+      p.annot && S.dirty ? " · 有未保存改动" : ""
+    }" aria-label="更多">${svg("more")}</button>`;
+
+    if (S.narrow) {
+      // 顶栏只管「看什么、怎么看」；翻页交给底栏和点按区。
+      const save = ""; // 保存操作移到菜单里
+      return `<div class="zone">${sideBtn}</div><div class="doc-title">${p.title}</div><div class="zone end">${readout}${searchBtn}${save}${menuBtn}</div>`;
+    }
+
+    let start = sideBtn ? sideBtn + `<span class="sep"></span>` : "";
+    start += `<button type="button" class="ib" data-act="prev" title="上一页（←）" aria-label="上一页">${svg(
+      "left"
+    )}</button>`;
+    start += `<span class="pg"><input id="pg" aria-label="页码" value="${cur}" inputmode="numeric"><span>/ ${tot}</span></span>`;
+    start += `<button type="button" class="ib" data-act="next" title="下一页（→）" aria-label="下一页">${svg(
+      "right"
+    )}</button>`;
+    let mid;
+    if (p.mid === "zoom") {
+      mid = `<button type="button" class="ib" data-act="zout" title="缩小（Ctrl −）" aria-label="缩小">${svg(
+        "minus"
+      )}</button>${readout}<button type="button" class="ib" data-act="zin" title="放大（Ctrl +）" aria-label="放大">${svg(
+        "plus"
+      )}</button>`;
+    } else {
+      mid = `<button type="button" class="ib txt" data-act="fsdown" title="减小字号（Ctrl −）" aria-label="减小字号"><span class="s">A</span></button>${readout}<button type="button" class="ib txt" data-act="fsup" title="增大字号（Ctrl +）" aria-label="增大字号"><span class="l">A</span></button>`;
+    }
+    let end = searchBtn;
+    // 保存按钮已移到菜单，这里不显示
+    end += menuBtn;
+    return `<div class="zone">${start}</div><div class="zone">${mid}</div><div class="zone end">${end}</div>`;
+  }
+  function navbar() {
+    const p = P[S.profile];
+    const [cur, tot] = pageLabel();
+    const n = S.page[S.profile];
+    const left = S.profile === "book" ? `故乡 · ${cur} / ${tot}` : `${cur} / ${tot}`;
+    const right =
+      S.profile === "book" ? `全书 ${31 + n}%` : `${Math.round(((n - 1) / (tot - 1)) * 100)}%`;
+    return `<button type="button" class="ib" data-act="prev" aria-label="上一页">${svg(
+      "left"
+    )}</button>
+    <div class="mid"><input type="range" id="scrub" min="1" max="${
+      p.total
+    }" value="${n}" aria-label="阅读进度"><div class="lab"><span>${left}</span><span>${right}</span></div></div>
+    <button type="button" class="ib" data-act="next" aria-label="下一页">${svg("right")}</button>`;
+  }
+  const TOOLS = [
+    ["hl", "高亮"],
+    ["text", "文本"],
+    ["ink", "绘制"],
+    ["img", "图片"],
+    ["sign", "签名"],
+    ["note", "评论"],
+  ];
+  const SWATCH = ["#f2c94c", "#7bd389", "#6fb6ff", "#ff8fa3", "#c49bff"];
+  const PROPS = {
+    hl: [
+      ["颜色", "sw"],
+      ["粗细", "range"],
+    ],
+    text: [
+      ["颜色", "sw"],
+      ["字号", "range"],
+    ],
+    ink: [
+      ["颜色", "sw"],
+      ["粗细", "range"],
+      ["不透明度", "range"],
+    ],
+    img: [["从文件添加图片…", "btn"]],
+    sign: [["添加签名…", "btn"]],
+    note: [["点击页面放置评论", "tip"]],
+  };
+  function propsBody(k) {
+    return PROPS[k]
+      .map(([l, t]) => {
+        if (t === "sw")
+          return `<div class="lbl">${l}</div><div class="sw">${SWATCH.map(
+            (c, i) =>
+              `<button type="button" data-act="color" data-v="${i}" aria-label="颜色 ${
+                i + 1
+              }" aria-pressed="${S.color === i}" style="background:${c}"></button>`
+          ).join("")}</div>`;
+        if (t === "range")
+          return `<div class="lbl">${l}</div><input type="range" aria-label="${l}" value="40">`;
+        if (t === "btn")
+          return `<button type="button" class="ib wide" style="border:1px solid var(--line);justify-content:center">${l}</button>`;
+        return `<p style="margin:0;font-size:12px;color:var(--muted)">${l}</p>`;
+      })
+      .join("");
+  }
+  function rail() {
+    const open = S.annot && !S.narrow;
+    const idx = TOOLS.findIndex(([k]) => k === S.tool);
+    // 开关：< > 形双箭头，收起时朝左，展开时旋转 90° 朝右。
+    const toggle = `<button type="button" class="toggle" data-act="annot" aria-expanded="${open}" data-tip="${
+      open ? "收起标注工具（A）" : "展开标注工具（A）"
+    }" aria-label="标注工具">${svg("chev")}</button>`;
+    let i = 0;
+    const items =
+      TOOLS.map(
+        ([k, l]) =>
+          `<button type="button" class="ib rail-item" style="--i:${i++}" data-act="tool" data-v="${k}" aria-pressed="${
+            S.tool === k
+          }" data-tip="${l}" aria-label="${l}" ${open ? "" : 'tabindex="-1"'}>${svg(k)}</button>`
+      ).join("") +
+      `<hr class="rail-item" style="--i:${i++}"><button type="button" class="ib rail-item" style="--i:${i++}" data-tip="撤销（Ctrl Z）" aria-label="撤销" ${
+        open ? "" : 'tabindex="-1"'
+      }>${svg(
+        "undo"
+      )}</button><button type="button" class="ib rail-item" style="--i:${i++}" data-tip="重做（Ctrl Shift Z）" aria-label="重做" ${
+        open ? "" : 'tabindex="-1"'
+      }>${svg("redo")}</button>`;
+    const props =
+      open && S.tool
+        ? `<div class="props" style="--top:${46 + 4 + 2 + idx * 38}px"><h3>${
+            TOOLS[idx][1]
+          }</h3>${propsBody(S.tool)}</div>`
+        : "";
+    return `<div class="rail-card" id="rail-card">${toggle}<div class="rail-tools">${items}</div>${props}</div>`;
+  }
+  function abar() {
+    return (
+      TOOLS.map(
+        ([k, l]) =>
+          `<button type="button" class="tool" data-act="tool" data-v="${k}" aria-pressed="${
+            S.tool === k
+          }">${svg(k)}${l}</button>`
+      ).join("") + `<button type="button" class="ib wide push" data-act="annot">完成</button>`
+    );
+  }
+  function abarProps() {
+    if (!S.tool) return "";
+    const pr = PROPS[S.tool];
+    const sw = pr.some(([, t]) => t === "sw")
+      ? `<div class="sw">${SWATCH.map(
+          (c, i) =>
+            `<button type="button" data-act="color" data-v="${i}" aria-label="颜色 ${
+              i + 1
+            }" aria-pressed="${S.color === i}" style="background:${c}"></button>`
+        ).join("")}</div>`
+      : "";
+    const rg = pr.find(([, t]) => t === "range");
+    const other = pr.find(([, t]) => t === "btn" || t === "tip");
+    return (
+      sw +
+      (rg ? `<input type="range" aria-label="${rg[0]}" value="40">` : "") +
+      (other ? `<span style="font-size:13px;color:var(--muted)">${other[0]}</span>` : "")
+    );
+  }
+  function row() {
+    const p = P[S.profile];
+    if (S.row === "find") {
+      const real = p.search === "real";
+      return (
+        `<input type="search" id="find-q" placeholder="${
+          real ? "在文档中查找" : "在全书中查找"
+        }" value="${real ? S.q : ""}" aria-label="查找">` +
+        `<button type="button" class="ib" aria-label="上一个">${svg(
+          "up"
+        )}</button><button type="button" class="ib" aria-label="下一个">${svg("down")}</button>` +
+        (real
+          ? `<span class="count">3 / 17</span><button type="button" class="ib wide">选项${svg(
+              "caret"
+            )}</button>`
+          : `<span class="planned">预留：引擎声明 capabilities.search 后接入</span>`) +
+        `<button type="button" class="ib wide push" data-act="find">关闭</button>`
+      );
+    }
+    return "";
+  }
+  const PDF_TOC = [
+    ["1 引言", 0],
+    ["2 文档模型", 0],
+    ["3 渲染", 0],
+    ["3.1 Worker 与主线程", 1],
+    ["3.2 渲染管线", 1, 1],
+    ["3.3 文本层", 1],
+    ["4 标注层", 0],
+    ["5 打印与导出", 0],
+  ];
+  const BOOK_TOC = [
+    "自序",
+    "狂人日记",
+    "孔乙己",
+    "药",
+    "明天",
+    "一件小事",
+    "头发的故事",
+    "风波",
+    "故乡",
+    "阿Q正传",
+    "端午节",
+    "白光",
+  ];
+  function side() {
+    const p = P[S.profile];
+    if (!p.side) return "";
+    const closeSide = `<button type="button" class="ib" data-act="side" aria-label="关闭侧栏">${svg(
+      "x"
+    )}</button>`;
+    if (!p.side.tabs) {
+      return `<div class="side-head"><h3>呐喊 · 目录</h3>${closeSide}</div><ol>${BOOK_TOC.map(
+        (t) => `<li class="${t === "故乡" ? "cur" : ""}">${t}</li>`
+      ).join("")}</ol>`;
+    }
+    const tabs = `<div class="side-head"><h3>${
+      p.title
+    }</h3>${closeSide}</div><div class="tabs"><div class="seg sm">${p.side.tabs
+      .map(
+        (t, i) =>
+          `<button type="button" data-act="stab" data-v="${i}" aria-pressed="${
+            S.sideTab === i
+          }">${t}</button>`
+      )
+      .join("")}</div></div>`;
+    let body;
+    if (S.sideTab === 0) {
+      body = `<div class="thumbs">${[9, 10, 11, 12, 13, 14, 15, 16]
+        .map(
+          (n) =>
+            `<div class="thumb ${
+              n === S.page.pdf ? "cur" : ""
+            }" data-act="goto" data-v="${n}"><i></i>${n}</div>`
+        )
+        .join("")}</div>`;
+    } else if (S.sideTab === 1) {
+      body = `<ol>${PDF_TOC.map(
+        ([t, sub, cur]) => `<li class="${sub ? "sub" : ""} ${cur ? "cur" : ""}">${t}</li>`
+      ).join("")}</ol>`;
+    } else {
+      body = `<p class="empty">这份文档没有附件。</p>`;
+    }
+    return tabs + body;
+  }
+  function pdfSheet(n, z) {
+    const first = n === 12;
+    return `<div class="sheet" style="--z:${z}">
+    ${
+      first
+        ? `<h4>3.2 渲染管线</h4><p>主线程把页面请求交给 worker。worker 解析内容流，生成操作列表（op-list），再由主线程在 canvas 上逐条执行。文本层和标注层以 DOM 叠在 canvas 上面，所以文字可以选中，链接可以点击。</p>
+    <div class="fig"><div class="flow"><b>worker</b>→<b>op-list</b>→<b>canvas</b></div><div class="cap">图 3-2　一页的${
+      S.row === "find" ? `<span class="hl">渲染</span>` : "渲染"
+    }路径</div></div>`
+        : `<h4>3.3 文本层</h4>`
+    }
+    <div class="bars">${[96, 100, 92, 98, 60, 0, 100, 94, 97, 88, 99, 70]
+      .map((w) => `<i style="width:${w}%;${w ? "" : "background:none"}"></i>`)
+      .join("")}</div>
+    <div class="folio">${n}</div></div>`;
+  }
+  function cpage(n, z) {
+    return `<div class="cpage" style="--z:${z}"><i class="w"></i><i></i><i></i><i class="w"></i><span>${n}</span></div>`;
+  }
+  const GUXIANG = [
+    "我冒了严寒，回到相隔二千余里，别了二十余年的故乡去。",
+    "时候既然是深冬；渐近故乡时，天气又阴晦了，冷风吹进船舱中，呜呜的响，从篷隙向外一望，苍黄的天底下，远近横着几个萧索的荒村，没有一些活气。我的心禁不住悲凉起来了。",
+    "阿！这不是我二十年来时时记得的故乡？",
+    "我所记得的故乡全不如此。我的故乡好得多了。但要我记起他的美丽，说出他的佳处来，却又没有影像，没有言辞了。仿佛也就如此。",
+  ];
+  // 选中工具栏：选中文字后浮在选区上方。条目按能力出现：
+  // 高亮/评论 ← annotationEditing（书籍为预留），搜索 ← search，朗读 ← tts，翻译/复制由宿主注册。
+  const TRANS = {
+    "我冒了严寒，回到相隔二千余里，别了二十余年的故乡去。":
+      "Braving the bitter cold, I travelled more than seven hundred miles back to the old home I had left over twenty years before.",
+    "阿！这不是我二十年来时时记得的故乡？":
+      "Ah! Surely this was not the old home I had been remembering for the past twenty years?",
+  };
+  let selText = "";
+  const MARK_INK = { ul: "#d9480f", wv: "#e03131", st: "#868e96" };
+  const COLOR_NAME = ["黄", "绿", "蓝", "粉"];
+  function selItems() {
+    const p = P[S.profile];
+    const rs = p.annot ? "" : " reserve";
+    const tip = (t) => (p.annot ? t : `${t}（预留）`);
+    let h = "";
+    if (p.annot || S.reserve) {
+      // 高亮只占一个按钮：图标下的色条是当前颜色，旁边的小箭头换颜色。
+      h += `<span class="split${rs}"><button type="button" class="sb hlb" data-sel="hl" data-v="${
+        S.hlColor
+      }" data-tip="${tip("高亮 · " + COLOR_NAME[S.hlColor])}" aria-label="高亮" style="--c:${
+        SWATCH[S.hlColor]
+      }">${svg(
+        "hl"
+      )}<i></i></button><button type="button" class="sb caret" data-sel="pick" aria-expanded="${
+        S.pick
+      }" data-tip="高亮颜色" aria-label="高亮颜色">${svg("caret")}</button></span>`;
+      h += [
+        ["ul", "下划线"],
+        ["wv", "波浪线"],
+        ["st", "删除线"],
+        ["note", "评论"],
+      ]
+        .map(
+          ([k, l]) =>
+            `<button type="button" class="sb${rs}" data-sel="${k}" data-tip="${tip(
+              l
+            )}" aria-label="${l}">${svg(k)}</button>`
+        )
+        .join("");
+      h += `<span class="sep"></span>`;
+    }
+    h += `<button type="button" class="sb" data-sel="copy" data-tip="复制" aria-label="复制">${svg(
+      "copy"
+    )}</button>`;
+    h += `<button type="button" class="sb" data-sel="trans" aria-pressed="${
+      S.trans
+    }" data-tip="翻译" aria-label="翻译">${svg("trans")}</button>`;
+    if (p.search === "real" || S.reserve)
+      h += `<button type="button" class="sb${
+        p.search === "real" ? "" : " reserve"
+      }" data-sel="find" data-tip="${
+        p.search === "real" ? "搜索" : "搜索（预留）"
+      }" aria-label="搜索">${svg("search")}</button>`;
+    const pick = S.pick
+      ? `<div class="sbar picker">${SWATCH.slice(0, 4)
+          .map(
+            (c, i) =>
+              `<button type="button" class="sb" data-sel="color" data-v="${i}" aria-pressed="${
+                S.hlColor === i
+              }" data-tip="${COLOR_NAME[i]}" aria-label="${
+                COLOR_NAME[i]
+              }" style="--c:${c}"><i></i></button>`
+          )
+          .join("")}</div>`
+      : "";
+    return (
+      `<div class="sbar">${h}</div>` +
+      pick +
+      (S.trans
+        ? `<div class="trans"><div class="src">${
+            selText.length > 60 ? selText.slice(0, 60) + "…" : selText
+          }</div><div>${
+            TRANS[selText] ??
+            "（样机里只准备了两句示例译文，选中《故乡》第一段或第三段试试。实际译文由宿主注册的翻译服务提供。）"
+          }</div><div class="by">翻译服务由宿主提供 · 可在设置里更换</div></div>`
+        : "")
+    );
+  }
+  function hideSel() {
+    $("selbar").hidden = true;
+    S.trans = false;
+    S.pick = false;
+    selText = "";
+  }
+  function placeSel() {
+    const sel = getSelection();
+    const view = $("view");
+    if (!sel.rangeCount || sel.isCollapsed || !view.contains(sel.anchorNode)) {
+      if (!$("selbar").matches(":hover")) hideSel();
+      return;
+    }
+    const text = sel.toString().trim();
+    if (!text) return hideSel();
+    if (text !== selText) {
+      S.trans = false;
+      S.pick = false;
+    }
+    selText = text;
+    const bar = $("selbar");
+    bar.innerHTML = selItems();
+    bar.hidden = false;
+    const r = sel.getRangeAt(0).getBoundingClientRect(),
+      a = $("app").getBoundingClientRect();
+    const w = bar.offsetWidth,
+      h = bar.querySelector(".sbar").offsetHeight;
+    let x = r.left + r.width / 2 - a.left - w / 2;
+    x = Math.max(8, Math.min(x, a.width - w - 8));
+    // 默认在选区上方；上方放不下（或窄屏，避开系统的选区菜单）就放下方。
+    let y = r.top - a.top - h - 10;
+    // 译文卡片挂在工具栏下面，展开时整体移到选区下方，免得盖住原文。
+    if (y < 52 || S.narrow || S.trans || S.pick) y = r.bottom - a.top + 12;
+    bar.style.left = x + "px";
+    bar.style.top = y + "px";
+  }
+  function applyMarks(html) {
+    for (const m of S.marks[S.profile] ?? []) {
+      if (m.text.includes("<")) continue;
+      html = html.replace(
+        m.text,
+        `<mark class="mk ${m.t}" style="--c:${m.t === "hl" ? SWATCH[m.c] : MARK_INK[m.t]}">${
+          m.text
+        }</mark>`
+      );
+    }
+    return html;
+  }
+  function view() {
+    const n = S.page[S.profile];
+    if (S.profile === "pdf") {
+      const z = S.zoom.pdf * (isDouble() ? 0.8 : 1);
+      return applyMarks(pdfSheet(n, z) + (isDouble() ? pdfSheet(n + 1, z) : ""));
+    }
+    if (S.profile === "cbz") {
+      const z = S.zoom.cbz;
+      const pages = isDouble() ? [n, n + 1] : [n];
+      if (segIdx("翻页方向", 1) === 1) pages.reverse();
+      return `<div class="spread">${pages.map((x) => cpage(x, z)).join("")}</div>`;
+    }
+    return applyMarks(
+      `<article class="book" style="--fs:${S.fs}px"><h4>故乡</h4>${GUXIANG.map(
+        (t) => `<p>${t}</p>`
+      ).join("")}<div class="folio">${n} / 14</div></article>`
+    );
+  }
+  function status() {
+    const [cur, tot] = pageLabel();
+    if (S.profile === "pdf")
+      return [
+        `第 ${cur} / ${tot} 页`,
+        `${Math.round(S.zoom.pdf * 100)}%${S.dirty ? " · 有未保存的标注" : ""}`,
+      ];
+    if (S.profile === "cbz")
+      return [
+        `第 ${cur} / ${tot} 页`,
+        `${isDouble() ? "双页" : "单页"} · ${segIdx("翻页方向", 1) ? "右→左" : "左→右"}`,
+      ];
+    return [`故乡 · 第 ${cur} / ${tot} 页`, `全书 ${31 + S.page.book}%`];
+  }
+  function menu() {
+    const p = P[S.profile];
+    const groups = [...p.menu];
+    groups.push([
+      "帮助",
+      [S.narrow ? ["item", "手势与快捷键", "", "keys"] : ["item", "键盘快捷键", "?", "keys"]],
+    ]);
+    return groups
+      .map(
+        ([title, items]) =>
+          `<div class="grp"><h3>${title}</h3>${items
+            .map((it) => {
+              if (it[0] === "seg") {
+                const [, label, opts, def] = it;
+                const cur = segIdx(label, def);
+                return `<div class="mrow"><span>${label}</span><div class="seg sm">${opts
+                  .map(
+                    (o, i) =>
+                      `<button type="button" data-act="mseg" data-k="${label}" data-v="${i}" aria-pressed="${
+                        cur === i
+                      }">${o}</button>`
+                  )
+                  .join("")}</div></div>`;
+              }
+              const [, label, kbd, act] = it;
+              const isSave = act === "save" && S.dirty;
+              return `<button type="button" class="mi${isSave ? " has-mark" : ""}" data-act="${
+                act || "close"
+              }"><span>${label}</span><kbd>${S.narrow ? "" : kbd}</kbd></button>`;
+            })
+            .join("")}</div>`
+      )
+      .join("");
+  }
+  // 快捷键面板的条目同样按能力过滤：没有的能力不列。
+  function keys() {
+    const p = P[S.profile];
+    const k = (...ks) => ks.map((x) => `<kbd class="k">${x}</kbd>`).join("");
+    const size = p.mid === "zoom" ? "缩放" : "字号";
+    const nav = [
+      ["上一页 / 下一页", k("←", "→")],
+      [p.mid === "type" ? "书首 / 书尾" : "首页 / 末页", k("Home", "End")],
+      ["跳到页码", k("G")],
+    ];
+    if (p.side) nav.push([p.side.label, k("T")]);
+    const view = [
+      [`${size} 增大 / 减小`, k("Ctrl", "+") + k("Ctrl", "−")],
+      [`${size} 复原`, k("Ctrl", "0")],
+      ["沉浸模式", k("F")],
+    ];
+    const tools = [];
+    if (p.search === "real") tools.push(["搜索", k("Ctrl", "F")]);
+    if (p.annot)
+      tools.push(["标注栏", k("A")], ["保存", k("Ctrl", "S")], ["打印", k("Ctrl", "P")]); // 保存在菜单里
+    tools.push(
+      ["打开文件", k("Ctrl", "O")],
+      ["本面板", k("?")],
+      ["关闭弹出层 / 退出沉浸", k("Esc")]
+    );
+    const sec = (t, rows) =>
+      `<section><h3>${t}</h3>${rows
+        .map(([a, b]) => `<div class="kr"><span>${a}</span><span>${b}</span></div>`)
+        .join("")}</section>`;
+    const gest = [
+      ["点左侧 / 右侧三分之一", "翻页"],
+      ["点中间", "呼出 / 隐藏工具栏"],
+      ["左右滑动", "翻页"],
+      ["拖动底栏进度条", "跳到任意位置"],
+    ];
+    if (p.mid === "zoom") gest.push(["双指捏合", "缩放"]);
+    const body = S.narrow
+      ? sec(
+          "手势",
+          gest.map(([a, b]) => [a, `<span style="color:var(--muted)">${b}</span>`])
+        ) + sec("外接键盘", [...nav.slice(0, 1), view[2], tools.at(-2)])
+      : sec("导航", nav) + sec("显示", view) + sec("工具与通用", tools);
+    return `<header><h2 id="keys-title">${
+      S.narrow ? "手势与快捷键" : "键盘快捷键"
+    }</h2><button type="button" class="ib" data-act="dismiss" aria-label="关闭">${svg(
+      "x"
+    )}</button></header>
+    <div class="kgrid">${body}</div>
+    ${
+      S.narrow
+        ? `<p class="foot">点「显示点按区」可以看到三块点按区的划分。</p><button type="button" class="ib wide" data-act="tapzones" style="justify-self:start;border:1px solid var(--line)">显示点按区</button>`
+        : `<p class="foot">任何时候按 ? 打开本面板。条目随当前文档的能力变化。</p>`
+    }`;
+  }
+  function midPop() {
+    if (P[S.profile].mid === "zoom") {
+      const z = S.zoom[S.profile];
+      const fits = [
+        ["自动", "auto"],
+        ["适合页面", "fit"],
+        ["适合页宽", "width"],
+        ["实际大小", 1],
+      ];
+      return `<div class="grp">${fits
+        .map(
+          ([l, v]) =>
+            `<button type="button" class="mi" data-act="zset" data-v="${v}"><span>${l}</span></button>`
+        )
+        .join("")}</div>
+      <div class="grp"><div class="presets">${[0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
+        .map(
+          (v) =>
+            `<button type="button" data-act="zset" data-v="${v}" aria-pressed="${z === v}">${
+              v * 100
+            }%</button>`
+        )
+        .join("")}</div></div>`;
+    }
+    return `<div class="grp"><h3>字号</h3><div class="presets">${[12, 14, 16, 18, 20, 24, 28]
+      .map(
+        (v) =>
+          `<button type="button" data-act="fsset" data-v="${v}" aria-pressed="${
+            S.fs === v
+          }">${v}</button>`
+      )
+      .join("")}</div></div>
+    <div class="grp"><h3>排版</h3>
+      <div class="mrow"><span>字体</span><span class="planned">后续</span></div>
+      <div class="mrow"><span>行距</span><span class="planned">后续</span></div>
+      <div class="mrow"><span>页边距</span><span class="planned">后续</span></div></div>`;
+  }
+  function render() {
+    const p = P[S.profile];
+    document
+      .querySelectorAll("[data-profile]")
+      .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.profile === S.profile)));
+    document
+      .querySelectorAll("[data-width]")
+      .forEach((b) =>
+        b.setAttribute("aria-pressed", String((b.dataset.width === "narrow") === S.narrow))
+      );
+    $("caps").innerHTML =
+      p.caps.map(([c, on]) => `<span class="chip ${on ? "on" : "off"}">${c}</span>`).join("") +
+      `<span class="chip key">偏好键 ${p.key}</span>`;
+    const app = $("app");
+    const sideOpen = S.side && !!p.side;
+    app.classList.toggle("narrow", S.narrow);
+    app.classList.toggle("imm", S.imm);
+    app.classList.toggle("peek", S.imm && (S.peek || !!S.pop));
+    app.classList.toggle("side-open", sideOpen);
+    app.classList.toggle("sheet-open", !!S.pop);
+    app.classList.toggle("keys-open", S.keys);
+    const annotOpen = S.annot && p.annot;
+    app.classList.toggle("annot-open", annotOpen);
+    $("rail").hidden = !p.annot;
+    // 先按旧状态写入内容，强制一次布局，再切换 open，这样展开和收起都有过渡动画。
+    const railEl = $("rail"),
+      railOpen = annotOpen && !S.narrow;
+    railEl.innerHTML = p.annot ? rail() : "";
+    const clip = railEl.querySelector(".rail-clip");
+    // 展开高度 = 内容自然高度 + 卡片上下边框；量好后写进 --h，供 top/height 过渡使用。
+    if (clip) railEl.style.setProperty("--h", clip.scrollHeight + 2 + "px");
+    if (railEl.classList.contains("open") !== railOpen) {
+      void railEl.offsetHeight;
+    }
+    railEl.classList.toggle("open", railOpen);
+    $("ab").hidden = !(annotOpen && S.narrow);
+    $("ab").innerHTML = annotOpen && S.narrow ? abar() : "";
+    const ap = annotOpen && S.narrow ? abarProps() : "";
+    $("abp").hidden = !ap;
+    $("abp").innerHTML = ap;
+    $("tb").innerHTML = toolbar();
+    const r = row();
+    $("row").hidden = !r;
+    $("row").innerHTML = r;
+    // 侧栏内容常驻 DOM（宽度 0），这样打开时能播放展开动画。
+    $("side").inert = !sideOpen;
+    $("side-in").innerHTML = side();
+    $("view").innerHTML = view();
+    $("tap").hidden = !S.tapzones;
+    $("st").hidden = S.narrow;
+    $("nb").hidden = !S.narrow || (annotOpen && S.narrow);
+    if (S.narrow) $("nb").innerHTML = navbar();
+    else {
+      const [a, b] = status();
+      $(
+        "st"
+      ).innerHTML = `<span>${a}</span><span class="right"><span>${b}</span><button type="button" class="kbtn" data-act="keys" title="键盘快捷键"><kbd class="k">?</kbd>快捷键</button></span>`;
+    }
+    $("mini").textContent =
+      S.profile === "book" ? `${31 + S.page.book}%` : `${pageLabel()[0]} / ${p.total}`;
+    const pop = $("pop");
+    pop.hidden = !S.pop;
+    pop.className = "pop " + (S.pop === "mid" ? "mid" : "menu");
+    pop.innerHTML = S.pop === "menu" ? menu() : S.pop === "mid" ? midPop() : "";
+    $("keys").hidden = !S.keys;
+    $("keys").innerHTML = S.keys ? keys() : "";
+  }
+  let hintTimer;
+  function setImm(on) {
+    S.imm = on;
+    S.peek = false;
+    S.pop = null;
+    const hint = $("hint");
+    clearTimeout(hintTimer);
+    hint.classList.toggle("show", on);
+    if (on) hintTimer = setTimeout(() => hint.classList.remove("show"), 2800);
+  }
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+  const FIT = { auto: 1, fit: 0.9, width: 1.4 };
+  function step(dir) {
+    const p = P[S.profile],
+      by = isDouble() ? 2 : 1;
+    S.page[S.profile] = clamp(S.page[S.profile] + dir * by, 1, p.total);
+  }
+  const ACTS = {
+    side: () => {
+      S.side = !S.side;
+    },
+    stab: (v) => {
+      S.sideTab = +v;
+    },
+    goto: (v) => {
+      S.page.pdf = +v;
+    },
+    prev: () => step(-1),
+    next: () => step(1),
+    zin: () => {
+      const z = S.zoom[S.profile];
+      S.zoom[S.profile] = ZOOMS.find((v) => v > z + 1e-6) ?? z;
+    },
+    zout: () => {
+      const z = S.zoom[S.profile];
+      S.zoom[S.profile] = [...ZOOMS].reverse().find((v) => v < z - 1e-6) ?? z;
+    },
+    zset: (v) => {
+      S.zoom[S.profile] = FIT[v] ?? +v;
+      S.pop = null;
+    },
+    fsup: () => {
+      S.fs = clamp(S.fs + 1, 12, 28);
+    },
+    fsdown: () => {
+      S.fs = clamp(S.fs - 1, 12, 28);
+    },
+    fsset: (v) => {
+      S.fs = +v;
+    },
+    "pop-mid": () => {
+      S.pop = S.pop === "mid" ? null : "mid";
+    },
+    menu: () => {
+      S.pop = S.pop === "menu" ? null : "menu";
+    },
+    find: () => {
+      S.row = S.row === "find" ? null : "find";
+      S.pop = null;
+    },
+    annot: () => {
+      S.annot = !S.annot;
+      S.tool = null;
+      S.pop = null;
+    },
+    color: (v) => {
+      S.color = +v;
+    },
+    tool: (v) => {
+      S.tool = S.tool === v ? null : v;
+      if (S.tool) S.dirty = true;
+    },
+    save: () => {
+      S.dirty = false;
+      S.pop = null;
+    },
+    imm: () => setImm(!S.imm),
+    mseg: (v, el) => {
+      S.mseg[S.profile + el.dataset.k] = +v;
+    },
+    close: () => {
+      S.pop = null;
+    },
+    keys: () => {
+      S.keys = true;
+      S.pop = null;
+    },
+    dismiss: () => {
+      S.keys = false;
+      S.pop = null;
+      if (S.narrow) S.side = false;
+    },
+    tapzones: () => {
+      S.keys = false;
+      S.tapzones = true;
+    },
+  };
+  const edge = (end) => {
+    S.page[S.profile] = end ? P[S.profile].total : 1;
+  };
+  const sizeStep = (dir) => {
+    if (dir === 0) {
+      if (P[S.profile].mid === "zoom") S.zoom[S.profile] = 1;
+      else S.fs = 18;
+      return;
+    }
+    if (P[S.profile].mid === "zoom") ACTS[dir > 0 ? "zin" : "zout"]();
+    else ACTS[dir > 0 ? "fsup" : "fsdown"]();
+  };
+  document.addEventListener("click", (e) => {
+    const prof = e.target.closest("[data-profile]");
+    const wid = e.target.closest("[data-width]");
+    if (prof) {
+      S.profile = prof.dataset.profile;
+      S.pop = null;
+      S.row = null;
+      S.side = false;
+      setImm(false);
+      return render();
+    }
+    if (wid) {
+      S.narrow = wid.dataset.width === "narrow";
+      S.pop = null;
+      return render();
+    }
+    const el = e.target.closest("[data-act]");
+    const act = el?.dataset.act;
+    let changed = false;
+    if (S.pop && !e.target.closest(".pop") && act !== "menu" && act !== "pop-mid") {
+      S.pop = null;
+      changed = true;
+    }
+    if (S.tapzones && act !== "tapzones") {
+      S.tapzones = false;
+      changed = true;
+    }
+    if (act && ACTS[act]) {
+      ACTS[act](el.dataset.v, el);
+      changed = true;
+    } else if (e.target.closest(".view") && !changed && getSelection().isCollapsed) {
+      // 点按区：窄屏左右三分之一翻页、中间切换沉浸；桌面只在沉浸时用中间呼出。
+      const r = $("view").getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      if (S.narrow && x <= 0.3) {
+        step(-1);
+        changed = true;
+      } else if (S.narrow && x >= 0.7) {
+        step(1);
+        changed = true;
+      } else if (S.narrow && x > 0.3 && x < 0.7) {
+        if (S.imm) S.peek = !S.peek;
+        else setImm(true);
+        changed = true;
+      } else if (S.imm && x > 0.3 && x < 0.7) {
+        S.peek = !S.peek;
+        changed = true;
+      }
+    }
+    if (changed) render();
+  });
+  $("opt-reserve").addEventListener("change", (e) => {
+    S.reserve = e.target.checked;
+    if (!S.reserve && P[S.profile].search !== "real" && S.row === "find") S.row = null;
+    render();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id !== "pg") return;
+    const v = parseInt(e.target.value, 10);
+    if (!Number.isNaN(v)) S.page[S.profile] = clamp(v, 1, P[S.profile].total);
+    render();
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "find-q") S.q = e.target.value;
+    if (e.target.id === "scrub") {
+      S.page[S.profile] = +e.target.value;
+      const [a, b] = [e.target.value, P[S.profile].total];
+      e.target.nextElementSibling.firstElementChild.textContent =
+        S.profile === "book" ? `故乡 · ${a} / ${b}` : `${a} / ${b}`;
+    }
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "scrub") render();
+  });
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target.matches("input");
+    if (e.key === "Enter" && e.target.id === "pg") {
+      e.target.blur();
+      return;
+    }
+    if (e.key === "Escape") {
+      if (S.keys) S.keys = false;
+      else if (S.pop) S.pop = null;
+      else if (S.tool) S.tool = null;
+      else if (S.tapzones) S.tapzones = false;
+      else if (S.side && S.narrow) S.side = false;
+      else if (S.imm) setImm(false);
+      else if (S.row) S.row = null;
+      else return;
+      return render();
+    }
+    if (typing) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && (e.key === "=" || e.key === "+")) sizeStep(1);
+    else if (mod && e.key === "-") sizeStep(-1);
+    else if (mod && e.key === "0") sizeStep(0);
+    else if (mod && e.key === "f" && (P[S.profile].search === "real" || S.reserve)) S.row = "find";
+    else if (mod) return;
+    else if (e.key === "?") S.keys = !S.keys;
+    else if (e.key === "f" || e.key === "F") setImm(!S.imm);
+    else if (e.key === "t" || e.key === "T") S.side = !S.side;
+    else if ((e.key === "a" || e.key === "A") && P[S.profile].annot) {
+      S.annot = !S.annot;
+      S.tool = null;
+    } else if (e.key === "Home") edge(false);
+    else if (e.key === "End") edge(true);
+    else if (e.key === "g" || e.key === "G") {
+      e.preventDefault();
+      $("pg")?.select();
+      return;
+    } else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowRight") step(1);
+    else return;
+    e.preventDefault();
+    render();
+  });
+  $("app").addEventListener("mousemove", (e) => {
+    if (!S.imm || S.pop) return;
+    const y = e.clientY - $("app").getBoundingClientRect().top;
+    const h = $("app").clientHeight;
+    const peek = y < 48 || y > h - 32 || (S.peek && (y < 96 || y > h - 60));
+    if (peek !== S.peek) {
+      S.peek = peek;
+      $("app").classList.toggle("peek", peek);
+    }
+  });
+  $("app").addEventListener("mouseleave", () => {
+    if (S.imm && !S.pop && S.peek) {
+      S.peek = false;
+      $("app").classList.remove("peek");
+    }
+  });
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      t.hidden = true;
+    }, 1800);
+  }
+  let selTimer;
+  document.addEventListener("selectionchange", () => {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(placeSel, 120);
+  });
+  $("view").addEventListener("scroll", () => {
+    if (!$("selbar").hidden) placeSel();
+  });
+  // 按下工具栏按钮时不让浏览器清掉选区。
+  $("selbar").addEventListener("mousedown", (e) => e.preventDefault());
+  $("selbar").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sel]");
+    if (!b) return;
+    e.stopPropagation();
+    const p = P[S.profile],
+      act = b.dataset.sel,
+      text = selText;
+    const mark = (t, c = 0) => {
+      (S.marks[S.profile] ??= []).push({ text, t, c });
+      if (p.annot) S.dirty = true;
+      getSelection().removeAllRanges();
+      hideSel();
+      render();
+    };
+    const demo = p.annot ? "" : "（样机演示；书籍需要引擎支持标注）";
+    if (act === "hl") {
+      mark("hl", +b.dataset.v);
+      toast("已高亮" + demo);
+    } else if (act in MARK_INK) {
+      mark(act);
+      toast({ ul: "已加下划线", wv: "已加波浪线", st: "已加删除线" }[act] + demo);
+    } else if (act === "note") {
+      mark("hl", 0);
+      toast("已添加评论" + demo);
+    } else if (act === "copy") {
+      navigator.clipboard?.writeText(text).catch(() => {});
+      getSelection().removeAllRanges();
+      hideSel();
+      toast("已复制");
+    } else if (act === "trans") {
+      S.trans = !S.trans;
+      S.pick = false;
+      placeSel();
+    } else if (act === "pick") {
+      S.pick = !S.pick;
+      S.trans = false;
+      placeSel();
+    } else if (act === "color") {
+      S.hlColor = +b.dataset.v;
+      S.pick = false;
+      mark("hl", S.hlColor);
+      toast("已高亮" + demo);
+    } else if (act === "find") {
+      S.row = "find";
+      S.q = text;
+      getSelection().removeAllRanges();
+      hideSel();
+      render();
+      const q = $("find-q");
+      if (q) q.value = text;
+    }
+  });
+  render();
+</script>

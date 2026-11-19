@@ -6,6 +6,8 @@
 import { mountShellChrome } from "./chrome.js";
 import { mountOutline } from "./outline.js";
 import { attachKeyNav } from "./keyboard.js";
+import { mountOverflowMenu } from "./menu.js";
+import { mountShortcuts } from "./shortcuts.js";
 
 /**
  * @typedef {import("./chrome.js").ShellState} ShellState
@@ -50,6 +52,11 @@ function fromLocation(loc) {
  *   first relocate arrives (compliant engines pay zero steady-state cost).
  * @param {(url: string) => void} [options.onExternalHref] Outline links with
  *   http(s)/mailto schemes; default opens a new tab with noopener.
+ * @param {() => void} [options.onOpenFile] Host "Open file…" action; mounts
+ *   the entry in the overflow menu's File group.
+ * @param {() => void} [options.onSave] Host save action (the menu entry also
+ *   appears when the engine exposes save()).
+ * @param {() => void} [options.onProperties] Host document-properties dialog.
  * @returns {{
  *   destroy: () => void,
  *   update: (state: ShellState) => void,
@@ -58,6 +65,7 @@ function fromLocation(loc) {
  *   outline: { open: () => void, close: () => void, toggle: () => void } | null,
  *   setZoom: (multiplier: number) => void,
  *   setFontSize: (px: number) => void,
+ *   setDirty: (dirty: boolean) => void,
  * }}
  */
 export function createShell(engine, options) {
@@ -87,6 +95,8 @@ export function createShell(engine, options) {
     toolbarParent: root,
     footerParent: root,
     title,
+    // Status-bar shortcuts entry (the dialog is wired below via keysButton).
+    shortcuts: true,
     // No theme switcher on the engine path for now — hosts drive setTheme()
     // themselves (the pdf.js app path keeps its own relocated select).
     theme: false,
@@ -293,7 +303,12 @@ export function createShell(engine, options) {
         () => {} /* cosmetic; keep 16px */
       );
     };
-    typoControls = { applySize, pullInitialStyle };
+    typoControls = {
+      applySize,
+      pullInitialStyle,
+      step: (dir) => applySize(sizePx + dir),
+      reset: () => applySize(16),
+    };
   } else if (caps.zoom === true && typeof engine.setZoom === "function") {
     const ZOOM_MIN = 0.5;
     const ZOOM_MAX = 3;
@@ -376,8 +391,80 @@ export function createShell(engine, options) {
         () => {} /* cosmetic; keep 1.0 */
       );
     };
-    zoomControls = { applyZoom, pullInitialZoom };
+    zoomControls = {
+      applyZoom,
+      pullInitialZoom,
+      step: (dir) => applyZoom(current * (dir > 0 ? ZOOM_STEP : 1 / ZOOM_STEP)),
+      reset: () => applyZoom(1),
+    };
   }
+
+  // Right cluster — the overflow (⋯) menu owns low-frequency actions
+  // (docs/design/reader-chrome.md): View / File / Help groups, every entry
+  // capability- and method-gated. Save stays out of the main toolbar;
+  // unsaved changes light green dots on the ⋯ toggle and the Save item
+  // (setDirty below).
+  const menuToggle = document.createElement("button");
+  menuToggle.type = "button";
+  menuToggle.className = "dk-shell-menu-toggle";
+  menuToggle.setAttribute("aria-label", "More actions");
+  menuToggle.setAttribute("aria-haspopup", "menu");
+  menuToggle.setAttribute("aria-expanded", "false");
+  menuToggle.textContent = "⋯";
+  chrome.elements.toolbarEnd.append(menuToggle);
+
+  // Immersive reading: chrome slides away; pointer near the top/bottom edge
+  // (or keyboard focus inside the toolbar) peeks it back. F toggles, Esc
+  // exits (handled in the Escape chain below).
+  let immersive = false;
+  const setImmersive = (on) => {
+    immersive = on;
+    root.classList.toggle("dk-shell-imm", on);
+    if (!on) {
+      root.classList.remove("dk-shell-peek");
+    }
+  };
+  root.addEventListener(
+    "pointermove",
+    (event) => {
+      if (!immersive) {
+        return;
+      }
+      const rect = root.getBoundingClientRect();
+      const near = event.clientY - rect.top < 48 || rect.bottom - event.clientY < 40;
+      root.classList.toggle("dk-shell-peek", near);
+    },
+    { signal: ac.signal }
+  );
+  root.addEventListener("pointerleave", () => root.classList.remove("dk-shell-peek"), {
+    signal: ac.signal,
+  });
+
+  const shortcuts = mountShortcuts({
+    root,
+    caps,
+    button: chrome.elements.keysButton,
+    signal: ac.signal,
+  });
+  const menu = mountOverflowMenu({
+    root,
+    toggle: menuToggle,
+    caps,
+    engine,
+    host: {
+      onOpenFile: options.onOpenFile,
+      onSave: options.onSave,
+      onProperties: options.onProperties,
+    },
+    onCommand: (name) => {
+      if (name === "immersive") {
+        setImmersive(!immersive);
+      } else if (name === "shortcuts") {
+        shortcuts.open();
+      }
+    },
+    signal: ac.signal,
+  });
 
   engine.getMetadata().then(
     (meta) => chrome.setTitle(meta.title || title || "Document"),
@@ -438,13 +525,66 @@ export function createShell(engine, options) {
   // events do not bubble out of the reflowing engines' sandboxed frames).
   // No overlap with the pdf.js app path — createViewerApp never composes
   // createShell, and its own window handlers live only there.
+  const sizeControls = () => typoControls ?? zoomControls;
   attachKeyNav({
     root,
     onPrev: () => run(() => engine.prev()),
     onNext: () => run(() => engine.next()),
+    // Chrome keys, ahead of the modifier guards so "?" (Shift) and the
+    // Ctrl size steppers reach us. Only bindings listed in the shortcuts
+    // panel live here — nothing unbound.
+    onKey: (event) => {
+      const mod = event.ctrlKey || event.metaKey;
+      if (mod && (event.key === "+" || event.key === "=")) {
+        sizeControls()?.step(1);
+        return true;
+      }
+      if (mod && event.key === "-") {
+        sizeControls()?.step(-1);
+        return true;
+      }
+      if (mod && event.key === "0") {
+        sizeControls()?.reset();
+        return true;
+      }
+      if (mod || event.altKey) {
+        return false;
+      }
+      if (event.key === "f" || event.key === "F") {
+        setImmersive(!immersive);
+        return true;
+      }
+      if (event.key === "?") {
+        shortcuts.toggle();
+        return true;
+      }
+      if ((event.key === "t" || event.key === "T") && outline) {
+        outline.toggle();
+        return true;
+      }
+      if (event.key === "g" || event.key === "G") {
+        jump.focus();
+        jump.select();
+        return true;
+      }
+      return false;
+    },
+    // Escape unwinds one layer at a time, innermost first.
     onEscape: () => {
+      if (menu.isOpen()) {
+        menu.close();
+        return true;
+      }
+      if (shortcuts.isOpen()) {
+        shortcuts.close();
+        return true;
+      }
       if (outline?.isOpen()) {
         outline.close(); // returns focus to the toggle button
+        return true;
+      }
+      if (immersive) {
+        setImmersive(false);
         return true;
       }
       return false;
@@ -467,5 +607,6 @@ export function createShell(engine, options) {
     outline: outline ? { open: outline.open, close: outline.close, toggle: outline.toggle } : null,
     setZoom: (multiplier) => zoomControls?.applyZoom(multiplier),
     setFontSize: (px) => typoControls?.applySize(px),
+    setDirty: menu.setDirty,
   };
 }

@@ -10,6 +10,8 @@
 export { createShell } from "./shell.js";
 export { mountShellChrome } from "./chrome.js";
 export { mountOutline } from "./outline.js";
+export { mountOverflowMenu } from "./menu.js";
+export { mountShortcuts } from "./shortcuts.js";
 export { attachKeyNav } from "./keyboard.js";
 export { createThemeController } from "./theme.js";
 

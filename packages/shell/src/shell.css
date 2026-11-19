@@ -48,8 +48,10 @@
 }
 
 /* Engine-path layout: toolbar / body / status as a flex column. The pdf.js
-   app path overrides this with its own mainContainer geometry. */
+   app path overrides this with its own mainContainer geometry. The root is
+   also the positioning context for the overflow menu and dialogs. */
 .dk-shell:has(> .dk-shell-body) {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -279,6 +281,292 @@
 /* tabindex=-1 focus-return target */
 .dk-shell:focus-visible {
   outline: 2px solid var(--dk-shell-accent);
+}
+
+/* ---- overflow (⋯) menu / shortcuts panel / immersive mode ----
+   (reader-chrome design: docs/design/reader-chrome.md). Unsaved-change
+   dots are green (#34c724) by design decision — a notice, not an alarm. */
+
+.dk-shell-menu-toggle {
+  position: relative; /* anchors the dirty dot */
+  font-size: 15px;
+  line-height: 1;
+}
+
+.dk-shell-menu-toggle[data-dirty]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34c724;
+  box-shadow: 0 0 0 1px var(--dk-shell-surface);
+}
+
+.dk-shell-menu {
+  position: absolute;
+  top: calc(var(--dk-shell-toolbar-height) + 4px);
+  right: 8px;
+  z-index: 30;
+  width: 248px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - var(--dk-shell-toolbar-height) - 16px);
+  overflow: auto;
+  padding: 4px;
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+
+.dk-shell-menu-group + .dk-shell-menu-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-menu-heading {
+  margin: 2px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dk-shell-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dk-shell-menu-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dk-shell-menu-item:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-menu-item.dk-shell-menu-dirty::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34c724;
+  translate: 0 -50%;
+}
+
+.dk-shell-menu-item.dk-shell-menu-dirty span {
+  padding-inline-start: 6px;
+}
+
+.dk-shell-menu-item kbd,
+.dk-shell-keys kbd {
+  font: 11px/1 ui-monospace, Menlo, monospace;
+  padding: 3px 5px;
+  border: 1px solid var(--dk-shell-line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--dk-shell-muted);
+  background: var(--dk-shell-surface);
+}
+
+/* Segmented option row (page layout / scrolling) inside the menu. */
+.dk-shell-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+}
+
+.dk-shell-seg {
+  display: inline-flex;
+  padding: 1px;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 7px;
+}
+
+.dk-shell-seg button {
+  border: 0;
+  background: none;
+  color: var(--dk-shell-muted);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.dk-shell-seg button[aria-pressed="true"] {
+  background: var(--dk-shell-hover);
+  color: var(--dk-shell-text);
+}
+
+/* Shortcuts panel (?): modal dialog + scrim over the whole shell. */
+.dk-shell-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgb(10 14 18 / 0.32);
+}
+
+.dk-shell-keys {
+  position: absolute;
+  z-index: 41;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 14px 16px 16px;
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.22);
+}
+
+.dk-shell-keys-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dk-shell-keys-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.dk-shell-keys-close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dk-shell-keys-close:hover {
+  background: var(--dk-shell-hover);
+  color: var(--dk-shell-text);
+}
+
+.dk-shell-keys-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 24px;
+  margin-top: 10px;
+}
+
+.dk-shell-keys-grid h3 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dk-shell-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dk-shell-keys-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 2px;
+  font-size: 13px;
+}
+
+.dk-shell-keys-combo {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dk-shell-keys-foot {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--dk-shell-muted);
+}
+
+/* Status-bar shortcuts entry (chrome mounts it with shortcuts: true; the
+   generic status control styles above would box it — keep it a quiet text
+   button instead). */
+.dk-shell-status .dk-shell-keys-btn {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  height: auto;
+  color: var(--dk-shell-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.dk-shell-status .dk-shell-keys-btn:hover {
+  color: var(--dk-shell-text);
+}
+
+.dk-shell-status .dk-shell-keys-btn kbd {
+  font: 11px/1 ui-monospace, Menlo, monospace;
+  padding: 2px 4px;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 4px;
+}
+
+/* Immersive mode: chrome slides out; peek restores it near the edges or
+   while anything inside the toolbar holds focus. */
+.dk-shell-toolbar,
+.dk-shell-status {
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+.dk-shell-imm .dk-shell-toolbar {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 20;
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dk-shell-imm .dk-shell-status {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dk-shell-imm.dk-shell-peek .dk-shell-toolbar,
+.dk-shell-imm.dk-shell-peek .dk-shell-status,
+.dk-shell-imm .dk-shell-toolbar:focus-within,
+.dk-shell-imm .dk-shell-status:focus-within {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dk-shell-imm.dk-shell-peek .dk-shell-toolbar,
+.dk-shell-imm.dk-shell-peek .dk-shell-status {
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
 }
 
 @container dk-shell (max-width: 640px) {

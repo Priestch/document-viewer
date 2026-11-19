@@ -39,5 +39,5 @@ Phase 0 顺序（先于一切 engine 代码）：升级 vendored pdf.js → vend
 - `pnpm demos:dev` / `pnpm docs:dev` — demos / 线上文档本地开发
 - `pnpm lint` — ESLint（flat config，`eslint.config.mjs`）。注意 `packages/document-viewer/src/` 是 upstream 抽取的 sync 文件，lint 在那里只是 advisory——不要为消 lint 警告去改这些文件（会污染 sync delta）
 - `pnpm fmt` — prettier（printWidth 99）；lint-staged + simple-git-hooks pre-commit 已配置——绝不绕过 hooks
-- 无测试套件；验证改动用 demos + smoke
+- `pnpm test` — rstest + happy-dom（`packages/{shell,document-viewer}/test`）；epub-engine 另跑 `node --test "packages/epub-engine/test/*.test.mjs"`。界面改动再用 demos + smoke 验证
 - 发布：根目录 `pnpm release`；commit 用 conventional commits（`feat:` / `chore:` / `release:`）

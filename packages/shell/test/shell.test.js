@@ -8,7 +8,7 @@ const fakeEngine = (caps = {}) => {
   let position = { version: 1, percentage: 0.25, sectionIndex: 2 };
   let styleState = { fontSize: "16px" };
   let zoomLevel = 1; // echo setZoom back through getZoom (pullInitialZoom)
-  const calls = { goTo: [], setZoom: [], setStyle: [] };
+  const calls = { goTo: [], setZoom: [], setStyle: [], setSpread: [] };
   return {
     calls,
     capabilities: () => ({
@@ -42,6 +42,9 @@ const fakeEngine = (caps = {}) => {
       zoomLevel = m;
     },
     getZoom: async () => zoomLevel,
+    setSpread: async (mode) => {
+      calls.setSpread.push(mode);
+    },
     mount: async () => {},
     destroy: () => {},
   };
@@ -84,11 +87,15 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     expect(toolbar.querySelector(".dk-shell-typo-select")).not.toBe(null);
     expect(toolbar.querySelector(".dk-shell-zoom")).toBe(null);
     expect(toolbar.querySelector(".dk-shell-theme")).toBe(null);
-    // status bar is display-only: position/progress/scale, no controls
+    // status bar: position/progress/scale + the shortcuts entry — the only
+    // control allowed there; engine controls stay in the toolbar
     const status = shell.element.querySelector(".dk-shell-status");
-    expect(status.querySelector("button")).toBe(null);
+    expect(status.querySelectorAll("button").length).toBe(1);
+    expect(status.querySelector(".dk-shell-keys-btn")).not.toBe(null);
     expect(status.querySelector("input")).toBe(null);
     expect(status.querySelector(".dk-shell-position")).not.toBe(null);
+    // right cluster hosts the overflow menu toggle
+    expect(toolbar.querySelector(".dk-shell-menu-toggle")).not.toBe(null);
     shell.destroy();
   });
 
@@ -195,6 +202,116 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     engine.emit("relocate", { version: 1, percentage: 0.5, sectionIndex: 3 });
     expect(position.textContent).toContain("§4");
     expect(position.textContent).toContain("50%");
+    shell.destroy();
+  });
+});
+
+describe("overflow menu, immersive mode, shortcuts panel", () => {
+  test("menu opens from the ⋯ toggle; entries are capability-gated", () => {
+    const host = mountHost();
+    const shell = createShell(fakeEngine(), { host });
+    const toggle = shell.element.querySelector(".dk-shell-menu-toggle");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    toggle.click();
+    const menu = shell.element.querySelector(".dk-shell-menu");
+    expect(menu.hidden).toBe(false);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const text = menu.textContent ?? "";
+    // View (immersive) and Help always exist for this engine…
+    expect(text).toContain("Immersive mode");
+    expect(text).toContain("Keyboard shortcuts");
+    // …but undeclared capabilities and absent host callbacks stay hidden,
+    // and empty groups are omitted entirely (no File group here)
+    expect(text).not.toContain("Page layout");
+    expect(text).not.toContain("Save");
+    expect(text).not.toContain("File");
+    toggle.click();
+    expect(menu.hidden).toBe(true);
+    shell.destroy();
+  });
+
+  test("spread-capable engines get the layout control wired to setSpread", () => {
+    const host = mountHost();
+    const engine = fakeEngine({ spread: true });
+    const shell = createShell(engine, { host });
+    shell.element.querySelector(".dk-shell-menu-toggle").click();
+    const menu = shell.element.querySelector(".dk-shell-menu");
+    expect(menu.textContent).toContain("Page layout");
+    const twoPages = [...menu.querySelectorAll(".dk-shell-seg button")].find(
+      (button) => button.textContent === "Two pages"
+    );
+    twoPages.click();
+    expect(engine.calls.setSpread).toContain("double");
+    expect(twoPages.getAttribute("aria-pressed")).toBe("true");
+    shell.destroy();
+  });
+
+  test("setDirty lights the toggle dot and the Save item; save runs", () => {
+    const host = mountHost();
+    const engine = fakeEngine();
+    let saved = 0;
+    const shell = createShell(engine, {
+      host,
+      onSave: () => {
+        saved += 1;
+      },
+    });
+    const toggle = shell.element.querySelector(".dk-shell-menu-toggle");
+    expect(toggle.hasAttribute("data-dirty")).toBe(false);
+    shell.setDirty(true);
+    expect(toggle.hasAttribute("data-dirty")).toBe(true);
+    toggle.click();
+    const menu = shell.element.querySelector(".dk-shell-menu");
+    const saveItem = [...menu.querySelectorAll(".dk-shell-menu-item")].find((item) =>
+      item.textContent?.includes("Save")
+    );
+    expect(saveItem.classList.contains("dk-shell-menu-dirty")).toBe(true);
+    saveItem.click();
+    expect(saved).toBe(1);
+    shell.setDirty(false);
+    expect(toggle.hasAttribute("data-dirty")).toBe(false);
+    shell.destroy();
+  });
+
+  test("F toggles immersive mode, Escape unwinds it", () => {
+    const host = mountHost();
+    const shell = createShell(fakeEngine(), { host });
+    const root = shell.element;
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "f" }));
+    expect(root.classList.contains("dk-shell-imm")).toBe(true);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(root.classList.contains("dk-shell-imm")).toBe(false);
+    shell.destroy();
+  });
+
+  test("shortcuts panel: ? opens, lists capability-filtered entries, Esc closes", () => {
+    const host = mountHost();
+    const shell = createShell(fakeEngine(), { host });
+    const root = shell.element;
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }));
+    const panel = root.querySelector(".dk-shell-keys");
+    expect(panel.hidden).toBe(false);
+    const text = panel.textContent ?? "";
+    expect(text).toContain("Toggle outline"); // caps.outline is on
+    expect(text).toContain("Immersive mode");
+    // the status-bar entry opens it too
+    root.querySelector(".dk-shell-keys-btn").click();
+    expect(panel.hidden).toBe(true);
+    root.querySelector(".dk-shell-keys-btn").click();
+    expect(panel.hidden).toBe(false);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(panel.hidden).toBe(true);
+    shell.destroy();
+  });
+
+  test("T toggles the outline panel (outline-capable engines)", () => {
+    const host = mountHost();
+    const shell = createShell(fakeEngine(), { host });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "t" }));
+    const panel = shell.element.querySelector(".dk-shell-outline");
+    expect(panel.hidden).toBe(false);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "t" }));
+    expect(panel.hidden).toBe(true);
     shell.destroy();
   });
 });

@@ -54,6 +54,8 @@ const percent = new Intl.NumberFormat(undefined, {
  * @param {boolean} [options.theme=true] Mount the theme select in the
  *   toolbar's end cluster. False omits the select (the setTheme API keeps
  *   working — the controller is independent of the DOM).
+ * @param {boolean} [options.shortcuts=false] Mount the "Shortcuts" entry in
+ *   the status bar (the engine-bound shell wires it to the shortcuts dialog).
  * @param {AbortSignal} [options.signal] Aborts theme listeners; may also be
  *   attached later via attachSignal (the app path mounts chrome at template
  *   clone time, before any signal exists).
@@ -63,7 +65,7 @@ const percent = new Intl.NumberFormat(undefined, {
  *   setTheme: (t: "system" | "light" | "dark") => void,
  *   attachSignal: (signal: AbortSignal) => void,
  *   destroy: () => void,
- *   elements: { root: HTMLElement, toolbar: HTMLElement, status: HTMLElement },
+ *   elements: { root: HTMLElement, toolbar: HTMLElement, toolbarEnd: HTMLElement, status: HTMLElement, keysButton: HTMLButtonElement | null },
  * }}
  */
 export function mountShellChrome(options) {
@@ -73,6 +75,7 @@ export function mountShellChrome(options) {
     footerParent,
     title = "Document",
     theme: withTheme = true,
+    shortcuts: withShortcuts = false,
   } = options;
 
   // Late-signal support: internal controller aborted by attachSignal/destroy.
@@ -86,20 +89,23 @@ export function mountShellChrome(options) {
 
   const toolbar = document.createElement("div");
   toolbar.className = "dk-shell-toolbar";
+  // The end cluster always exists (empty until the host mounts something):
+  // the engine-bound shell parks the overflow (⋯) menu toggle there.
   toolbar.innerHTML = `
     <div class="dk-shell-toolbar-start"></div>
     <span class="dk-shell-title"></span>
-    ${
+    <div class="dk-shell-toolbar-end">${
       withTheme
-        ? `<div class="dk-shell-toolbar-end"><label class="dk-shell-theme"><span class="dk-shell-theme-label">Theme</span>
+        ? `<label class="dk-shell-theme"><span class="dk-shell-theme-label">Theme</span>
       <select aria-label="Shell theme">
         <option value="system">System</option>
         <option value="light">Light</option>
         <option value="dark">Dark</option>
-      </select></label></div>`
+      </select></label>`
         : ""
-    }`;
+    }</div>`;
   const titleEl = /** @type {HTMLElement} */ (toolbar.querySelector(".dk-shell-title"));
+  const toolbarEnd = /** @type {HTMLElement} */ (toolbar.querySelector(".dk-shell-toolbar-end"));
   if (withTheme) {
     const themeSelect = /** @type {HTMLSelectElement} */ (
       toolbar.querySelector(".dk-shell-theme select")
@@ -113,10 +119,17 @@ export function mountShellChrome(options) {
   status.innerHTML = `
     <span class="dk-shell-position" role="status" aria-label="Reading position">— / —</span>
     <progress class="dk-shell-progress" value="0" max="1" aria-label="Reading progress"></progress>
-    <span class="dk-shell-scale" aria-label="Reading size"></span>`;
+    <span class="dk-shell-scale" aria-label="Reading size"></span>${
+      withShortcuts
+        ? `<button type="button" class="dk-shell-keys-btn" aria-label="Keyboard shortcuts"><kbd aria-hidden="true">?</kbd><span>Shortcuts</span></button>`
+        : ""
+    }`;
   const position = /** @type {HTMLElement} */ (status.querySelector(".dk-shell-position"));
   const progress = /** @type {HTMLProgressElement} */ (status.querySelector(".dk-shell-progress"));
   const scaleLabel = /** @type {HTMLElement} */ (status.querySelector(".dk-shell-scale"));
+  const keysButton = /** @type {HTMLButtonElement | null} */ (
+    status.querySelector(".dk-shell-keys-btn")
+  );
   footerParent.append(status);
 
   /**
@@ -199,6 +212,6 @@ export function mountShellChrome(options) {
       toolbar.remove();
       status.remove();
     },
-    elements: { root, toolbar, status },
+    elements: { root, toolbar, toolbarEnd, status, keysButton },
   };
 }

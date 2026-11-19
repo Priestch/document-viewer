@@ -44,6 +44,27 @@
  * @property {boolean} annotationEditing Whether annotations can be
  *   created/edited through the engine (annotation anchoring is engine-native).
  * @property {boolean} tts Whether text-to-speech ranges are available.
+ * @property {boolean} [search] Whether full-text search is available through
+ *   the optional `search(query)` method (streams Location matches). Drives the
+ *   toolbar search cluster — the UI reserves its slot for engines that grow it.
+ * @property {boolean} [textSelection] Whether content exposes a selectable
+ *   text layer (drives the selection toolbar; image-only formats lack it).
+ * @property {boolean} [spread] Whether the optional `setSpread(mode:
+ *   "single" | "double")` method is available (page-pair presentation).
+ * @property {boolean} [direction] Whether the optional `setDirection()`
+ *   method is available (reading direction, e.g. right-to-left comics).
+ * @property {boolean} [scrollMode] Whether the optional `setScrollMode()`
+ *   method is available (continuous / paginated / horizontal scrolling).
+ * @property {boolean} [rotate] Whether the optional `rotate()` method is
+ *   available (fixed-layout page rotation).
+ * @property {boolean} [presentation] Whether the optional `presentation()`
+ *   method is available (fullscreen page-at-a-time projection).
+ * @property {boolean} [print] Whether the optional `print()` method is
+ *   available (host-ready print pipeline).
+ * @property {boolean} [thumbnails] Whether page thumbnails are available
+ *   through the sidebar (drives the thumbnails sidebar tab).
+ * @property {boolean} [attachments] Whether embedded attachments are
+ *   available (drives the attachments sidebar tab).
  */
 
 /**

@@ -17,10 +17,14 @@
  * @param {() => void} options.onNext
  * @param {() => boolean} options.onEscape Return true when consumed (e.g. the
  *   outline panel was open); focus handling is the callback's business.
+ * @param {(event: KeyboardEvent) => boolean} [options.onKey] First crack at
+ *   any non-escape key from a non-editable target — runs BEFORE the modifier
+ *   guards so combinations like "?" (Shift) and Ctrl +/- reach it. Return
+ *   true to consume (default prevented by the dispatcher).
  * @param {AbortSignal} options.signal
  * @returns {{ destroy: () => void }}
  */
-export function attachKeyNav({ root, onPrev, onNext, onEscape, signal }) {
+export function attachKeyNav({ root, onPrev, onNext, onEscape, onKey, signal }) {
   const isEditable = (target) =>
     target instanceof Element &&
     (target.closest("input, select, textarea, [contenteditable]") != null ||
@@ -35,13 +39,18 @@ export function attachKeyNav({ root, onPrev, onNext, onEscape, signal }) {
       }
       return;
     }
+    if (event.defaultPrevented || isEditable(event.target)) {
+      return;
+    }
+    if (onKey && onKey(event)) {
+      event.preventDefault();
+      return;
+    }
     if (
-      event.defaultPrevented ||
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
-      event.shiftKey || // shift+arrows are text selection
-      isEditable(event.target)
+      event.shiftKey // shift+arrows are text selection
     ) {
       return;
     }

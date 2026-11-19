@@ -57,8 +57,8 @@
 
 ## 实施顺序
 
-1. 能力标志 + shell 新 chrome（右簇 ⋯ 菜单、沉浸模式、快捷键面板）——本仓库 `packages/shell`
-2. 偏好记忆（按格式）
+1. ✅ 能力标志 + shell 新 chrome（右簇 ⋯ 菜单、沉浸模式、快捷键面板）——`f68b2ac`
+2. ✅ 偏好记忆（按格式；阅读位置按文档）——`3ef66eb`
 3. 标注栏 + 选中工具栏（能力门控；书籍高亮依赖 epub-engine 的 CFI 锚点，另行排期）
 4. PDF 路径：隐藏原生工具栏、shell 工具栏 + eventBus 命令桥
 5. 搜索：`search` 能力 + `engine.search()`，shell 画搜索行；PDF 接 pdf.js 查找，书籍后补

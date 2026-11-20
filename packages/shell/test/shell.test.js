@@ -19,6 +19,7 @@ const fakeEngine = (caps = {}) => {
     setZoom: [],
     setStyle: [],
     setSpread: [],
+    setScrollMode: [],
     setAnnotationTool: [],
     setAnnotationProps: [],
     undo: [],
@@ -59,6 +60,9 @@ const fakeEngine = (caps = {}) => {
     getZoom: async () => zoomLevel,
     setSpread: async (mode) => {
       calls.setSpread.push(mode);
+    },
+    setScrollMode: async (mode) => {
+      calls.setScrollMode.push(mode);
     },
     setAnnotationTool: async (tool) => {
       calls.setAnnotationTool.push(tool);
@@ -330,6 +334,31 @@ describe("overflow menu, immersive mode, shortcuts panel", () => {
     twoPages.click();
     expect(engine.calls.setSpread).toContain("double");
     expect(twoPages.getAttribute("aria-pressed")).toBe("true");
+    shell.destroy();
+  });
+
+  test("segmented rows poll live engine state (persisted modes must not lie)", async () => {
+    const host = mountHost();
+    let spread = "double"; // e.g. restored from per-document view history
+    const engine = fakeEngine({ spread: true, scrollMode: true });
+    engine.getSpreadMode = async () => spread;
+    engine.getScrollMode = async () => "paginated";
+    const shell = createShell(engine, { host });
+    shell.element.querySelector(".dk-shell-menu-toggle").click();
+    await new Promise((resolve) => setTimeout(resolve));
+    const pressed = (label) =>
+      [...shell.element.querySelectorAll(".dk-shell-menu-row")]
+        .find((row) => row.textContent.includes(label))
+        ?.querySelector('.dk-shell-seg button[aria-pressed="true"]')?.textContent;
+    expect(pressed("Page layout")).toBe("Two pages");
+    expect(pressed("Scrolling")).toBe("Paginated");
+
+    // state changed elsewhere → next open reflects it
+    spread = "single";
+    shell.element.querySelector(".dk-shell-menu-toggle").click(); // close
+    shell.element.querySelector(".dk-shell-menu-toggle").click(); // reopen
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(pressed("Page layout")).toBe("Single");
     shell.destroy();
   });
 

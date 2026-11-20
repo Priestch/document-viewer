@@ -59,10 +59,14 @@
  *   text layer (drives the selection toolbar; image-only formats lack it).
  * @property {boolean} [spread] Whether the optional `setSpread(mode:
  *   "single" | "double")` method is available (page-pair presentation).
+ *   Engines whose view parameters can be restored from persistence should
+ *   also expose `getSpreadMode()` — the UI polls it instead of assuming
+ *   the default (same for scrollMode below).
  * @property {boolean} [direction] Whether the optional `setDirection()`
  *   method is available (reading direction, e.g. right-to-left comics).
  * @property {boolean} [scrollMode] Whether the optional `setScrollMode()`
- *   method is available (continuous / paginated / horizontal scrolling).
+ *   method is available (continuous / paginated / horizontal scrolling);
+ *   expose `getScrollMode()` when the mode can outlive the session.
  * @property {boolean} [rotate] Whether the optional `rotate()` method is
  *   available (fixed-layout page rotation).
  * @property {boolean} [presentation] Whether the optional `presentation()`

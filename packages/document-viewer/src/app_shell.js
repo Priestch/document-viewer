@@ -104,8 +104,16 @@ export function createAppShellEngine(app) {
     async setSpread(mode) {
       bus.dispatch("switchspreadmode", { mode: mode === "double" ? 1 : 0 });
     },
+    async getSpreadMode() {
+      // pdf.js restores view parameters (spread/scroll) per document from
+      // its ViewHistory — the menu must read the live value, not assume.
+      return viewer()?.spreadMode === 1 ? "double" : "single";
+    },
     async setScrollMode(mode) {
       bus.dispatch("switchscrollmode", { mode: mode === "paginated" ? 3 : 0 });
+    },
+    async getScrollMode() {
+      return viewer()?.scrollMode === 3 ? "paginated" : "continuous";
     },
     async presentation() {
       bus.dispatch("presentationmode");

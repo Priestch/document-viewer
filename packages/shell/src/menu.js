@@ -78,7 +78,22 @@ export function mountOverflowMenu({
   };
 
   // Segmented row (e.g. page layout) — an option group, not menuitems.
-  // `current` marks the initially pressed option.
+  // `current` marks the pressed option: a static value, or a (possibly
+  // async) getter polled whenever the menu opens, so rows reflect state
+  // the host restored from persistence rather than a hardcoded default.
+  /** @type {{ buttons: HTMLButtonElement[], options: [string, string][], current: unknown }[]} */
+  const segments = [];
+  const refreshSegments = async () => {
+    for (const { buttons, options, current } of segments) {
+      let value = typeof current === "function" ? await current() : current;
+      if (value === undefined) {
+        value = options[0][0];
+      }
+      buttons.forEach((button, index) => {
+        button.setAttribute("aria-pressed", String(options[index][0] === value));
+      });
+    }
+  };
   const segmented = (label, options, apply, current = options[0][0]) => {
     const row = document.createElement("div");
     row.className = "dk-shell-menu-row";
@@ -94,7 +109,7 @@ export function mountOverflowMenu({
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = text;
-      button.setAttribute("aria-pressed", String(value === current));
+      button.setAttribute("aria-pressed", "false");
       button.addEventListener(
         "click",
         () => {
@@ -108,6 +123,7 @@ export function mountOverflowMenu({
       buttons.push(button);
       seg.append(button);
     }
+    segments.push({ buttons, options, current });
     row.append(name, seg);
     return row;
   };
@@ -140,7 +156,10 @@ export function mountOverflowMenu({
           ["single", "Single"],
           ["double", "Two pages"],
         ],
-        (mode) => safe(() => engine.setSpread(mode))()
+        (mode) => safe(() => engine.setSpread(mode))(),
+        // Live state when the engine can report it (view parameters can be
+        // restored from persistence — a hardcoded default would lie).
+        typeof engine.getSpreadMode === "function" ? () => engine.getSpreadMode() : undefined
       )
     );
   }
@@ -152,7 +171,8 @@ export function mountOverflowMenu({
           ["continuous", "Continuous"],
           ["paginated", "Paginated"],
         ],
-        (mode) => safe(() => engine.setScrollMode(mode))()
+        (mode) => safe(() => engine.setScrollMode(mode))(),
+        typeof engine.getScrollMode === "function" ? () => engine.getScrollMode() : undefined
       )
     );
   }
@@ -173,7 +193,7 @@ export function mountOverflowMenu({
           ["dark", "Dark"],
         ],
         (value) => theme.set(/** @type {"system" | "light" | "dark"} */ (value)),
-        theme.get()
+        theme.get
       )
     );
   }
@@ -226,12 +246,17 @@ export function mountOverflowMenu({
     }
   }
   root.append(menu);
+  // Initial pressed states (async getters settle after build).
+  refreshSegments();
 
   const setOpen = (on) => {
     visible = on;
     menu.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
     if (on) {
+      // Poll segment getters every open: the underlying state may have
+      // changed elsewhere (persisted view parameters, keyboard, engine).
+      refreshSegments();
       /** @type {HTMLElement} */ (menu.querySelector("button"))?.focus();
     } else {
       toggle.focus({ preventScroll: true });

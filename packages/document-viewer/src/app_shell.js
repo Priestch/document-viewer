@@ -217,6 +217,14 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
   if (viewsManagerEl && app.viewsManager) {
     const tabs = document.createElement("div");
     tabs.className = "dk-shell-side-tabs";
+    // Document-title head (design .side-head). The close affordance there is
+    // narrow-mode-only; this path has no narrow overlay yet, so h3 alone.
+    const head = document.createElement("div");
+    head.className = "dk-shell-side-head";
+    const titleEl = document.createElement("h3");
+    titleEl.textContent = "Document";
+    head.append(titleEl);
+    tabs.append(head);
     const seg = document.createElement("div");
     seg.className = "dk-shell-seg dk-shell-side-seg";
     seg.setAttribute("role", "group");
@@ -264,6 +272,63 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
     app.eventBus._on("sidebarviewchanged", syncTabs, { signal });
     app.eventBus._on("outlineloaded", syncTabs, { signal });
     app.eventBus._on("attachmentsloaded", syncTabs, { signal });
+
+    // Title settles once the document's metadata is in. getMetadata() (the
+    // public API) rather than the app's _docTitle getter — the getter reads
+    // documentInfo directly and throws before the first load settles, and a
+    // fast local document can finish loading before this mount even runs.
+    const syncTitle = () => {
+      const doc = app.pdfDocument;
+      if (typeof doc?.getMetadata !== "function") {
+        return;
+      }
+      doc
+        .getMetadata()
+        .then(({ info } = {}) => {
+          if (info?.Title) {
+            titleEl.textContent = info.Title;
+            return;
+          }
+          // No embedded title — the filename is the honest fallback (wrapped:
+          // _docFilename reads app state that may not exist on every host).
+          let filename = "";
+          try {
+            filename = app._docFilename || "";
+          } catch {
+            /* keep the placeholder */
+          }
+          titleEl.textContent = filename || "Document";
+        })
+        .catch(() => {});
+    };
+    syncTitle();
+    app.eventBus._on("documentloaded", syncTitle, { signal });
+
+    // Two-column thumbnail grid (reader_shell.css): upstream computes each
+    // thumbnail's inline height from its own 126px canvas width
+    // (THUMBNAIL_WIDTH, pdf_thumbnail_view.js) while the grid column is
+    // narrower — rescale heights to the rendered column width. The original
+    // height is kept on the element so the pass is idempotent (documents
+    // rebuild thumbnails with fresh inline heights, so it re-runs per load).
+    const THUMB_CANVAS_WIDTH = 126;
+    const rescaleThumbnails = () => {
+      for (const el of viewsManagerEl.querySelectorAll(".thumbnailImageContainer")) {
+        const inline = parseFloat(el.style.height);
+        if (inline > 0 && el.dataset.dkThumbH === undefined) {
+          el.dataset.dkThumbH = String(inline);
+        }
+        const base = Number(el.dataset.dkThumbH);
+        const width = el.clientWidth;
+        if (base > 0 && width > 0) {
+          el.style.height = `${Math.round((base * width) / THUMB_CANVAS_WIDTH)}px`;
+        }
+      }
+    };
+    rescaleThumbnails();
+    app.eventBus._on("documentloaded", rescaleThumbnails, { signal });
+    // The panel's first open is when the thumbnails get laid out (drawer
+    // closed = nothing measurable), and every view switch re-runs cheap.
+    app.eventBus._on("sidebarviewchanged", rescaleThumbnails, { signal });
   }
 
   const controls = mountToolbarControls({

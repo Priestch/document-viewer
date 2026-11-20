@@ -617,8 +617,16 @@
 }
 
 .dk-shell-seg button[aria-pressed="true"] {
-  background: var(--dk-shell-hover);
-  color: var(--dk-shell-text);
+  background: var(--dk-shell-accent-soft);
+  color: var(--dk-shell-accent);
+  font-weight: 500;
+}
+
+/* A disabled segment must LOOK disabled — otherwise it reads as a broken
+   button (e.g. an Outline tab on a document without an outline). */
+.dk-shell-seg button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* Shortcuts panel (?): modal dialog + scrim over the whole shell. */

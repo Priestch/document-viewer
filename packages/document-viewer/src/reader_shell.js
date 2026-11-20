@@ -1,17 +1,20 @@
 // Presentation only: the host adapter supplies document state and owns commands.
-// Generic chrome (header/status/theme) comes from @document-kits/shell — this
-// module layers the pdf.js-template-specific surgery on top: toolbar
-// regrouping, the responsive Tools toggle, and the geometry overrides that
-// live in reader_shell.css.
-import { mountShellChrome } from "@document-kits/shell";
+// Generic chrome (toolbar/status/theme) comes from @document-kits/shell — this
+// module layers the pdf.js-template-specific surgery on top. Since phase ④ of
+// the reader-chrome design the SHELL toolbar is the chrome: the native pdf.js
+// toolbar stays in the DOM (the app binds its elements at init) but never
+// renders, and app_shell.js mounts the engine-shaped command bridge.
+// Subpath imports keep the shell package index (and the engine-bound
+// createShell graph) out of the viewer bundle — the app path composes the
+// specific chrome modules it uses.
+import { mountShellChrome } from "@document-kits/shell/chrome.js";
+
+import { mountAppShellKit } from "./app_shell.js";
 
 // Chrome controllers keyed by root element: decorateReaderShell mounts the
 // chrome at template-clone time (no container/signal yet), bindReaderShell
 // retrieves it when the app binds events and attaches the AbortSignal.
 const chromeByRoot = new WeakMap();
-
-// Unique across every viewer instance sharing the document (aria-controls).
-let nextShellId = 0;
 
 // updateShell() with no arguments resets every slot (pagesdestroy).
 const RESET = {
@@ -35,58 +38,22 @@ export function decorateReaderShell(fragment) {
     root,
     toolbarParent: mainContainer,
     footerParent: mainContainer,
+    // Status-bar shortcuts entry (the dialog is wired by mountAppShellKit).
+    shortcuts: true,
   });
   chromeByRoot.set(root, chrome);
 
-  // The pdf.js app path keeps a single toolbar row: fold the theme select
-  // into the right toolbar group and drop the generic shell toolbar (the
-  // pdf.js toolbar is the chrome here; the title lives in the host page).
-  // dropdownToolbarButton dresses the select in the pdf.js dropdown skin —
-  // the same classes the zoom select wears (theme.css styles the pair).
-  const themeLabel = chrome.elements.toolbar.querySelector(".dk-shell-theme");
-  themeLabel.classList.add("reader-shell-theme", "dropdownToolbarButton");
-  q("editorModeSeparator").after(themeLabel);
-  chrome.elements.toolbar.remove();
-
-  const group = (name, nodes) => {
-    const el = document.createElement("div");
-    el.className = `reader-shell-group reader-shell-${name}`;
-    el.setAttribute("role", "group");
-    el.setAttribute("aria-label", name === "navigation" ? "Page navigation" : "Find and outline");
-    nodes[0].before(el);
-    el.append(...nodes);
-  };
-  const left = q("toolbarViewerLeft");
-  const children = [...left.children];
-  const navigationStart = children.findIndex((el) => el.contains(q("previous")));
-  const browse = children.slice(0, navigationStart);
-  group("browse", browse);
-  group("navigation", children.slice(navigationStart));
-  q("toolbarViewerMiddle").setAttribute("role", "group");
-  q("toolbarViewerMiddle").setAttribute("aria-label", "Zoom");
-
-  // Upstream PdfJsKit keeps search at the right end of the toolbar: move the
-  // find button out of the browse group into the right group (before the
-  // editor tools), matching the reference layout on the compare page.
-  const findButton = browse.find((el) => el.contains(q("viewFindButton")));
-  if (findButton) {
-    q("editorModeButtons").before(findButton);
-  }
-
-  const toolsToggle = document.createElement("button");
-  toolsToggle.type = "button";
-  toolsToggle.className = "reader-shell-tools-toggle";
-  toolsToggle.textContent = "Tools";
-  toolsToggle.setAttribute("aria-expanded", "false");
-  const editorTools = q("editorModeButtons");
-  editorTools.id = `reader-shell-tools-${++nextShellId}`;
-  toolsToggle.setAttribute("aria-controls", editorTools.id);
-  editorTools.before(toolsToggle);
+  // The native toolbar (and the secondary ⋮ menu doorhanger inside it) never
+  // renders: hidden here via the root class, not [hidden], because the
+  // vendored theme styles these containers at id specificity. Their controls
+  // moved to the shell chrome (app_shell.js bridges commands via eventBus);
+  // keyboard-only native entries (Ctrl+F find, Ctrl+P print) keep working.
+  root.classList.add("reader-shell-native-hidden");
 
   return fragment;
 }
 
-export function bindReaderShell(container, { signal }) {
+export function bindReaderShell(container, { signal, app } = {}) {
   const root = container.querySelector(".reader-shell");
   const chrome = root && chromeByRoot.get(root);
   if (!chrome) {
@@ -94,28 +61,15 @@ export function bindReaderShell(container, { signal }) {
   }
   chrome.attachSignal(signal);
 
-  const tools = root.querySelector(".reader-shell-tools-toggle");
-  const setToolsOpen = (open) => {
-    root.classList.toggle("reader-shell-tools-open", open);
-    tools.setAttribute("aria-expanded", String(open));
-  };
-  tools.addEventListener(
-    "click",
-    () => {
-      setToolsOpen(tools.getAttribute("aria-expanded") !== "true");
-    },
-    { signal }
-  );
-  root.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key === "Escape" && tools.getAttribute("aria-expanded") === "true") {
-        setToolsOpen(false);
-        tools.focus();
-      }
-    },
-    { signal }
-  );
+  // The app instance arrives with bindEvents — mount the command-driven kit
+  // (controls, ⋯ menu, annotation rail, shortcuts, immersive, keys).
+  let kit = null;
+  if (app) {
+    kit = mountAppShellKit({ app, root, chrome, signal });
+  }
 
-  return (state) => chrome.update(state ?? RESET);
+  return (state) => {
+    chrome.update(state ?? RESET);
+    kit?.mirror(state ?? {});
+  };
 }

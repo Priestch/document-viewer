@@ -1,0 +1,361 @@
+// App-path shell kit — phase ④ of the reader-chrome design
+// (docs/design/reader-chrome.md): the pdf.js app path keeps its engine-side
+// machinery (worker → op-list → canvas, find bar, sidebar, dialogs) but its
+// native toolbar is replaced by the shell chrome. The app has no
+// DocumentEngine here, so createAppShellEngine() presents the narrow surface
+// the shell modules consume (toolbar controls, overflow menu, annotation
+// rail) over the app's eventBus commands and viewer APIs — the command
+// bridge. Every capability this facade declares is one the app genuinely
+// delivers; the tool ids mirror pdf_engine.js (annotationTools is data).
+
+import { AnnotationEditorParamsType, AnnotationEditorType } from "pdfjs-lib";
+import { createFormatPrefs } from "@document-kits/shell/prefs.js";
+import { mountAnnotationRail } from "@document-kits/shell/rail.js";
+import { mountOverflowMenu } from "@document-kits/shell/menu.js";
+import { mountShortcuts } from "@document-kits/shell/shortcuts.js";
+import { mountToolbarControls } from "@document-kits/shell/controls.js";
+
+/** Shell tool ids → pdf.js editor modes (mirrors pdf_engine.js). */
+const TOOL_MODES = {
+  highlight: AnnotationEditorType.HIGHLIGHT,
+  freetext: AnnotationEditorType.FREETEXT,
+  ink: AnnotationEditorType.INK,
+  stamp: AnnotationEditorType.STAMP,
+};
+
+/** Semantic prop keys → pdf.js params per active tool (mirrors pdf_engine.js). */
+const PARAM_ROUTES = {
+  color: {
+    highlight: AnnotationEditorParamsType.HIGHLIGHT_COLOR,
+    ink: AnnotationEditorParamsType.INK_COLOR,
+    freetext: AnnotationEditorParamsType.FREETEXT_COLOR,
+  },
+  thickness: {
+    highlight: AnnotationEditorParamsType.HIGHLIGHT_THICKNESS,
+    ink: AnnotationEditorParamsType.INK_THICKNESS,
+  },
+  opacity: { ink: AnnotationEditorParamsType.INK_OPACITY },
+  size: { freetext: AnnotationEditorParamsType.FREETEXT_SIZE },
+};
+
+/** pdf.js ScrollMode.PAGE = 3, SpreadMode.ODD = 1 (web/ui_utils.js). */
+const APP_CAPABILITIES = /** @type {import("@document-kits/engine-core").CapabilityFlags} */ ({
+  pagination: "stable",
+  address: "spatial",
+  delivery: "canvas",
+  reflow: false,
+  textStyle: false,
+  outline: true,
+  zoom: true,
+  annotationEditing: true,
+  annotationTools: ["highlight", "freetext", "ink", "stamp"],
+  spread: true,
+  scrollMode: true,
+  rotate: true,
+  presentation: true,
+  print: true,
+});
+
+/**
+ * The engine-shaped facade over a running PDFViewerApplication. Commands go
+ * through the app's eventBus wherever pdf.js's own toolbar uses it; program
+ * only viewer properties where no bus event exists.
+ *
+ * @param {import("./default_app.js").ViewerApplication} app
+ */
+export function createAppShellEngine(app) {
+  const bus = app.eventBus;
+  const viewer = () => app.pdfViewer;
+  /** @type {string | null} */
+  let activeTool = null;
+
+  return {
+    format: () => "pdf",
+    capabilities: () => APP_CAPABILITIES,
+
+    async prev() {
+      bus.dispatch("previouspage");
+    },
+    async next() {
+      bus.dispatch("nextpage");
+    },
+    async goTo(loc) {
+      if (loc?.version === 1 && typeof loc.page === "number" && loc.page >= 1) {
+        viewer().currentPageNumber = loc.page;
+      }
+    },
+    async setZoom(multiplier) {
+      bus.dispatch("scalechanged", { value: multiplier });
+    },
+    async getZoom() {
+      return viewer()?.currentScale ?? 1;
+    },
+
+    async rotate(degrees = 90) {
+      bus.dispatch(degrees >= 0 ? "rotatecw" : "rotateccw");
+    },
+    async setSpread(mode) {
+      bus.dispatch("switchspreadmode", { mode: mode === "double" ? 1 : 0 });
+    },
+    async setScrollMode(mode) {
+      bus.dispatch("switchscrollmode", { mode: mode === "paginated" ? 3 : 0 });
+    },
+    async presentation() {
+      bus.dispatch("presentationmode");
+    },
+    async print() {
+      bus.dispatch("print");
+    },
+    // downloadOrSave: when annotation edits are pending the app serializes
+    // them into the downloaded file — this IS save on the app path.
+    async save() {
+      bus.dispatch("download");
+    },
+
+    async setAnnotationTool(tool) {
+      const mode = tool == null ? AnnotationEditorType.NONE : TOOL_MODES[tool];
+      if (mode === undefined) {
+        throw new Error(`AppShell: unknown annotation tool "${tool}"`);
+      }
+      activeTool = tool == null ? null : tool;
+      bus.dispatch("switchannotationeditormode", { mode });
+    },
+    setAnnotationProps(patch) {
+      for (const [key, value] of Object.entries(patch ?? {})) {
+        const type = PARAM_ROUTES[key]?.[activeTool];
+        if (type !== undefined) {
+          bus.dispatch("switchannotationeditorparams", { type, value });
+        }
+      }
+    },
+    async undoAnnotation() {
+      viewer()?.annotationEditorUIManager?.undo();
+    },
+    async redoAnnotation() {
+      viewer()?.annotationEditorUIManager?.redo();
+    },
+
+    on(name, cb) {
+      if (name === "annotationstate") {
+        bus._on("editingstateschanged", (evt) => {
+          const d = evt?.details ?? {};
+          cb({
+            dirty: Boolean(d.hasSomethingToUndo || d.hasSomethingToRedo),
+            canUndo: Boolean(d.hasSomethingToUndo),
+            canRedo: Boolean(d.hasSomethingToRedo),
+          });
+        });
+      }
+    },
+  };
+}
+
+/**
+ * Mount the shell kit (controls, sidebar toggle, ⋯ menu, annotation rail,
+ * shortcuts, immersive, keys) onto an app-path chrome.
+ *
+ * @param {object} options
+ * @param {import("./default_app.js").ViewerApplication} options.app
+ * @param {HTMLElement} options.root The .reader-shell outer container.
+ * @param {import("@document-kits/shell").ChromeHandle} options.chrome
+ * @param {AbortSignal} options.signal
+ * @returns {{ mirror: (state: { page?: number, scale?: number }) => void }}
+ */
+export function mountAppShellKit({ app, root, chrome, signal }) {
+  const engine = createAppShellEngine(app);
+  const prefs = createFormatPrefs({ format: "pdf" });
+  const slot = chrome.elements.toolbar.querySelector(".dk-shell-toolbar-start");
+
+  // Sidebar: the pdf.js viewsManager (thumbnails/outline/attachments/layers)
+  // IS this path's browse panel — drive its own toggle from the shell
+  // toolbar, ahead of navigation (the outline toggle's slot per the design).
+  const viewsToggle = /** @type {HTMLElement} */ (
+    root.querySelector('[data-dom-id="viewsManagerToggleButton"]')
+  );
+  const sidebarButton = document.createElement("button");
+  sidebarButton.type = "button";
+  sidebarButton.className = "dk-shell-outline-toggle";
+  sidebarButton.setAttribute("aria-label", "Sidebar");
+  sidebarButton.setAttribute("aria-controls", "viewsManager");
+  sidebarButton.textContent = "☰";
+  if (viewsToggle) {
+    sidebarButton.addEventListener("click", () => viewsToggle.click(), { signal });
+  } else {
+    sidebarButton.disabled = true;
+  }
+  slot.append(sidebarButton);
+
+  const controls = mountToolbarControls({
+    slot,
+    caps: APP_CAPABILITIES,
+    engine,
+    stable: true,
+    prefs,
+    update: chrome.update,
+    run: (command) => Promise.resolve(command()).catch(() => {}),
+    signal,
+  });
+
+  // ⋯ overflow menu toggle in the end cluster.
+  const menuToggle = document.createElement("button");
+  menuToggle.type = "button";
+  menuToggle.className = "dk-shell-menu-toggle";
+  menuToggle.setAttribute("aria-label", "More actions");
+  menuToggle.setAttribute("aria-haspopup", "menu");
+  menuToggle.setAttribute("aria-expanded", "false");
+  menuToggle.textContent = "⋯";
+  chrome.elements.toolbarEnd.append(menuToggle);
+
+  // Annotation rail overlays the reading column (mainContainer is the
+  // positioning context per reader_shell.css).
+  const mainContainer = /** @type {HTMLElement} */ (
+    root.querySelector('[data-dom-id="mainContainer"]')
+  );
+  const rail = mountAnnotationRail({
+    body: mainContainer,
+    tools: APP_CAPABILITIES.annotationTools,
+    engine,
+    prefs,
+    signal,
+  });
+
+  const shortcuts = mountShortcuts({
+    root,
+    caps: APP_CAPABILITIES,
+    features: { annotationRail: true },
+    button: chrome.elements.keysButton,
+    signal,
+  });
+  const menu = mountOverflowMenu({
+    root,
+    toggle: menuToggle,
+    caps: APP_CAPABILITIES,
+    engine,
+    host: {
+      onProperties: () => app.pdfDocumentProperties?.open(),
+    },
+    onCommand: (name) => {
+      if (name === "immersive") {
+        setImmersive(!immersive);
+      } else if (name === "shortcuts") {
+        shortcuts.open();
+      }
+    },
+    signal,
+  });
+  engine.on("annotationstate", (state) => {
+    menu.setDirty(Boolean(state?.dirty));
+    rail.setStates({ canUndo: Boolean(state?.canUndo), canRedo: Boolean(state?.canRedo) });
+  });
+
+  // Immersive reading (same contract as the engine path): chrome slides
+  // away, pointer near the edges peeks it back. F toggles, Esc exits.
+  let immersive = false;
+  const setImmersive = (on) => {
+    immersive = on;
+    root.classList.toggle("dk-shell-imm", on);
+    if (!on) {
+      root.classList.remove("dk-shell-peek");
+    }
+  };
+  root.addEventListener(
+    "pointermove",
+    (event) => {
+      if (!immersive) {
+        return;
+      }
+      const rect = root.getBoundingClientRect();
+      const near = event.clientY - rect.top < 48 || rect.bottom - event.clientY < 40;
+      root.classList.toggle("dk-shell-peek", near);
+    },
+    { signal }
+  );
+  root.addEventListener("pointerleave", () => root.classList.remove("dk-shell-peek"), {
+    signal,
+  });
+
+  // Shell keys that the pdf.js app does not bind itself. pdf.js keeps its
+  // own window handler (arrows, PageUp/Down, Ctrl+F/±/0…); handled keys are
+  // stopped here so they never double-act there.
+  const isEditable = (target) =>
+    target instanceof Element &&
+    (target.closest("input, select, textarea, [contenteditable]") != null ||
+      target.isContentEditable);
+  root.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Escape") {
+        if (menu.isOpen()) {
+          menu.close();
+          event.preventDefault();
+        } else if (shortcuts.isOpen()) {
+          shortcuts.close();
+          event.preventDefault();
+        } else if (rail.activeTool()) {
+          rail.deactivate();
+          event.preventDefault();
+        } else if (rail.isOpen()) {
+          rail.close();
+          event.preventDefault();
+        } else if (immersive) {
+          setImmersive(false);
+          event.preventDefault();
+        }
+        return;
+      }
+      if (
+        event.defaultPrevented ||
+        isEditable(event.target) ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const consume = (action) => {
+        action();
+        event.preventDefault();
+        event.stopPropagation();
+      };
+      if (event.key === "?") {
+        consume(shortcuts.toggle);
+      } else if (event.key === "f" || event.key === "F") {
+        consume(() => setImmersive(!immersive));
+      } else if (event.key === "t" || event.key === "T") {
+        consume(() => viewsToggle?.click());
+      } else if (event.key === "a" || event.key === "A") {
+        consume(rail.toggle);
+      } else if (event.key === "g" || event.key === "G") {
+        consume(() => {
+          controls.jump.focus();
+          controls.jump.select();
+        });
+      }
+    },
+    { signal }
+  );
+
+  return {
+    // Display-only sync for state the app reports on its own (page turns,
+    // zoom via Ctrl+wheel/pinch/auto-fit). Never re-issues commands.
+    mirror: (() => {
+      let zoomInitialized = false;
+      return (state) => {
+        if (typeof state.page === "number" && state.page > 0) {
+          controls.mirrorLocation({ version: 1, page: state.page });
+        }
+        if (typeof state.scale === "number" && state.scale > 0) {
+          // First report: a persisted zoom (per-format memory) wins — it
+          // applies through the bus, and the NEXT scalechanging mirrors the
+          // settled value (mirroring now would flash the pre-apply scale).
+          if (!zoomInitialized) {
+            zoomInitialized = true;
+            controls.zoom?.pullInitialZoom();
+            return;
+          }
+          controls.mirrorScale(state.scale);
+        }
+      };
+    })(),
+  };
+}

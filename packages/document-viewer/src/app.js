@@ -42,7 +42,10 @@ class PDFViewerApplication extends ViewerApplication {
       signal: ac.signal,
     };
     const { eventBus, externalServices, pdfDocumentProperties, pdfViewer, preferences } = this;
-    const updateShell = bindReaderShell(this.appConfig.appContainer, opts);
+    const updateShell = bindReaderShell(this.appConfig.appContainer, {
+      ...opts,
+      app: this,
+    });
     const refreshShell = () =>
       updateShell({
         title: this.pdfDocument

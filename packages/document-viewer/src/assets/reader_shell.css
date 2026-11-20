@@ -59,108 +59,48 @@
   min-width: 0;
 }
 
-/* The relocated theme select wears the pdf.js dropdown skin
-   (dropdownToolbarButton — same as the zoom select), so the vendored theme
-   styles it natively. Only the visible "Theme" caption is dropped; the span
-   keeps the label/select association for a11y. NB: never zero the label's
-   font-size to hide the caption — the theme's `:is(.toolbar, …, #findbar…)
-   :is(select) { font: inherit }` carries ID specificity via :is() and would
-   inherit the zero into the select, blanking its text. */
+/* The theme select sits in the shell toolbar's end cluster; only the
+   visible "Theme" caption is dropped (the span keeps the label/select
+   association for a11y). */
 .reader-shell .dk-shell-theme-label {
   display: none;
 }
 
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .toolbarContainer {
-  --toolbar-bg-color: #f9f9fa;
+/* ---- phase ④: the shell toolbar is the chrome ----
+   The native pdf.js toolbar row collapses to a zero-height host rather than
+   display:none: the viewsManager sidebar and the findbar are DOORHANGERS
+   living inside the toolbar's left group, anchored to it — they must keep
+   their positioning chain (the drawer opens below the shell toolbar, where
+   the native row used to be). Controls moved to the shell chrome
+   (app_shell.js bridges commands over the eventBus); keyboard-only native
+   entries (Ctrl+F, Ctrl+P) keep working. Id-prefixed to outrank the vendored
+   theme's own id-specificity rules. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(.toolbarContainer, [data-dom-id="toolbarContainer"]) {
+  height: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
   --toolbar-box-shadow: none;
-  /* the theme collapses the toolbar to content height and zeroes its
-     padding (height: unset; padding: 0, both at id specificity); restore
-     our metrics — the id-prefixed selector is required to outrank it */
-  height: var(--toolbar-height);
-  padding: var(--toolbar-vertical-padding) var(--toolbar-horizontal-padding);
 }
 
-/* The theme's `#toolbarViewer { border-bottom: 1px solid }` shorthand omits
-   the color, resetting it to currentColor (≈ the dark text color → a black
-   line). Give it an explicit theme-following hairline instead. */
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
   :is(#toolbarViewer, [data-dom-id="toolbarViewer"]) {
-  border-bottom-color: var(--dk-shell-line);
+  height: 0;
+  padding: 0;
+  border-bottom: 0;
 }
 
-/* Same pattern, worse symptom: the theme's `#toolbarViewer > * {
-   position: unset }` strips .toolbarButtonWithContainer's relative
-   positioning, so its absolutely-positioned doorHanger (the ⋮ menu) loses
-   its anchor and floats mid-document. Restore the containing block —
-   AND re-state the menu's width: the theme's `width: 100%` assumes its
-   own wide grid container; against our 32px button wrapper it collapses
-   to the upstream min-width (a 100px sliver). */
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .toolbarButtonWithContainer {
-  position: relative;
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#secondaryToolbar, [data-dom-id="secondaryToolbar"]) {
-  width: 220px;
-}
-
-.reader-shell .toolbarViewer {
-  gap: 12px;
-}
-
-.reader-shell .toolbarViewerLeft,
-.reader-shell .toolbarViewerMiddle,
-.reader-shell .toolbarViewerRight,
-.reader-shell-group {
-  gap: 4px;
-  align-items: center;
-}
-
-.reader-shell .toolbarViewerLeft {
-  margin-inline-start: 0;
-}
-
-.reader-shell-group {
-  display: flex;
-}
-
-.reader-shell-navigation,
-.reader-shell .toolbarViewerMiddle {
-  border-inline-start: 1px solid var(--dk-shell-line);
-  padding-inline-start: 12px;
-}
-
-.reader-shell .toolbarButton {
-  border-radius: 7px;
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  .toolbarViewer
-  .toolbarButton:not(.labeled, .viewsManagerButton) {
-  width: 32px;
-  height: 32px;
-}
-
-/* Flat fields per the upstream look (compare page): the v1 border/radius
-   treatment read as "outlined form controls" against PdfJsKit's seamless
-   toolbar — keep them transparent, hover comes from the theme. */
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(.scaleSelectContainer, .toolbarField) {
-  background: transparent;
-  color: var(--dk-shell-text);
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell .scaleSelect {
-  color: var(--dk-shell-text);
-  background: transparent;
-}
-
-.reader-shell :is(.toolbarButton, .dropdownToolbarButton, .toolbarField, .toolbarLabel) {
-  --main-color: var(--dk-shell-text);
-  --toolbar-icon-bg-color: var(--dk-shell-text);
-  --toolbar-icon-hover-bg-color: var(--dk-shell-accent);
-  --button-hover-color: var(--dk-shell-hover);
-  --toggled-btn-bg-color: var(--dk-shell-hover);
+/* Hide the row's controls — buttons, fields, separators, selects — EXCEPT
+   inside the surviving doorhanger panels (their own toolbars keep working
+   when opened). The hidden toggle buttons stay in the DOM: the shell drives
+   them programmatically (the sidebar toggle's .click()). */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  .toolbarContainer
+  :is(.toolbarButton, .toolbarField, .toolbarLabel, .toolbarSeparator, .scaleSelectContainer):not(
+    :is(.viewsManager, .findbar, .doorHanger, .doorHangerRight, .menu, .secondaryToolbar) *
+  ) {
+  display: none;
 }
 
 /* Flush sidebar per the upstream PdfJsKit look: pdf.js master floats it
@@ -305,6 +245,13 @@
   margin-inline-start: auto;
 }
 
+/* Immersive on the app path covers the native overlays too (shell.css
+   already slides the toolbar/status away and drops the rail). */
+.reader-shell.dk-shell-imm :is(#viewsManager, [data-dom-id="viewsManager"]),
+.reader-shell.dk-shell-imm :is(.findbar, [data-dom-id="findbar"]) {
+  display: none !important;
+}
+
 /* ---- layout restoration over the vendored theme ----
    The theme ships a grid mainContainer for its own toolbar-vertical /
    toolbar-at-bottom / sidebarOpen variants (their fork's DOM — our
@@ -336,85 +283,4 @@
   :is(#viewerContainer, [data-dom-id="viewerContainer"]):not(.pdfPresentationMode) {
   inset-inline-start: var(--viewsManager-width, 0);
   transition-property: inset-inline-start;
-}
-
-.reader-shell-tools-toggle {
-  display: none;
-  border: 1px solid var(--dk-shell-line);
-  border-radius: 7px;
-  padding: 5px 8px;
-  background: var(--dk-shell-surface);
-  color: var(--dk-shell-text);
-  font: inherit;
-}
-
-@container dk-shell (max-width: 1000px) {
-  .reader-shell .toolbarViewer {
-    gap: 4px;
-  }
-  .reader-shell .reader-shell-tools-toggle {
-    display: block;
-  }
-  .reader-shell .editorModeButtons {
-    display: none;
-  }
-  .reader-shell-tools-open .editorModeButtons {
-    display: flex;
-    flex-wrap: wrap;
-    position: absolute;
-    height: auto;
-    min-height: 48px;
-    max-width: calc(100cqw - 16px);
-    inset-inline-end: 8px;
-    top: calc(100% + 8px);
-    padding: 8px;
-    border: 1px solid var(--dk-shell-line);
-    border-radius: 10px;
-    background: var(--dk-shell-surface);
-    box-shadow: 0 6px 24px #0003;
-    z-index: 4;
-  }
-}
-
-@container dk-shell (max-width: 640px) {
-  .reader-shell .mainContainer {
-    --toolbar-height: 96px;
-  }
-  .reader-shell .toolbarViewer {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 36px 36px;
-    row-gap: 8px;
-  }
-  .reader-shell .toolbarViewerLeft {
-    grid-column: 1 / -1;
-    justify-content: space-between;
-  }
-  .reader-shell .toolbarViewerMiddle {
-    border: 0;
-    padding: 0;
-  }
-  .reader-shell .toolbarViewerRight {
-    justify-self: end;
-  }
-  .reader-shell .toolbarViewer .hiddenSmallView,
-  .reader-shell .toolbarViewer .hiddenSmallView > .toolbarButton {
-    display: flex !important;
-  }
-  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-    .toolbarViewer
-    .scaleSelectContainer {
-    display: inline-block;
-    min-width: 0;
-    width: min(140px, calc(100cqw - 230px));
-  }
-  .reader-shell .sidebar {
-    --sidebar-max-width: calc(100cqw - 24px);
-  }
-  .reader-shell .toolbarViewerRight .hiddenMediumView {
-    display: none !important;
-  }
-  .reader-shell .secondaryToolbar .visibleMediumView:not(.hidden, [hidden]) {
-    display: inline-block !important;
-  }
 }

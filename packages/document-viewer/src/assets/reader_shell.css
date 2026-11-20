@@ -230,11 +230,16 @@
 }
 
 /* Page definition: upstream's pages sit on the surface with a crisp hairline
-   + soft shadow; keep that readable against the lightened canvas. */
-.reader-shell .pdfViewer .page {
-  border: 1px solid var(--dk-shell-line);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
-  background: #fff;
+   + soft shadow; keep that readable against the lightened canvas. The
+   hairline/shadow draw on the canvasWrapper (the page's content box), NOT on
+   .page: upstream's transparent --page-border IS the inter-page spacing
+   geometry (vertical margins, the spread's -3.5px inline margins, wrapped
+   mode all assume 9px of border per side) — replacing it made adjacent
+   pages overlap by 7px in continuous mode and 7px horizontally in spreads.
+   Drawing inside the content box keeps every mode's rhythm at upstream's
+   ~11px while the skin reads the same. */
+.reader-shell .pdfViewer .page .canvasWrapper {
+  box-shadow: 0 0 0 1px var(--dk-shell-line), 0 1px 4px rgba(0, 0, 0, 0.14);
 }
 
 /* The pdf.js mainContainer is the positioning context — the shell's

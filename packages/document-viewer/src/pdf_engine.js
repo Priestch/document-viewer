@@ -7,7 +7,12 @@
 //
 // Registered for format "pdf" via registerPdfEngine().
 
-import { getDocument, GlobalWorkerOptions } from "pdfjs-lib";
+import {
+  AnnotationEditorParamsType,
+  AnnotationEditorType,
+  getDocument,
+  GlobalWorkerOptions,
+} from "pdfjs-lib";
 import { EventBus } from "../pdf.js/web/event_utils.js";
 import { PDFLinkService } from "../pdf.js/web/pdf_link_service.js";
 import { PDFViewer } from "../pdf.js/web/pdf_viewer.js";
@@ -18,7 +23,16 @@ import { registerEngine } from "@document-kits/engine-core";
  * @typedef {import("@document-kits/engine-core").Location} Location
  * @typedef {import("@document-kits/engine-core").CapabilityFlags} CapabilityFlags
  * @typedef {import("@document-kits/engine-core").OutlineItem} OutlineItem
+ * @typedef {import("@document-kits/engine-core").AnnotationState} AnnotationState
  */
+
+// Shell tool ids → pdf.js editor modes (capabilities.annotationTools).
+const ANNOTATION_TOOL_MODES = {
+  highlight: AnnotationEditorType.HIGHLIGHT,
+  freetext: AnnotationEditorType.FREETEXT,
+  ink: AnnotationEditorType.INK,
+  stamp: AnnotationEditorType.STAMP,
+};
 
 const PDF_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   pagination: "stable",
@@ -27,7 +41,11 @@ const PDF_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   reflow: false,
   textStyle: false,
   outline: true,
-  annotationEditing: false, // v1: view-only annotation layers
+  // Component-layer editors (AnnotationEditorUIManager) ship enabled by
+  // default; the shell's annotation rail drives them through the methods
+  // below. Signature/comment need app-layer dialogs and stay out of v1.
+  annotationEditing: true,
+  annotationTools: ["highlight", "freetext", "ink", "stamp"],
   tts: false,
   zoom: true, // stable pagination: zoom ≡ presentation scale
 });
@@ -92,6 +110,27 @@ export function createPdfEngine(options = {}) {
   let pagesReady = Promise.resolve();
   /** Scale captured right after pagesinit — the 1.0 zoom reference. */
   let baseScale = 1;
+  /** @type {((state: AnnotationState) => void)[]} */
+  const annotationStateListeners = [];
+  /** @type {AnnotationState} */
+  let annotationState = { dirty: false, canUndo: false, canRedo: false };
+  /** @type {string | null} */
+  let activeTool = null;
+  /** A mode switch requested before the editor UI manager existed; replayed
+   *  on the "annotationeditoruimanager" event (the pdf_viewer mode setter
+   *  throws without a manager; mount builds one for any mode ≠ DISABLE). */
+  let pendingToolMode = null;
+
+  const emitAnnotationState = (patch) => {
+    annotationState = { ...annotationState, ...patch };
+    for (const cb of annotationStateListeners) {
+      try {
+        cb({ ...annotationState });
+      } catch {
+        /* listener errors never escape (same rule as relocate) */
+      }
+    }
+  };
 
   const resourceUrl = (path) => new URL(`${resourcePath}/${path}`, document.baseURI).href;
 
@@ -193,6 +232,11 @@ export function createPdfEngine(options = {}) {
         viewer: viewerDiv,
         eventBus,
         linkService,
+        // The editor telemetry path (tools.js getNonHCMColorName) assumes a
+        // highlight palette exists — pdf.js's app layer always passes one
+        // (app_options.js highlightEditorColors). Values mirror the shell
+        // rail's swatches so HIGHLIGHT_COLOR params resolve to real names.
+        annotationEditorHighlightColors: "yellow=#f2c94c,green=#7bd389,blue=#6fb6ff,pink=#ff8fa3",
       });
       linkService.setViewer(pdfViewer);
       linkService.setDocument(pdfDocument);
@@ -206,6 +250,25 @@ export function createPdfEngine(options = {}) {
       // across page boundaries. evt.pageNumber (not a re-read of
       // currentPageNumber) pins the payload to the event's own state.
       eventBus.on("pagechanging", (evt) => emitRelocate(evt.pageNumber));
+      // Annotation editing state → the shell's "annotationstate" contract.
+      // hasSomethingToUndo/Redo double as the dirty signal: edits exist the
+      // document bytes do not have yet (save() clears it).
+      eventBus.on("editingstateschanged", (evt) => {
+        const d = evt?.details ?? {};
+        emitAnnotationState({
+          dirty: Boolean(d.hasSomethingToUndo || d.hasSomethingToRedo),
+          canUndo: Boolean(d.hasSomethingToUndo),
+          canRedo: Boolean(d.hasSomethingToRedo),
+        });
+      });
+      // Replay a tool switch requested before the manager existed.
+      eventBus.on("annotationeditoruimanager", () => {
+        if (pendingToolMode != null) {
+          const mode = pendingToolMode;
+          pendingToolMode = null;
+          pdfViewer.annotationEditorMode = { mode };
+        }
+      });
       pdfViewer.setDocument(pdfDocument);
       await pagesReady;
       baseScale = pdfViewer.currentScale;
@@ -317,11 +380,75 @@ export function createPdfEngine(options = {}) {
       }
     },
 
+    async setAnnotationTool(tool) {
+      const mode = tool == null ? AnnotationEditorType.NONE : ANNOTATION_TOOL_MODES[tool];
+      if (mode === undefined) {
+        throw new Error(`PdfEngine: unknown annotation tool "${tool}"`);
+      }
+      activeTool = tool == null ? null : tool;
+      try {
+        pdfViewer.annotationEditorMode = { mode };
+      } catch {
+        pendingToolMode = mode;
+      }
+    },
+
+    setAnnotationProps(patch) {
+      // Semantic keys → pdf.js params for the ACTIVE tool; keys meaningless
+      // to it are ignored (the contract lets hosts send superset patches).
+      const routes = {
+        color: {
+          highlight: AnnotationEditorParamsType.HIGHLIGHT_COLOR,
+          ink: AnnotationEditorParamsType.INK_COLOR,
+          freetext: AnnotationEditorParamsType.FREETEXT_COLOR,
+        },
+        thickness: {
+          highlight: AnnotationEditorParamsType.HIGHLIGHT_THICKNESS,
+          ink: AnnotationEditorParamsType.INK_THICKNESS,
+        },
+        opacity: { ink: AnnotationEditorParamsType.INK_OPACITY },
+        size: { freetext: AnnotationEditorParamsType.FREETEXT_SIZE },
+      };
+      for (const [key, value] of Object.entries(patch ?? {})) {
+        const type = routes[key]?.[activeTool];
+        if (type !== undefined) {
+          eventBus?.dispatch("switchannotationeditorparams", { type, value });
+        }
+      }
+    },
+
+    async undoAnnotation() {
+      pdfViewer?.annotationEditorUIManager?.undo();
+    },
+
+    async redoAnnotation() {
+      pdfViewer?.annotationEditorUIManager?.redo();
+    },
+
+    async save() {
+      if (!pdfDocument) {
+        return;
+      }
+      // saveDocument merges the annotation storage into updated PDF bytes.
+      const data = await pdfDocument.saveDocument();
+      const url = URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
+      const meta = await engine.getMetadata().catch(() => null);
+      const name = (meta?.title || "document").replace(/[\\/:*?"<>|]+/g, "").trim() || "document";
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${name}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      emitAnnotationState({ dirty: false });
+    },
+
     on(name, cb) {
       if (name === "error") {
         errorListeners.push(cb);
       } else if (name === "relocate") {
         relocateListeners.push(cb);
+      } else if (name === "annotationstate") {
+        annotationStateListeners.push(cb);
       }
     },
 
@@ -337,6 +464,10 @@ export function createPdfEngine(options = {}) {
       loadingTask = null;
       mountedRoot = null;
       relocateListeners.length = 0;
+      annotationStateListeners.length = 0;
+      annotationState = { dirty: false, canUndo: false, canRedo: false };
+      activeTool = null;
+      pendingToolMode = null;
       baseScale = 1;
     },
   };

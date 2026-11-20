@@ -13,6 +13,9 @@
  * @property {1} version Schema version — present from birth (red line 4).
  * @property {number} [page] 1-based page number. Strong field for
  *   pagination:"stable" engines (PDF).
+ * @property {number} [totalPages] Document total when pagination makes that
+ *   knowable (stable engines). Display-side superset field: lets the chrome
+ *   render "N / total" without a second channel; not required by goTo.
  * @property {number} [sectionIndex] Spine/array index. Strong field for
  *   section-based engines (EPUB/MOBI/FB2).
  * @property {number} [sectionPage] 1-based page within the current section

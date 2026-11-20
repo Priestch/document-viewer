@@ -102,13 +102,15 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     const shell = createShell(fakeEngine(), { host });
     const start = shell.element.querySelector(".dk-shell-toolbar-start");
     expect(start.querySelector(".dk-shell-outline-toggle")).not.toBe(null);
+    // zone divider closes the leading panel slot (mockup's side-icon + sep)
+    expect(start.querySelector(".dk-shell-sep")).not.toBe(null);
     expect(start.querySelector(".dk-shell-nav")).not.toBe(null);
     expect(start.querySelector(".dk-shell-jump")).not.toBe(null);
     // typography group is the centered middle zone (textStyle engines);
     // no zoom group, no theme switcher on the engine path
     const toolbar = shell.element.querySelector(".dk-shell-toolbar");
     expect(toolbar.querySelector(":scope > .dk-shell-typo")).not.toBe(null);
-    expect(toolbar.querySelector(".dk-shell-typo-select")).not.toBe(null);
+    expect(toolbar.querySelector(".dk-shell-typo .dk-shell-readout")).not.toBe(null);
     expect(toolbar.querySelector(".dk-shell-zoom")).toBe(null);
     expect(toolbar.querySelector(".dk-shell-theme")).toBe(null);
     // status bar: position/progress/scale + the shortcuts entry — the only
@@ -118,24 +120,56 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     expect(status.querySelector(".dk-shell-keys-btn")).not.toBe(null);
     expect(status.querySelector("input")).toBe(null);
     expect(status.querySelector(".dk-shell-position")).not.toBe(null);
-    // right cluster hosts the overflow menu toggle
+    // right cluster: reserved search slot + the overflow menu toggle
+    expect(toolbar.querySelector(".dk-shell-search.dk-shell-reserve")).not.toBe(null);
     expect(toolbar.querySelector(".dk-shell-menu-toggle")).not.toBe(null);
     shell.destroy();
   });
 
-  test("font size select drives setStyle and the A− A+ buttons step it", async () => {
+  test("search slot is reserved without a host action, live with one", () => {
+    const host = mountHost();
+    const plain = createShell(fakeEngine(), { host });
+    expect(plain.element.querySelector(".dk-shell-search").disabled).toBe(true);
+    plain.destroy();
+
+    let opened = 0;
+    const shell = createShell(fakeEngine(), {
+      host,
+      onSearch: () => {
+        opened += 1;
+      },
+    });
+    const search = shell.element.querySelector(".dk-shell-search");
+    expect(search.disabled).toBe(false);
+    expect(search.classList.contains("dk-shell-reserve")).toBe(false);
+    search.click();
+    expect(opened).toBe(1);
+    shell.destroy();
+  });
+
+  test("font size popover drives setStyle and the A− A+ buttons step it", async () => {
     const host = mountHost();
     const engine = fakeEngine();
     const shell = createShell(engine, { host });
-    const select = shell.element.querySelector(".dk-shell-typo-select");
-    select.value = "18";
-    select.dispatchEvent(new Event("change"));
+    const readout = shell.element.querySelector(".dk-shell-typo .dk-shell-readout");
+    readout.click(); // opens the mid popover
+    const pop = shell.element.querySelector(".dk-shell-pop");
+    expect(pop.hidden).toBe(false);
+    expect(readout.getAttribute("aria-expanded")).toBe("true");
+    const preset18 = [...pop.querySelectorAll(".dk-shell-presets button")].find(
+      (button) => button.textContent === "18"
+    );
+    preset18.click();
     expect(engine.calls.setStyle.at(-1)).toEqual({ fontSize: "18px" });
+    // selecting closes the popover and syncs the readout
+    expect(pop.hidden).toBe(true);
+    expect(readout.getAttribute("aria-expanded")).toBe("false");
+    expect(readout.textContent).toContain("18px");
 
     shell.element.querySelector(".dk-shell-typo-larger").click();
     expect(engine.calls.setStyle.at(-1)).toEqual({ fontSize: "19px" });
     // between-preset value still renders a readable label; status shows px
-    expect(select.selectedOptions[0].textContent).toBe("19px");
+    expect(readout.textContent).toContain("19px");
     expect(shell.element.querySelector(".dk-shell-scale").textContent).toBe("19px");
 
     // clamped at the ceiling
@@ -150,12 +184,34 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     const shell = createShell(engine, { host });
     const toolbar = shell.element.querySelector(".dk-shell-toolbar");
     expect(toolbar.querySelector(".dk-shell-typo")).toBe(null);
-    const select = toolbar.querySelector(".dk-shell-zoom-select");
-    expect(select).not.toBe(null);
-    select.value = "1.25";
-    select.dispatchEvent(new Event("change"));
+    const readout = toolbar.querySelector(".dk-shell-zoom .dk-shell-readout");
+    readout.click();
+    const pop = shell.element.querySelector(".dk-shell-pop");
+    expect(pop.hidden).toBe(false);
+    // no zoomFit capability: presets only — fit rows stay hidden
+    expect(pop.textContent).not.toContain("Fit page");
+    const preset = [...pop.querySelectorAll(".dk-shell-presets button")].find(
+      (button) => button.textContent === "125%"
+    );
+    preset.click();
     await new Promise((resolve) => setTimeout(resolve));
     expect(engine.calls.setZoom).toContain(1.25);
+    expect(readout.textContent).toContain("125%");
+    shell.destroy();
+  });
+
+  test("zoomFit engines get fit rows that dispatch the fit value", async () => {
+    const host = mountHost();
+    const engine = fakeEngine({ textStyle: false, zoom: true, zoomFit: true });
+    const shell = createShell(engine, { host });
+    shell.element.querySelector(".dk-shell-zoom .dk-shell-readout").click();
+    const pop = shell.element.querySelector(".dk-shell-pop");
+    const fitWidth = [...pop.querySelectorAll(".dk-shell-pop-item")].find((item) =>
+      item.textContent.includes("Fit width")
+    );
+    fitWidth.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(engine.calls.setZoom).toContain("page-width");
     shell.destroy();
   });
 
@@ -348,7 +404,9 @@ describe("preference memory (per format) and reading position (per document)", (
     const shell = createShell(engine, { host });
     await new Promise((resolve) => setTimeout(resolve));
     expect(engine.calls.setStyle.at(-1)).toEqual({ fontSize: "20px" });
-    expect(shell.element.querySelector(".dk-shell-typo-select").value).toBe("20");
+    expect(shell.element.querySelector(".dk-shell-typo .dk-shell-readout").textContent).toContain(
+      "20px"
+    );
     expect(shell.element.querySelector(".dk-shell-scale").textContent).toBe("20px");
 
     shell.setFontSize(22);
@@ -363,7 +421,9 @@ describe("preference memory (per format) and reading position (per document)", (
     const shell = createShell(engine, { host });
     await new Promise((resolve) => setTimeout(resolve));
     expect(engine.calls.setZoom).toContain(1.5);
-    expect(shell.element.querySelector(".dk-shell-zoom-select").value).toBe("1.5");
+    expect(shell.element.querySelector(".dk-shell-zoom .dk-shell-readout").textContent).toContain(
+      "150%"
+    );
     shell.destroy();
   });
 

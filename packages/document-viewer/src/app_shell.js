@@ -14,6 +14,7 @@ import { mountAnnotationRail } from "@document-kits/shell/rail.js";
 import { mountOverflowMenu } from "@document-kits/shell/menu.js";
 import { mountShortcuts } from "@document-kits/shell/shortcuts.js";
 import { mountToolbarControls } from "@document-kits/shell/controls.js";
+import { icon } from "@document-kits/shell/icons.js";
 
 /** Shell tool ids → pdf.js editor modes (mirrors pdf_engine.js). */
 const TOOL_MODES = {
@@ -38,7 +39,10 @@ const PARAM_ROUTES = {
   size: { freetext: AnnotationEditorParamsType.FREETEXT_SIZE },
 };
 
-/** pdf.js ScrollMode.PAGE = 3, SpreadMode.ODD = 1 (web/ui_utils.js). */
+/** pdf.js ScrollMode.PAGE = 3, SpreadMode.ODD = 1 (web/ui_utils.js).
+ *  zoomFit: setZoom also accepts pdf.js viewer fit values ("auto" |
+ *  "page-fit" | "page-width") — the controls' popover offers fit rows only
+ *  when the engine behind it can take them. */
 const APP_CAPABILITIES = /** @type {import("@document-kits/engine-core").CapabilityFlags} */ ({
   pagination: "stable",
   address: "spatial",
@@ -47,6 +51,7 @@ const APP_CAPABILITIES = /** @type {import("@document-kits/engine-core").Capabil
   textStyle: false,
   outline: true,
   zoom: true,
+  zoomFit: true,
   annotationEditing: true,
   annotationTools: ["highlight", "freetext", "ink", "stamp"],
   spread: true,
@@ -85,6 +90,8 @@ export function createAppShellEngine(app) {
       }
     },
     async setZoom(multiplier) {
+      // Number = explicit multiplier; "auto" | "page-fit" | "page-width" are
+      // pdf.js viewer fit values (passed straight through scalechanged).
       bus.dispatch("scalechanged", { value: multiplier });
     },
     async getZoom() {
@@ -168,7 +175,8 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
 
   // Sidebar: the pdf.js viewsManager (thumbnails/outline/attachments/layers)
   // IS this path's browse panel — drive its own toggle from the shell
-  // toolbar, ahead of navigation (the outline toggle's slot per the design).
+  // toolbar, ahead of navigation, closed off by a zone divider (the outline
+  // toggle's slot per the design).
   const viewsToggle = /** @type {HTMLElement} */ (
     root.querySelector('[data-dom-id="viewsManagerToggleButton"]')
   );
@@ -177,13 +185,17 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
   sidebarButton.className = "dk-shell-outline-toggle";
   sidebarButton.setAttribute("aria-label", "Sidebar");
   sidebarButton.setAttribute("aria-controls", "viewsManager");
-  sidebarButton.textContent = "☰";
+  sidebarButton.title = "Sidebar (t)";
+  sidebarButton.innerHTML = icon("side");
   if (viewsToggle) {
     sidebarButton.addEventListener("click", () => viewsToggle.click(), { signal });
   } else {
     sidebarButton.disabled = true;
   }
-  slot.append(sidebarButton);
+  slot.append(
+    sidebarButton,
+    Object.assign(document.createElement("span"), { className: "dk-shell-sep" })
+  );
 
   const controls = mountToolbarControls({
     slot,
@@ -196,14 +208,24 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
     signal,
   });
 
-  // ⋯ overflow menu toggle in the end cluster.
+  // End cluster — real search (the app's findbar; Ctrl+F keeps working as
+  // pdf.js's own binding) + the ⋯ overflow menu toggle.
+  const searchButton = document.createElement("button");
+  searchButton.type = "button";
+  searchButton.className = "dk-shell-search";
+  searchButton.setAttribute("aria-label", "Search");
+  searchButton.title = "Search (Ctrl+F)";
+  searchButton.innerHTML = icon("search");
+  searchButton.addEventListener("click", () => app.findBar?.open(), { signal });
+  chrome.elements.toolbarEnd.append(searchButton);
+
   const menuToggle = document.createElement("button");
   menuToggle.type = "button";
   menuToggle.className = "dk-shell-menu-toggle";
   menuToggle.setAttribute("aria-label", "More actions");
   menuToggle.setAttribute("aria-haspopup", "menu");
   menuToggle.setAttribute("aria-expanded", "false");
-  menuToggle.textContent = "⋯";
+  menuToggle.innerHTML = icon("more");
   chrome.elements.toolbarEnd.append(menuToggle);
 
   // Annotation rail overlays the reading column (mainContainer is the
@@ -285,7 +307,9 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
     "keydown",
     (event) => {
       if (event.key === "Escape") {
-        if (menu.isOpen()) {
+        if (controls.closePopovers()) {
+          event.preventDefault();
+        } else if (menu.isOpen()) {
           menu.close();
           event.preventDefault();
         } else if (shortcuts.isOpen()) {
@@ -343,6 +367,9 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
       return (state) => {
         if (typeof state.page === "number" && state.page > 0) {
           controls.mirrorLocation({ version: 1, page: state.page });
+        }
+        if (typeof state.total === "number") {
+          controls.mirror({ total: state.total });
         }
         if (typeof state.scale === "number" && state.scale > 0) {
           // First report: a persisted zoom (per-format memory) wins — it

@@ -41,6 +41,10 @@
  *   the optional setZoom/getZoom methods (presentation scale). Meaningful
  *   for pagination:"stable" engines; reflowing engines own size through
  *   textStyle + setStyle instead — the two must not both be on.
+ * @property {boolean} [zoomFit] Whether setZoom ALSO accepts viewer fit
+ *   values ("auto" | "page-fit" | "page-width") beside numeric multipliers
+ *   — engines that recompute layout to fit the viewport. UI fit rows are
+ *   gated on this flag (checked only when zoom is on).
  * @property {boolean} annotationEditing Whether annotations can be
  *   created/edited through the engine (annotation anchoring is engine-native).
  * @property {string[]} [annotationTools] Which annotation tools the engine

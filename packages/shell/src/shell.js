@@ -10,6 +10,7 @@ import { mountOverflowMenu } from "./menu.js";
 import { mountShortcuts } from "./shortcuts.js";
 import { mountAnnotationRail } from "./rail.js";
 import { mountToolbarControls } from "./controls.js";
+import { icon } from "./icons.js";
 import { createFormatPrefs, createPositionStore } from "./prefs.js";
 
 /**
@@ -60,6 +61,9 @@ function fromLocation(loc) {
  * @param {() => void} [options.onSave] Host save action (the menu entry also
  *   appears when the engine exposes save()).
  * @param {() => void} [options.onProperties] Host document-properties dialog.
+ * @param {() => void} [options.onSearch] Host search action; mounts a live
+ *   search button in the toolbar's end cluster (without it the slot renders
+ *   reserved — dashed, disabled — until engine search lands, phase ⑤).
  * @param {Storage} [options.storage] Preference storage; defaults to
  *   window.localStorage. The shell persists size choices per format
  *   (dk-prefs:<format>) and the reading position per document
@@ -174,18 +178,35 @@ export function createShell(engine, options) {
   const zoomControls = controls.zoom;
   const typoControls = controls.typo;
 
-  // Right cluster — the overflow (⋯) menu owns low-frequency actions
-  // (docs/design/reader-chrome.md): View / File / Help groups, every entry
-  // capability- and method-gated. Save stays out of the main toolbar;
+  // Right cluster — search slot + the overflow (⋯) menu with low-frequency
+  // actions (docs/design/reader-chrome.md): View / File / Help groups, every
+  // entry capability- and method-gated. Save stays out of the main toolbar;
   // unsaved changes light green dots on the ⋯ toggle and the Save item
   // (setDirty below).
+  const searchButton = document.createElement("button");
+  searchButton.type = "button";
+  searchButton.className = "dk-shell-search";
+  searchButton.setAttribute("aria-label", "Search");
+  searchButton.innerHTML = icon("search");
+  if (typeof options.onSearch === "function") {
+    searchButton.title = "Search";
+    searchButton.addEventListener("click", options.onSearch, { signal: ac.signal });
+  } else {
+    // Reserved slot (dashed): engine search is phase ⑤ of the design — the
+    // button is part of every format profile, just not live yet.
+    searchButton.classList.add("dk-shell-reserve");
+    searchButton.disabled = true;
+    searchButton.title = "Search — coming soon";
+  }
+  chrome.elements.toolbarEnd.append(searchButton);
+
   const menuToggle = document.createElement("button");
   menuToggle.type = "button";
   menuToggle.className = "dk-shell-menu-toggle";
   menuToggle.setAttribute("aria-label", "More actions");
   menuToggle.setAttribute("aria-haspopup", "menu");
   menuToggle.setAttribute("aria-expanded", "false");
-  menuToggle.textContent = "⋯";
+  menuToggle.innerHTML = icon("more");
   chrome.elements.toolbarEnd.append(menuToggle);
 
   // Immersive reading: chrome slides away; pointer near the top/bottom edge
@@ -385,6 +406,9 @@ export function createShell(engine, options) {
     },
     // Escape unwinds one layer at a time, innermost first.
     onEscape: () => {
+      if (controls.closePopovers()) {
+        return true;
+      }
       if (menu.isOpen()) {
         menu.close();
         return true;

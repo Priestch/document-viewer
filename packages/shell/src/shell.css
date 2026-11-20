@@ -14,6 +14,7 @@
   --dk-shell-muted: #5b5b66;
   --dk-shell-line: #cfcfd4;
   --dk-shell-accent: #345dcc;
+  --dk-shell-accent-soft: #dfe6f5;
   --dk-shell-hover: #e8e8ec;
   --dk-shell-toolbar-height: 38px;
   --dk-shell-status-height: 30px;
@@ -31,6 +32,7 @@
     --dk-shell-muted: #a0a0ab;
     --dk-shell-line: #3f3f46;
     --dk-shell-accent: #9ab7ff;
+    --dk-shell-accent-soft: #2e3a55;
     --dk-shell-hover: #3a3a41;
     color-scheme: dark;
   }
@@ -43,6 +45,7 @@
   --dk-shell-muted: #a0a0ab;
   --dk-shell-line: #3f3f46;
   --dk-shell-accent: #9ab7ff;
+  --dk-shell-accent-soft: #2e3a55;
   --dk-shell-hover: #3a3a41;
   color-scheme: dark;
 }
@@ -135,11 +138,13 @@
 }
 
 /* Scope control styling to shell-owned chrome (toolbar/status) so hosts
-   with their own toolbars (the pdf.js app path) keep their look. */
-.dk-shell-toolbar :is(select, button, input),
-.dk-shell-status :is(select, button, input) {
+   with their own toolbars (the pdf.js app path) keep their look. Buttons
+   are icon buttons (mockup .ib: borderless, hover fill); only text fields
+   (select/input) carry the boxed look. */
+.dk-shell-toolbar :is(select, input),
+.dk-shell-status :is(select, input) {
   border: 1px solid var(--dk-shell-line);
-  border-radius: 7px;
+  border-radius: 6px;
   padding: 5px 8px;
   background: var(--dk-shell-surface);
   color: var(--dk-shell-text);
@@ -151,6 +156,7 @@
 .dk-shell-zoom,
 .dk-shell-typo {
   display: flex;
+  align-items: center;
   gap: 4px;
 }
 
@@ -161,36 +167,134 @@
   grid-column: 2;
 }
 
-/* Toolbar buttons take the PdfJsKit 32×32 target (reader_shell.css sizes
-   its toolbar buttons identically); the zoom preset select matches height. */
+/* Toolbar icon buttons — mockup .ib: 32×32 target, borderless, hover fill;
+   18px stroke icons. Applies to the outline/search/menu toggles too. */
 .dk-shell-nav button,
 .dk-shell-zoom button,
 .dk-shell-typo button,
-.dk-shell-toolbar .dk-shell-outline-toggle {
+.dk-shell-toolbar .dk-shell-outline-toggle,
+.dk-shell-toolbar .dk-shell-search,
+.dk-shell-toolbar .dk-shell-menu-toggle {
   width: 32px;
   height: 32px;
   padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
   line-height: 1;
+  cursor: pointer;
 }
 
-.dk-shell-zoom-select,
-.dk-shell-typo-select {
-  height: 32px;
-  min-width: 64px;
-  padding-inline: 6px;
+.dk-shell-nav button svg,
+.dk-shell-zoom button svg,
+.dk-shell-typo button svg,
+.dk-shell-toolbar .dk-shell-outline-toggle svg,
+.dk-shell-toolbar .dk-shell-search svg,
+.dk-shell-toolbar .dk-shell-menu-toggle svg {
+  width: 18px;
+  height: 18px;
 }
 
 .dk-shell-nav button:hover,
 .dk-shell-zoom button:hover,
 .dk-shell-typo button:hover,
-.dk-shell-toolbar .dk-shell-outline-toggle:hover {
+.dk-shell-toolbar .dk-shell-outline-toggle:hover,
+.dk-shell-toolbar .dk-shell-search:hover,
+.dk-shell-toolbar .dk-shell-menu-toggle:hover {
   background: var(--dk-shell-hover);
 }
 
-.dk-shell-jump {
-  width: 56px;
-  height: 32px;
-  padding: 5px 6px;
+.dk-shell-zoom button[aria-expanded="true"],
+.dk-shell-typo button[aria-expanded="true"],
+.dk-shell-toolbar .dk-shell-outline-toggle[aria-expanded="true"],
+.dk-shell-toolbar .dk-shell-search[aria-expanded="true"],
+.dk-shell-toolbar .dk-shell-menu-toggle[aria-expanded="true"] {
+  background: var(--dk-shell-accent-soft);
+  color: var(--dk-shell-accent);
+}
+
+/* Zone divider after the leading panel toggle (mockup .sep). */
+.dk-shell-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  flex: none;
+  background: var(--dk-shell-line);
+}
+
+/* Page box — mockup .pg: "N / total" with a centered 44px input and a
+   muted tabular suffix (total arrives with the first location). */
+.dk-shell-pg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 2px;
+  color: var(--dk-shell-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dk-shell-pg .dk-shell-jump {
+  width: 44px;
+  height: 28px;
+  padding: 4px 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dk-shell-pg-total {
+  white-space: nowrap;
+}
+
+/* Size readout — mockup .readout: boxed button (min 72px) carrying the
+   current zoom/font-size and a small caret; opens the mid popover. */
+.dk-shell-readout {
+  min-width: 72px;
+  height: 28px;
+  margin: 0 2px;
+  padding: 0 6px 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 6px;
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dk-shell-readout:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-readout svg {
+  width: 14px;
+  height: 14px;
+  color: var(--dk-shell-muted);
+}
+
+/* Typography step glyphs (A− / A+): the small/large "A" is the glyph. */
+.dk-shell-typo button span.s {
+  font-size: 12px;
+}
+
+.dk-shell-typo button span.l {
+  font-size: 17px;
+}
+
+/* Reserved search entry (capability not yet delivered): dashed outline
+   marks it as coming, distinct from live actions. */
+.dk-shell-toolbar .dk-shell-search.dk-shell-reserve {
+  border: 1px dashed var(--dk-shell-warn, #8f5410);
+  color: var(--dk-shell-warn, #8f5410);
 }
 
 /* Flex-child status bar (engine path). The pdf.js app path absolutely
@@ -289,8 +393,6 @@
 
 .dk-shell-menu-toggle {
   position: relative; /* anchors the dirty dot */
-  font-size: 15px;
-  line-height: 1;
 }
 
 .dk-shell-menu-toggle[data-dirty]::after {
@@ -382,6 +484,103 @@
   border-radius: 5px;
   color: var(--dk-shell-muted);
   background: var(--dk-shell-surface);
+}
+
+/* Mid popover — anchored under the toolbar's center (the zoom/typography
+   readout's dropdown; mockup .pop.mid). Same surface as the ⋯ menu. */
+.dk-shell-pop {
+  position: absolute;
+  top: calc(var(--dk-shell-toolbar-height) + 4px);
+  z-index: 30;
+  width: 276px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - var(--dk-shell-toolbar-height) - 16px);
+  overflow: auto;
+  padding: 4px;
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+
+.dk-shell-pop-mid {
+  left: 50%;
+  translate: -50% 0;
+  width: 248px;
+}
+
+.dk-shell-pop-grp {
+  display: grid;
+  gap: 1px;
+  padding: 4px 0;
+}
+
+.dk-shell-pop-grp + .dk-shell-pop-grp {
+  border-top: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-pop-grp h3 {
+  margin: 0;
+  padding: 6px 10px 3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dk-shell-muted);
+  letter-spacing: 0.1em;
+}
+
+.dk-shell-pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dk-shell-pop-item:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-pop-item kbd {
+  font: 11px/1 ui-monospace, Menlo, monospace;
+  color: var(--dk-shell-muted);
+}
+
+/* Preset grid (zoom / font sizes): 4-column box grid, tabular digits. */
+.dk-shell-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 6px;
+}
+
+.dk-shell-presets button {
+  padding: 5px 0;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dk-shell-presets button:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-presets button[aria-pressed="true"] {
+  border-color: var(--dk-shell-accent);
+  color: var(--dk-shell-accent);
 }
 
 /* Segmented option row (page layout / scrolling) inside the menu. */
@@ -796,6 +995,7 @@
     --dk-shell-muted: CanvasText;
     --dk-shell-line: ButtonBorder;
     --dk-shell-accent: Highlight;
+    --dk-shell-accent-soft: Canvas;
     --dk-shell-hover: Canvas;
   }
 }

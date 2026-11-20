@@ -60,5 +60,5 @@
 1. ✅ 能力标志 + shell 新 chrome（右簇 ⋯ 菜单、沉浸模式、快捷键面板）——`f68b2ac`
 2. ✅ 偏好记忆（按格式；阅读位置按文档）——`3ef66eb`
 3. ✅ 标注栏（能力门控，PDF 已接通 pdf.js 组件层编辑器）——`be0fb65`/`9778154`；选中工具栏（`textSelection` 能力 + `registerSelectionAction()`）仍待做。书籍高亮依赖 epub-engine 的 CFI 锚点，另行排期
-4. ✅ PDF 路径：原生工具栏折叠为零高 doorhanger 宿主、shell 工具栏 + eventBus 命令桥（`app_shell.js` facade：导航/跳页/缩放/旋转/双页/滚动/演示/打印/保存走 eventBus，标注走组件层编辑器；侧栏由壳层 ☰ 驱动 viewsManager；沉浸模式同引擎路径；A/T/G/?/F 键）
+4. ✅ PDF 路径：原生工具栏折叠为零高 doorhanger 宿主、shell 工具栏 + eventBus 命令桥（`app_shell.js` facade：导航/跳页/缩放/旋转/双页/滚动/演示/打印/保存走 eventBus，标注走组件层编辑器；侧栏由壳层按钮驱动 viewsManager；沉浸模式同引擎路径；A/T/G/?/F 键）。工具栏已按稿对齐（lucide SVG 图标集 `icons.js`、`.pg` 页码盒 `N / total`（`Location.totalPages` 加字段）、缩放读数 `125% ▾` + 中置 popover（fit 行由 `zoomFit` 能力门控 + 预设格）、真实搜索按钮 → findbar；引擎路径搜索槽位先画保留态虚线框，`onSearch` 即点亮）
 5. 搜索：`search` 能力 + `engine.search()`，shell 画搜索行；PDF 接 pdf.js 查找，书籍后补

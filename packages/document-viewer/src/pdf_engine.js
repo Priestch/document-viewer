@@ -93,6 +93,9 @@ export function createPdfEngine(options = {}) {
     return /** @type {Location} */ ({
       version: 1,
       page,
+      // Additive Location field (v1 superset): stable-paginated engines know
+      // the total, so the chrome's page box can render "N / total".
+      totalPages: numPages,
       percentage: numPages > 1 ? (page - 1) / (numPages - 1) : 0,
       docId: pdfDocument.fingerprints?.[0],
     });

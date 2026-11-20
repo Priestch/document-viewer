@@ -10,6 +10,8 @@
  * @typedef {import("@document-kits/engine-core").OutlineItem} OutlineItem
  */
 
+import { icon } from "./icons.js";
+
 // Narrow scheme allowlist — deliberately does NOT match engine-native
 // schemes like MOBI's filepos:/kindle: or plain zip paths.
 const EXTERNAL_HREF = /^(?:https?:|mailto:)/i;
@@ -42,7 +44,8 @@ export function mountOutline({ engine, body, toolbar, onNavigate, onExternalHref
   button.setAttribute("aria-expanded", "false");
   button.setAttribute("aria-controls", panelId);
   button.setAttribute("aria-label", "Outline");
-  button.textContent = "☰";
+  button.title = "Outline (t)";
+  button.innerHTML = icon("side");
   button.addEventListener(
     "click",
     () => {
@@ -59,8 +62,13 @@ export function mountOutline({ engine, body, toolbar, onNavigate, onExternalHref
   body.append(panel);
 
   // Reading order: outline toggle first in the toolbar's start slot (ahead
-  // of the navigation/zoom controls createShell appends there).
-  toolbar.querySelector(".dk-shell-toolbar-start")?.append(button);
+  // of the navigation/zoom controls createShell appends there), closed off
+  // by a zone divider — the mockup's leading panel-icon slot.
+  const start = toolbar.querySelector(".dk-shell-toolbar-start");
+  start?.append(
+    button,
+    Object.assign(document.createElement("span"), { className: "dk-shell-sep" })
+  );
 
   /** @type {OutlineItem[] | null} outline cache (fetched on first open) */
   let outline = null;

@@ -10,6 +10,7 @@
 export { createShell } from "./shell.js";
 export { mountShellChrome } from "./chrome.js";
 export { mountToolbarControls } from "./controls.js";
+export { icon } from "./icons.js";
 export { mountOutline } from "./outline.js";
 export { mountOverflowMenu } from "./menu.js";
 export { mountShortcuts } from "./shortcuts.js";

@@ -1,10 +1,15 @@
-// Toolbar controls — the engine-bound left/center toolbar zone (navigation +
-// jump box, then the capability-branched size group), shared by createShell
-// and hosts that mount the chrome without a full DocumentEngine (the pdf.js
-// app path drives the same controls through an eventBus adapter). All gating
-// is capabilities-driven (red line 2); commands go through the narrow engine
-// surface (prev/next/goTo/setZoom/setStyle), so any object exposing those
-// methods works.
+// Toolbar controls — the engine-bound left/center toolbar zone, per the
+// reader-chrome design (docs/design/reader-chrome.html): navigation
+// (chevrons + page box "N / total") on the left, the capability-branched
+// size group centered (zoom: − [125% ▾] +; typography: A− [18px ▾] A+),
+// each readout opening a popover (fit modes + presets / font presets).
+// Shared by createShell and hosts that mount the chrome without a full
+// DocumentEngine (the pdf.js app path drives the same controls through an
+// eventBus adapter). All gating is capabilities-driven (red line 2);
+// commands go through the narrow engine surface, so any object exposing
+// those methods works.
+
+import { icon } from "./icons.js";
 
 /**
  * @typedef {import("@document-kits/engine-core").CapabilityFlags} CapabilityFlags
@@ -12,14 +17,19 @@
  * @typedef {import("@document-kits/engine-core").Location} Location
  */
 
+const ZOOM_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+const SIZE_PRESETS = [12, 14, 16, 18, 20, 24, 28];
+
 /**
  * @param {object} options
- * @param {HTMLElement} options.slot Toolbar start slot — nav + jump append
- *   here; the size group mounts right after it.
+ * @param {HTMLElement} options.slot Toolbar start slot — nav appends here;
+ *   the size group (and its popover) mount into the toolbar's middle zone.
  * @param {CapabilityFlags} options.caps
  * @param {DocumentEngine} options.engine Engine (or engine-shaped adapter):
  *   prev/next/goTo always, setZoom/getZoom or setStyle/getStyle when the
- *   matching capability is on.
+ *   matching capability is on. setZoom takes a multiplier; adapters that
+ *   also accept viewer fit values ("auto" | "page-fit" | "page-width")
+ *   declare caps.zoomFit and get the fit rows in the popover.
  * @param {boolean} options.stable Stable pagination → page-mode jump box;
  *   reflowing engines start in percent mode.
  * @param {{ get: () => Record<string, unknown>, save: (patch: Record<string, unknown>) => void }} options.prefs
@@ -32,43 +42,64 @@
  * @returns {{
  *   jump: HTMLInputElement,
  *   mirrorLocation: (loc: Location) => void,
+ *   mirror: (state: { page?: number, total?: number, scale?: number }) => void,
  *   mirrorScale: (multiplier: number) => void,
+ *   closePopovers: () => boolean,
  *   sizeControls: () => { step: (dir: number) => void, reset: () => void } | null,
  *   zoom: { applyZoom: (m: number) => void, pullInitialZoom: () => void, mirror: (m: number) => void, step: (dir: number) => void, reset: () => void } | null,
  *   typo: { applySize: (px: number) => void, pullInitialStyle: () => void, step: (dir: number) => void, reset: () => void } | null,
  * }}
  */
 export function mountToolbarControls({ slot, caps, engine, stable, prefs, update, run, signal }) {
+  const root = /** @type {HTMLElement} */ (slot.closest(".dk-shell"));
+
+  const iconButton = (className, label, iconName, title = "") => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.setAttribute("aria-label", label);
+    if (title) {
+      button.title = title;
+    }
+    button.innerHTML = icon(iconName);
+    return button;
+  };
+
+  // ---- Navigation zone: [‹] [N / total] [›] ----
   const nav = document.createElement("div");
   nav.className = "dk-shell-nav";
   nav.setAttribute("role", "group");
   nav.setAttribute("aria-label", "Page navigation");
-  const navButtons = [
-    ["prev", "‹", "Previous"],
-    ["next", "›", "Next"],
-  ];
-  for (const [cmd, glyph, label] of navButtons) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `dk-shell-${cmd}`;
-    button.textContent = glyph;
-    button.setAttribute("aria-label", label);
-    button.addEventListener("click", () => run(() => engine[cmd]()), { signal });
-    nav.append(button);
-  }
+  const prev = iconButton("dk-shell-prev", "Previous page", "left", "Previous page (←)");
+  const next = iconButton("dk-shell-next", "Next page", "right", "Next page (→)");
+  prev.addEventListener("click", () => run(() => engine.prev()), { signal });
+  next.addEventListener("click", () => run(() => engine.next()), { signal });
 
   const jump = document.createElement("input");
   jump.type = "number";
   jump.className = "dk-shell-jump";
+  const pgTotal = document.createElement("span");
+  pgTotal.className = "dk-shell-pg-total";
+  pgTotal.hidden = true;
+  const pg = document.createElement("span");
+  pg.className = "dk-shell-pg";
+  pg.append(jump, pgTotal);
+
   // Latest relocate (drives the reflowing jump target + input mode). Reflowing
   // engines start in percent mode and flip to section-page mode on the first
   // relocate that carries layout pages (mirrorLocation below).
   let last = null;
+  let total = 0;
   const setJumpMode = (mode, pageCount = 0) => {
     jump.setAttribute("aria-label", mode === "page" ? "Go to page" : "Go to percent");
     jump.min = mode === "page" ? "1" : "0";
     jump.max = mode === "page" ? (pageCount ? String(pageCount) : "") : "100";
     jump.placeholder = mode === "page" ? "page" : "%";
+  };
+  const setTotal = (n) => {
+    total = n > 0 ? Math.floor(n) : 0;
+    pgTotal.hidden = total === 0;
+    pgTotal.textContent = `/ ${total}`;
   };
   setJumpMode(stable ? "page" : "percent");
   // Commit on Enter AND on blur (the change event covers blur with a
@@ -104,14 +135,93 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
   });
   jump.addEventListener("change", () => commitJump(), { signal });
 
-  slot.append(nav, jump);
+  nav.append(prev, pg, next);
+  slot.append(nav);
 
-  // Size group — capability-branched (red line 2: never on format).
-  // Typography-capable engines get the font-size group (A− [16px ▾] A+ over
-  // setStyle — for reflowing text, zoom was font size in disguise and fought
-  // the typography state); zoom engines (stable pagination, e.g. PDF) get the
-  // presentation-scale group (− [100% ▾] +). Both mirror their readout into
-  // the .dk-shell-scale status slot.
+  // ---- Size readout popover (shared by the zoom and typography groups) ----
+  const popover = document.createElement("div");
+  popover.className = "dk-shell-pop dk-shell-pop-mid";
+  popover.setAttribute("role", "group");
+  popover.setAttribute("aria-label", "Size options");
+  popover.hidden = true;
+  root?.append(popover);
+
+  let popoverOwner = null; // which readout owns the open popover
+  const setPopover = (owner, render) => {
+    const open = owner !== null && owner === popoverOwner;
+    popoverOwner = open ? null : owner;
+    owner.setAttribute("aria-expanded", String(!open));
+    if (open) {
+      popover.hidden = true;
+      return;
+    }
+    popover.innerHTML = "";
+    render(popover);
+    popover.hidden = false;
+    popover.querySelector("button")?.focus();
+  };
+  // Dismiss on outside pointer-down (the readout itself is excluded: its
+  // pointerdown would close here and its click re-open).
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      const target = /** @type {Node} */ (event.target);
+      if (!popover.hidden && !popover.contains(target) && target !== popoverOwner) {
+        closePopovers();
+      }
+    },
+    { signal }
+  );
+  const closePopovers = () => {
+    const wasOpen = popoverOwner != null || !popover.hidden;
+    if (popoverOwner) {
+      popoverOwner.setAttribute("aria-expanded", "false");
+      popoverOwner = null;
+    }
+    popover.hidden = true;
+    return wasOpen;
+  };
+
+  const group = (heading) => {
+    const el = document.createElement("div");
+    el.className = "dk-shell-pop-grp";
+    if (heading) {
+      const h = document.createElement("h3");
+      h.textContent = heading;
+      el.append(h);
+    }
+    return el;
+  };
+  const item = (label, activate, kbd = "") => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "dk-shell-pop-item";
+    el.append(Object.assign(document.createElement("span"), { textContent: label }));
+    if (kbd) {
+      el.append(Object.assign(document.createElement("kbd"), { textContent: kbd }));
+    }
+    el.addEventListener("click", () => activate(el), { signal });
+    return el;
+  };
+  const presetGrid = (values, format, current, apply) => {
+    const grid = document.createElement("div");
+    grid.className = "dk-shell-presets";
+    for (const value of values) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = format(value);
+      button.setAttribute("aria-pressed", String(current === value));
+      button.addEventListener("click", () => apply(value), { signal });
+      grid.append(button);
+    }
+    return grid;
+  };
+
+  // ---- Size group — capability-branched (red line 2: never on format) ----
+  // Typography-capable engines get the font-size group over setStyle (for
+  // reflowing text, zoom was font size in disguise and fought the typography
+  // state); zoom engines (stable pagination) get the presentation-scale
+  // group. Both mirror their readout into the .dk-shell-scale status slot.
   let zoomControls = null;
   let typoControls = null;
   if (caps.textStyle === true && typeof engine.setStyle === "function") {
@@ -119,55 +229,64 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     const SIZE_MAX = 28;
     let sizePx = 16;
 
-    const group = document.createElement("div");
-    group.className = "dk-shell-typo";
-    group.setAttribute("role", "group");
-    group.setAttribute("aria-label", "Font size");
-    const sizeButton = (name, glyph, label, delta) => {
+    const el = document.createElement("div");
+    el.className = "dk-shell-typo";
+    el.setAttribute("role", "group");
+    el.setAttribute("aria-label", "Font size");
+    const sizeButton = (name, label, glyphSize, delta) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = `dk-shell-typo-${name}`;
-      button.textContent = glyph;
       button.setAttribute("aria-label", label);
+      button.title = `${label} (Ctrl ${delta > 0 ? "+" : "−"})`;
+      const glyph = document.createElement("span");
+      glyph.className = glyphSize;
+      glyph.textContent = "A";
+      button.append(glyph);
       button.addEventListener("click", () => applySize(sizePx + delta), { signal });
       return button;
     };
-    const select = document.createElement("select");
-    select.className = "dk-shell-typo-select";
-    select.setAttribute("aria-label", "Font size");
-    for (const preset of [12, 14, 16, 18, 20, 24, 28]) {
-      const option = document.createElement("option");
-      option.value = String(preset);
-      option.textContent = `${preset}px`;
-      select.append(option);
-    }
-    // between-preset values (button stepping) still show a readable label
-    const custom = document.createElement("option");
-    custom.hidden = true;
-    select.append(custom);
-    select.value = "16";
-    select.addEventListener("change", () => applySize(Number(select.value)), {
-      signal,
-    });
-    const syncSelect = () => {
-      if ([12, 14, 16, 18, 20, 24, 28].includes(sizePx)) {
-        select.value = String(sizePx);
-      } else {
-        custom.value = String(sizePx);
-        custom.textContent = `${sizePx}px`;
-        custom.selected = true;
-      }
+    const readout = document.createElement("button");
+    readout.type = "button";
+    readout.className = "dk-shell-readout";
+    readout.setAttribute("aria-label", "Font size");
+    readout.setAttribute("aria-expanded", "false");
+    // Insert directly after the start slot, AHEAD of the end cluster: grid
+    // auto-placement fills row 1 left-to-right (start → middle → end) only
+    // in DOM order — appended last, the middle zone would fall to row 2.
+    slot.after(el);
+
+    const syncReadout = () => {
+      readout.innerHTML = `${sizePx}px ${icon("caret")}`;
     };
-    group.append(
-      sizeButton("smaller", "A−", "Smaller text", -1),
-      select,
-      sizeButton("larger", "A+", "Larger text", 1)
+    readout.addEventListener(
+      "click",
+      () =>
+        setPopover(readout, (pop) => {
+          const grp = group("Font size");
+          grp.append(
+            presetGrid(
+              SIZE_PRESETS,
+              (v) => `${v}`,
+              sizePx,
+              (v) => applySize(v)
+            )
+          );
+          pop.append(grp);
+        }),
+      { signal }
     );
-    slot.after(group);
+    el.append(
+      sizeButton("smaller", "Smaller text", "s", -1),
+      readout,
+      sizeButton("larger", "Larger text", "l", 1)
+    );
+    syncReadout();
 
     const applySize = (px) => {
       sizePx = Math.round(Math.min(SIZE_MAX, Math.max(SIZE_MIN, Number(px) || 16)));
-      syncSelect();
+      syncReadout();
+      closePopovers();
       update({ fontSize: sizePx });
       engine.setStyle({ fontSize: `${sizePx}px` });
       prefs.save({ fontSize: sizePx });
@@ -197,7 +316,7 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
           const m = /^([\d.]+)px$/.exec(String(style?.fontSize ?? ""));
           if (m) {
             sizePx = Math.round(Number(m[1]));
-            syncSelect();
+            syncReadout();
           }
           update({ fontSize: sizePx });
         },
@@ -216,60 +335,80 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     const ZOOM_STEP = 1.2;
     let current = 1;
 
-    const group = document.createElement("div");
-    group.className = "dk-shell-zoom";
-    group.setAttribute("role", "group");
-    group.setAttribute("aria-label", "Zoom");
-    const zoomButton = (name, glyph, label, factor) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `dk-shell-zoom-${name}`;
-      button.textContent = glyph;
-      button.setAttribute("aria-label", label);
+    const el = document.createElement("div");
+    el.className = "dk-shell-zoom";
+    el.setAttribute("role", "group");
+    el.setAttribute("aria-label", "Zoom");
+    const zoomButton = (name, label, iconName, factor) => {
+      const button = iconButton(
+        `dk-shell-zoom-${name}`,
+        label,
+        iconName,
+        `${label} (Ctrl ${factor > 1 ? "+" : "−"})`
+      );
       button.addEventListener("click", () => applyZoom(current * factor), { signal });
       return button;
     };
-    const select = document.createElement("select");
-    select.className = "dk-shell-zoom-select";
-    select.setAttribute("aria-label", "Zoom");
-    const percentText = (m) => `${Math.round(m * 100)}%`;
-    for (const preset of [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2]) {
-      const option = document.createElement("option");
-      option.value = String(preset);
-      option.textContent = percentText(preset);
-      select.append(option);
-    }
-    // between-preset values (button stepping) still show a readable label
-    const custom = document.createElement("option");
-    custom.hidden = true;
-    select.append(custom);
-    select.value = "1";
-    select.addEventListener("change", () => applyZoom(Number(select.value)), {
-      signal,
-    });
-    const syncSelect = () => {
-      if ([0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2].includes(current)) {
-        select.value = String(current);
-      } else {
-        custom.value = String(current);
-        custom.textContent = percentText(current);
-        custom.selected = true;
-      }
-    };
-    group.append(
-      zoomButton("out", "−", "Zoom out", 1 / ZOOM_STEP),
-      select,
-      zoomButton("in", "+", "Zoom in", ZOOM_STEP)
-    );
+    const readout = document.createElement("button");
+    readout.type = "button";
+    readout.className = "dk-shell-readout";
+    readout.setAttribute("aria-label", "Zoom");
+    readout.setAttribute("aria-expanded", "false");
+    // Ahead of the end cluster — see the typography branch above.
+    slot.after(el);
 
-    // Middle toolbar zone, mirroring the pdf.js layout (navigation left,
-    // zoom centered, right free).
-    slot.after(group);
+    const syncReadout = () => {
+      readout.innerHTML = `${Math.round(current * 100)}% ${icon("caret")}`;
+    };
+    readout.addEventListener(
+      "click",
+      () =>
+        setPopover(readout, (pop) => {
+          // Fit rows exist only for adapters that accept viewer fit values
+          // (caps.zoomFit — e.g. the pdf.js app bridge); plain engines take
+          // numeric multipliers only.
+          if (caps.zoomFit === true) {
+            const fits = group("");
+            for (const [label, value] of [
+              ["Automatic fit", "auto"],
+              ["Fit page", "page-fit"],
+              ["Fit width", "page-width"],
+              ["Actual size", 1],
+            ]) {
+              fits.append(
+                item(label, () => {
+                  closePopovers();
+                  run(() => engine.setZoom(/** @type {any} */ (value)));
+                })
+              );
+            }
+            pop.append(fits);
+          }
+          const presets = group("Zoom");
+          presets.append(
+            presetGrid(
+              ZOOM_PRESETS,
+              (v) => `${Math.round(v * 100)}%`,
+              current,
+              (v) => applyZoom(v)
+            )
+          );
+          pop.append(presets);
+        }),
+      { signal }
+    );
+    el.append(
+      zoomButton("out", "Zoom out", "minus", 1 / ZOOM_STEP),
+      readout,
+      zoomButton("in", "Zoom in", "plus", ZOOM_STEP)
+    );
+    syncReadout();
 
     const applyZoom = (multiplier) => {
       current =
         Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(multiplier) || 1)) * 100) / 100;
-      syncSelect();
+      syncReadout();
+      closePopovers();
       update({ scale: current });
       run(() => engine.setZoom(current));
       prefs.save({ zoom: current });
@@ -295,7 +434,7 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
       engine.getZoom().then(
         (m) => {
           current = typeof m === "number" && m > 0 ? m : 1;
-          syncSelect();
+          syncReadout();
           update({ scale: current });
         },
         () => {} /* cosmetic; keep 1.0 */
@@ -310,7 +449,7 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
       mirror: (multiplier) => {
         current =
           Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(multiplier) || 1)) * 100) / 100;
-        syncSelect();
+        syncReadout();
         update({ scale: current });
       },
       step: (dir) => applyZoom(current * (dir > 0 ? ZOOM_STEP : 1 / ZOOM_STEP)),
@@ -320,12 +459,15 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
 
   // External state mirrors (no command echo, no preference writes — pure
   // display sync): mirrorLocation feeds relocations into the jump box,
-  // mirrorScale tracks zoom changes the engine/viewer made on its own
-  // (Ctrl+wheel, pinch, auto-fit). Re-issuing setZoom would ping-pong with
-  // the source of the change; saving would turn an auto-fit recomputation
-  // into the remembered preference.
+  // mirror tracks host-reported state (page/total/scale — the pdf.js app
+  // path reports on its own). Re-issuing commands would ping-pong with the
+  // source of the change; saving would turn an auto-fit recomputation into
+  // the remembered preference.
   const mirrorLocation = (loc) => {
     last = loc;
+    if (typeof loc?.totalPages === "number" && loc.totalPages > 0) {
+      setTotal(loc.totalPages);
+    }
     // Section pages arrived (or changed with a relayout): flip the jump
     // input to page mode and mirror the current page while not editing —
     // same feel as the pdf.js toolbar's page box.
@@ -340,16 +482,24 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
       }
     }
   };
-  const mirrorScale = (multiplier) => {
-    if (zoomControls && typeof multiplier === "number" && multiplier > 0) {
-      zoomControls.mirror(multiplier);
+  const mirror = (state) => {
+    if (typeof state.page === "number" && state.page > 0) {
+      mirrorLocation({ version: 1, page: state.page });
+    }
+    if (typeof state.total === "number") {
+      setTotal(state.total);
+    }
+    if (typeof state.scale === "number" && state.scale > 0) {
+      zoomControls?.mirror(state.scale);
     }
   };
 
   return {
     jump,
     mirrorLocation,
-    mirrorScale,
+    mirror,
+    mirrorScale: (multiplier) => zoomControls?.mirror(multiplier),
+    closePopovers,
     sizeControls: () => typoControls ?? zoomControls,
     zoom: zoomControls,
     typo: typoControls,

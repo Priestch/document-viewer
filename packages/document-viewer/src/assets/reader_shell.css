@@ -123,12 +123,12 @@
   --sidebar-block-padding: 0px;
 }
 
-/* Sidebar refinement, id-prefixed throughout: upstream declares the
-   sidebar vars ON #viewsManager (this element is simultaneously
-   menuContainer+sidebar+viewsManager) inside @supports at id specificity —
-   class-level overrides never win. Gray panel instead of translucent
-   white-on-white, 2px selection ring instead of the stock 6px, packed
-   thumbnail rhythm, hairline under the title. */
+/* Drawer shell only — the interior is stock pdf.js (its own header with the
+   view-selector dropdown, single-column thumbnails, native tree metrics).
+   Still id-prefixed throughout: upstream declares the sidebar vars ON
+   #viewsManager (this element is simultaneously menuContainer+sidebar+
+   viewsManager) inside @supports at id specificity — class-level overrides
+   never win. */
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   :is(#viewsManager, [data-dom-id="viewsManager"]) {
   --sidebar-bg-color: #f2f2f4;
@@ -138,15 +138,6 @@
   --sidebar-padding: 0;
   --sidebar-width: 232px;
   --sidebar-min-width: 180px;
-  --thumbnail-selected-color: var(--dk-shell-accent);
-  --image-border-width: 2px;
-  --image-shadow: 0 0 0 1px var(--dk-shell-line);
-  --image-hover-shadow: 0 0 0 1px var(--dk-shell-line), 0 1px 4px rgb(0 0 0 / 0.14);
-  --gap-between-input-and-thumbnail: 8px;
-  /* Two-column thumbnail grid (design .thumbs): columns are (232-32-12)/2 =
-     94px, so the var-driven consumers (edit-mode offsets) follow the grid
-     instead of upstream's 126px single column. */
-  --thumbnail-width: 94px;
   /* The drawer's doorhanger detach: upstream DEFINES this on #viewsManager
      itself (8px), so the .reader-shell-level 0 never inherits through —
      the drawer floated 8px below the toolbar and 8px above the status bar
@@ -154,158 +145,6 @@
      ends (the height calc subtracts 2× this padding too). */
   --sidebar-block-padding: 0px;
   color: var(--dk-shell-text);
-}
-
-/* Sidebar chrome swap (reader-chrome design): the native header row —
-   dropdown view selector, add-file, current-outline jump — hides; the
-   shell's segmented tab row (app_shell.js) drives view switching and
-   renders first inside the drawer. Selection status bars stay (contextual
-   pdf.js machinery the design simply never shows at rest). */
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"]) {
-  display: none;
-}
-
-.dk-shell-side-tabs {
-  padding: 0 8px 8px;
-  border-bottom: 1px solid var(--dk-shell-line);
-}
-
-/* Document title (design .side-head h3): the native header row carried the
-   contextual label; the shell's head names the document instead. */
-.dk-shell-side-head {
-  padding: 10px 6px 0 6px;
-}
-
-.dk-shell-side-head h3 {
-  margin: 0;
-  padding-inline-start: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--dk-shell-muted);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dk-shell-side-seg {
-  display: flex;
-  width: 100%;
-  margin-top: 2px;
-}
-
-/* seg.sm rhythm (design): 12px text, tight vertical padding. The English
-   labels are wider than the mockup's 缩略图/目录/附件 (min-content ≈205px
-   vs 212px available), so horizontal padding is zero and flex:1 equalizes
-   the segments — a nonzero one overflows the drawer edge. */
-.dk-shell-side-seg button {
-  flex: 1;
-  justify-content: center;
-  padding: 2px 0;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-/* Thumbnails (design .thumbs): two-column grid, page number as a caption
-   UNDER the page instead of upstream's overlay pill, hairline chip with a
-   small radius. The thumbnail heights are inline (computed from upstream's
-   126px canvas width) and rescaled by app_shell.js to the column width.
-   The #viewsManagerContent tier is load-bearing: upstream's rules compile
-   to :is() chains carrying three ids (#viewsManager + #viewsManagerContent
-   + #thumbnailsView), so a two-id prefix loses the class count. */
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"])
-  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
-  :is(#thumbnailsView, [data-dom-id="thumbnailsView"]) {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px 12px;
-  padding: 12px 16px;
-  align-content: start;
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"])
-  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
-  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
-  .thumbnail {
-  width: 100%;
-  padding-bottom: 20px;
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"])
-  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
-  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
-  .thumbnailImageContainer {
-  width: 100%;
-  border-radius: 3px;
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"])
-  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
-  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
-  .thumbnailImageContainer
-  img {
-  border-radius: 3px;
-}
-
-/* The page-number badge becomes a centered caption below the page
-   (design .thumb: 11px muted, tabular). */
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"])
-  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
-  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
-  .thumbnailImageContainer::after {
-  min-width: 0;
-  height: auto;
-  border: 0;
-  background: none;
-  color: var(--dk-shell-muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  bottom: -20px;
-  inset-inline-end: auto;
-  inset-inline-start: 50%;
-  translate: -50%;
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"])
-  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
-  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
-  .thumbnailImageContainer:hover::after,
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"])
-  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
-  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
-  .thumbnailImageContainer[aria-current="page"]::after {
-  background: none;
-  color: var(--dk-shell-muted);
-}
-
-/* Outline/attachments tree reads the design: rounded hover fill, accent
-   selected row. The container class in this fork is .treeView (no .tree
-   wrapper — treeItems hang directly off the views), and upstream declares
-   the vars ON .treeView at class specificity. */
-.reader-shell .treeView {
-  --treeitem-bg-color: var(--dk-shell-hover);
-  --treeitem-hover-color: var(--dk-shell-text);
-  --treeitem-selected-bg-color: var(--dk-shell-accent-soft);
-  --treeitem-selected-color: var(--dk-shell-accent);
-}
-
-.reader-shell .treeView .treeItem > a {
-  padding: 6px 8px;
-  margin-bottom: 0;
-  border-radius: 6px;
-}
-
-/* One indent step per nesting level (design .sub ≈ 24px; upstream 20px). */
-.reader-shell .treeView .treeItem > .treeItems {
-  margin-inline-start: 24px;
 }
 
 /* ---- icon unification ----
@@ -352,22 +191,6 @@
     :is(#viewsManager, [data-dom-id="viewsManager"]) {
     --sidebar-bg-color: #232327;
   }
-}
-
-/* one more id tier (#viewsManager) than the vars block above: upstream's
-   nested :is() chains carry 3 id-arms, so plain 2-tier prefixes lose */
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"])
-  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"]) {
-  padding: 8px 12px;
-  border-block-end: 1px solid var(--dk-shell-line);
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"])
-  :is(#thumbnailsView, [data-dom-id="thumbnailsView"]) {
-  padding: 12px;
-  gap: 14px;
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.viewsManagerOpen

@@ -141,6 +141,12 @@
   --thumbnail-selected-color: var(--dk-shell-accent);
   --image-border-width: 2px;
   --gap-between-input-and-thumbnail: 8px;
+  /* The drawer's doorhanger detach: upstream DEFINES this on #viewsManager
+     itself (8px), so the .reader-shell-level 0 never inherits through —
+     the drawer floated 8px below the toolbar and 8px above the status bar
+     with the document showing through. Id-level 0 pins it flush at both
+     ends (the height calc subtracts 2× this padding too). */
+  --sidebar-block-padding: 0px;
   color: var(--dk-shell-text);
 }
 
@@ -252,13 +258,6 @@
   :is(#viewsManager, [data-dom-id="viewsManager"]) {
   inset-inline-start: 0;
 }
-
-/* NOTE: the viewsManager sidebar is a doorhanger hanging off the toolbar's
-   browse group (one element carrying menuContainer+sidebar+viewsManager).
-   Its top offset calc(100% + --sidebar-block-padding) is chained into the
-   height calc — zeroing the padding on the element relocates the whole
-   panel off-screen, so the 8px detach gap under the toolbar stays (it is
-   the doorhanger's intended separation, not a styling miss). */
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   .viewerContainer:not(.pdfPresentationMode) {

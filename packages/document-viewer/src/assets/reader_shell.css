@@ -136,12 +136,54 @@
   --sidebar-border-radius: 0;
   --sidebar-box-shadow: none;
   --sidebar-padding: 0;
-  --sidebar-width: 230px;
+  --sidebar-width: 232px;
   --sidebar-min-width: 180px;
   --thumbnail-selected-color: var(--dk-shell-accent);
   --image-border-width: 2px;
   --gap-between-input-and-thumbnail: 8px;
   color: var(--dk-shell-text);
+}
+
+/* Sidebar chrome swap (reader-chrome design): the native header row —
+   dropdown view selector, add-file, current-outline jump — hides; the
+   shell's segmented tab row (app_shell.js) drives view switching and
+   renders first inside the drawer. Selection status bars stay (contextual
+   pdf.js machinery the design simply never shows at rest). */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"]) {
+  display: none;
+}
+
+.dk-shell-side-tabs {
+  padding: 8px;
+  border-bottom: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-side-seg {
+  display: flex;
+  width: 100%;
+}
+
+.dk-shell-side-seg button {
+  flex: 1;
+  justify-content: center;
+  padding: 3px 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Outline/attachments tree reads the design: rounded hover fill, accent
+   selected row (vars re-scoped here because upstream declares them ON
+   .tree at class specificity). */
+.reader-shell .tree {
+  --treeitem-bg-color: var(--dk-shell-hover);
+  --treeitem-hover-color: var(--dk-shell-text);
+  --treeitem-selected-bg-color: var(--dk-shell-accent-soft);
+  --treeitem-selected-color: var(--dk-shell-accent);
+}
+
+.reader-shell .tree .treeItem > a {
+  border-radius: 6px;
 }
 
 /* ---- icon unification ----

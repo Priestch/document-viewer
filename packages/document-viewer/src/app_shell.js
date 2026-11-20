@@ -205,6 +205,67 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
     Object.assign(document.createElement("span"), { className: "dk-shell-sep" })
   );
 
+  // Sidebar browse tabs (reader-chrome design): the native viewsManager
+  // keeps ALL its machinery (thumbnail/outline/attachment renderers, lazy
+  // loading, scroll sync), but its header chrome — dropdown view selector,
+  // add-file, selection actions — hides under reader_shell.css and this
+  // segmented tab row drives view switching instead. pdf.js SidebarView
+  // literals mirror web/ui_utils.js (same convention as ScrollMode above).
+  const viewsManagerEl = /** @type {HTMLElement | null} */ (
+    root.querySelector('[data-dom-id="viewsManager"]')
+  );
+  if (viewsManagerEl && app.viewsManager) {
+    const tabs = document.createElement("div");
+    tabs.className = "dk-shell-side-tabs";
+    const seg = document.createElement("div");
+    seg.className = "dk-shell-seg dk-shell-side-seg";
+    seg.setAttribute("role", "group");
+    seg.setAttribute("aria-label", "Sidebar views");
+    /** @type {[string, number, HTMLButtonElement][]} [label, SidebarView, button] */
+    const entries = [];
+    for (const [label, view] of [
+      ["Thumbnails", 1], // SidebarView.THUMBS
+      ["Outline", 2], // SidebarView.OUTLINE
+      ["Attachments", 3], // SidebarView.ATTACHMENTS
+    ]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener(
+        "click",
+        () => app.viewsManager?.switchView(view, /* forceOpen = */ true),
+        { signal }
+      );
+      entries.push([label, view, button]);
+      seg.append(button);
+    }
+    tabs.append(seg);
+    viewsManagerEl.prepend(tabs);
+    const syncTabs = () => {
+      const vm = app.viewsManager;
+      if (!vm) {
+        return;
+      }
+      // Documents without an outline/attachments disable the native
+      // buttons — mirror that onto the tabs (thumbnails always available).
+      const unavailable = {
+        2: vm.outlineButton?.disabled,
+        3: vm.attachmentsButton?.disabled,
+      };
+      for (const [, view, button] of entries) {
+        button.setAttribute("aria-pressed", String(vm.active === view));
+        button.disabled = Boolean(unavailable[view]);
+      }
+    };
+    syncTabs();
+    // outline/attachments arrive async after the document loads — their
+    // native buttons flip disabled then (the tab availability mirrors it).
+    app.eventBus._on("sidebarviewchanged", syncTabs, { signal });
+    app.eventBus._on("outlineloaded", syncTabs, { signal });
+    app.eventBus._on("attachmentsloaded", syncTabs, { signal });
+  }
+
   const controls = mountToolbarControls({
     slot,
     caps: APP_CAPABILITIES,

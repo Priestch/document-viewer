@@ -251,8 +251,12 @@
 }
 
 /* Size readout — mockup .readout: boxed button (min 72px) carrying the
-   current zoom/font-size and a small caret; opens the mid popover. */
-.dk-shell-readout {
+   current zoom/font-size and a small caret; opens the mid popover.
+   Scoped .group .readout to outrank the icon-button rules above (a bare
+   .dk-shell-readout would lose to ".dk-shell-zoom button" and turn into
+   a grid, stacking the caret under the text). */
+.dk-shell-zoom .dk-shell-readout,
+.dk-shell-typo .dk-shell-readout {
   min-width: 72px;
   height: 28px;
   margin: 0 2px;
@@ -271,11 +275,13 @@
   cursor: pointer;
 }
 
-.dk-shell-readout:hover {
+.dk-shell-zoom .dk-shell-readout:hover,
+.dk-shell-typo .dk-shell-readout:hover {
   background: var(--dk-shell-hover);
 }
 
-.dk-shell-readout svg {
+.dk-shell-zoom .dk-shell-readout svg,
+.dk-shell-typo .dk-shell-readout svg {
   width: 14px;
   height: 14px;
   color: var(--dk-shell-muted);

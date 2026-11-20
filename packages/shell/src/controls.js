@@ -19,6 +19,14 @@ import { icon } from "./icons.js";
 
 const ZOOM_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const SIZE_PRESETS = [12, 14, 16, 18, 20, 24, 28];
+/** Viewer fit values → readout label (zoomFit engines only). "Actual size"
+ *  is deliberately absent: it is the numeric 1× preset, not a fit mode. */
+const FIT_LABELS = {
+  auto: "Auto",
+  "page-fit": "Fit page",
+  "page-width": "Fit width",
+  "page-actual": "Actual size",
+};
 
 /**
  * @param {object} options
@@ -46,7 +54,7 @@ const SIZE_PRESETS = [12, 14, 16, 18, 20, 24, 28];
  *   mirrorScale: (multiplier: number) => void,
  *   closePopovers: () => boolean,
  *   sizeControls: () => { step: (dir: number) => void, reset: () => void } | null,
- *   zoom: { applyZoom: (m: number) => void, pullInitialZoom: () => void, mirror: (m: number) => void, step: (dir: number) => void, reset: () => void } | null,
+ *   zoom: { applyZoom: (m: number) => void, pullInitialZoom: () => boolean, mirror: (m: number) => void, setFitValue: (value: string, numeric: number) => boolean, step: (dir: number) => void, reset: () => void } | null,
  *   typo: { applySize: (px: number) => void, pullInitialStyle: () => void, step: (dir: number) => void, reset: () => void } | null,
  * }}
  */
@@ -334,6 +342,10 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     const ZOOM_MAX = 3;
     const ZOOM_STEP = 1.2;
     let current = 1;
+    /** Readout override while a viewer fit value owns the scale ("选了啥
+     *  显示啥"): numeric zooms render the percentage, fit selections render
+     *  the fit's label. Cleared by any numeric zoom (steppers/presets). */
+    let fitLabel = null;
 
     const el = document.createElement("div");
     el.className = "dk-shell-zoom";
@@ -358,7 +370,16 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     slot.after(el);
 
     const syncReadout = () => {
-      readout.innerHTML = `${Math.round(current * 100)}% ${icon("caret")}`;
+      readout.innerHTML = `${fitLabel ?? `${Math.round(current * 100)}%`} ${icon("caret")}`;
+    };
+    // Selecting a fit mode: label the readout, keep the numeric current
+    // fresh underneath (the steppers step from the fit-computed scale, so +
+    // after "Fit width" at 141% lands on 169%, not on 120%).
+    const applyFit = (value) => {
+      fitLabel = FIT_LABELS[value];
+      syncReadout();
+      closePopovers();
+      run(() => engine.setZoom(/** @type {any} */ (value)));
     };
     readout.addEventListener(
       "click",
@@ -370,16 +391,17 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
           if (caps.zoomFit === true) {
             const fits = group("");
             for (const [label, value] of [
-              ["Automatic fit", "auto"],
+              ["Auto", "auto"],
               ["Fit page", "page-fit"],
               ["Fit width", "page-width"],
               ["Actual size", 1],
             ]) {
               fits.append(
-                item(label, () => {
-                  closePopovers();
-                  run(() => engine.setZoom(/** @type {any} */ (value)));
-                })
+                item(
+                  label,
+                  () => (typeof value === "number" ? applyZoom(value) : applyFit(value)),
+                  fitLabel === label ? "✓" : ""
+                )
               );
             }
             pop.append(fits);
@@ -407,6 +429,7 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     const applyZoom = (multiplier) => {
       current =
         Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(multiplier) || 1)) * 100) / 100;
+      fitLabel = null; // numeric zoom takes the readout back to percentages
       syncReadout();
       closePopovers();
       update({ scale: current });
@@ -417,19 +440,21 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     // Initial paint: pdf engines need their viewer mounted before getZoom is
     // meaningful, so pull it once lazily after the first position lands. A
     // persisted multiplier (per-format memory) wins over the engine value.
+    // Returns true when a saved zoom was applied (the caller then skips
+    // mirroring the engine's fit state this round).
     let initialZoomDone = false;
     const pullInitialZoom = () => {
       if (initialZoomDone) {
-        return;
+        return false;
       }
       initialZoomDone = true;
       const saved = prefs.get().zoom;
       if (typeof saved === "number" && saved > 0) {
         applyZoom(saved);
-        return;
+        return true;
       }
       if (typeof engine.getZoom !== "function") {
-        return;
+        return false;
       }
       engine.getZoom().then(
         (m) => {
@@ -439,10 +464,28 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
         },
         () => {} /* cosmetic; keep 1.0 */
       );
+      return false;
     };
     zoomControls = {
       applyZoom,
       pullInitialZoom,
+      /** External fit-state mirror: when the viewer's current scale value is
+       *  a fit mode, label the readout and refresh the numeric current from
+       *  the companion multiplier. Returns false for numeric values (the
+       *  caller falls back to the numeric mirror). */
+      setFitValue: (value, numeric) => {
+        const label = FIT_LABELS[value];
+        if (label === undefined) {
+          return false;
+        }
+        if (typeof numeric === "number" && numeric > 0) {
+          current = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, numeric)) * 100) / 100;
+        }
+        fitLabel = label;
+        syncReadout();
+        update({ scale: current });
+        return true;
+      },
       // External change: sync the display only. Auto-fit recomputations
       // (window/sidebar resizes) must NOT become the remembered preference —
       // prefs hold explicit user steps (applyZoom).

@@ -91,6 +91,17 @@
   border-bottom: 0;
 }
 
+/* The native loading progress bar is dead chrome on this path: upstream's
+   ProgressBar looks the element up by getElementById, which misses (the
+   template deliberately drops ids — multiple viewers per page), so its
+   hide() never fires and the empty 4px track would paint forever just
+   below the toolbar, across the page. Hide it; loading feedback is the
+   shell status bar's progress slot. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(.loadingBar, [data-dom-id="loadingBar"]) {
+  display: none;
+}
+
 /* Hide the row's controls — buttons, fields, separators, selects — EXCEPT
    inside the surviving doorhanger panels (their own toolbars keep working
    when opened). The hidden toggle buttons stay in the DOM: the shell drives

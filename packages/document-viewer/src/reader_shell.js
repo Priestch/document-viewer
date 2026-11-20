@@ -32,7 +32,9 @@ export function decorateReaderShell(fragment) {
   root.classList.add("reader-shell");
 
   // Generic toolbar + status bar (mountShellChrome also adds .dk-shell and
-  // wires the theme select; signal arrives later via attachSignal).
+  // wires the theme controller; signal arrives later via attachSignal).
+  // No toolbar theme select — the design keeps the toolbar free of it; the
+  // ⋯ menu's Theme row (mounted with the kit in app_shell.js) is its home.
   const mainContainer = q("mainContainer");
   const chrome = mountShellChrome({
     root,
@@ -40,6 +42,7 @@ export function decorateReaderShell(fragment) {
     footerParent: mainContainer,
     // Status-bar shortcuts entry (the dialog is wired by mountAppShellKit).
     shortcuts: true,
+    theme: false,
   });
   chromeByRoot.set(root, chrome);
 

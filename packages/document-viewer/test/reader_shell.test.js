@@ -17,20 +17,11 @@ describe("decorateReaderShell (phase ④: shell toolbar replaces native)", () =>
     expect(fragment.querySelector('[data-dom-id="viewsManager"]')).not.toBe(null);
   });
 
-  test("theme select stays in the shell toolbar end cluster and still works", () => {
+  test("theme select is NOT in the toolbar (the ⋯ menu owns theme)", () => {
     const fragment = getViewerTemplate();
     const root = fragment.querySelector(".reader-shell");
-    const select = root.querySelector(".dk-shell-toolbar-end .dk-shell-theme select");
-    expect(select).not.toBe(null);
-
-    expect(root.getAttribute("data-dk-theme")).toBe(null); // system default
-
-    select.value = "dark";
-    select.dispatchEvent(new Event("change"));
-    expect(root.getAttribute("data-dk-theme")).toBe("dark");
-
-    select.value = "system";
-    select.dispatchEvent(new Event("change"));
+    expect(root.querySelector(".dk-shell-theme")).toBe(null);
+    // System default: no explicit theme attribute until the menu sets one.
     expect(root.getAttribute("data-dk-theme")).toBe(null);
   });
 

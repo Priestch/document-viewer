@@ -256,6 +256,14 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
     host: {
       onProperties: () => app.pdfDocumentProperties?.open(),
     },
+    // Theme lives in the menu, not the toolbar (reader-chrome design; the
+    // chrome still owns the attribute via mountShellChrome's controller).
+    theme: {
+      get: () =>
+        /** @type {"system" | "light" | "dark"} */ (root.getAttribute("data-dk-theme")) ??
+        "system",
+      set: (t) => chrome.setTheme(t),
+    },
     onCommand: (name) => {
       if (name === "immersive") {
         setImmersive(!immersive);
@@ -372,15 +380,26 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
           controls.mirror({ total: state.total });
         }
         if (typeof state.scale === "number" && state.scale > 0) {
+          // "选了啥显示啥": the viewer's scale VALUE (not the computed
+          // multiplier) names the zoom — fit modes label the readout, plain
+          // numbers render the percentage.
+          const scaleValue = app.pdfViewer?.currentScaleValue;
+          const fitMirrored =
+            typeof scaleValue === "string" &&
+            Boolean(controls.zoom?.setFitValue(scaleValue, state.scale));
           // First report: a persisted zoom (per-format memory) wins — it
           // applies through the bus, and the NEXT scalechanging mirrors the
           // settled value (mirroring now would flash the pre-apply scale).
           if (!zoomInitialized) {
             zoomInitialized = true;
-            controls.zoom?.pullInitialZoom();
+            if (!controls.zoom?.pullInitialZoom() && !fitMirrored) {
+              controls.mirrorScale(state.scale);
+            }
             return;
           }
-          controls.mirrorScale(state.scale);
+          if (!fitMirrored) {
+            controls.mirrorScale(state.scale);
+          }
         }
       };
     })(),

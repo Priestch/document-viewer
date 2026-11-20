@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "@rstest/core";
 import { createShell } from "../src/shell.js";
+import { mountToolbarControls } from "../src/controls.js";
 import { createFormatPrefs, createPositionStore } from "../src/prefs.js";
 
 beforeEach(() => {
@@ -200,11 +201,12 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     shell.destroy();
   });
 
-  test("zoomFit engines get fit rows that dispatch the fit value", async () => {
+  test("zoomFit engines get fit rows; fit selection labels the readout", async () => {
     const host = mountHost();
     const engine = fakeEngine({ textStyle: false, zoom: true, zoomFit: true });
     const shell = createShell(engine, { host });
-    shell.element.querySelector(".dk-shell-zoom .dk-shell-readout").click();
+    const readout = shell.element.querySelector(".dk-shell-zoom .dk-shell-readout");
+    readout.click();
     const pop = shell.element.querySelector(".dk-shell-pop");
     const fitWidth = [...pop.querySelectorAll(".dk-shell-pop-item")].find((item) =>
       item.textContent.includes("Fit width")
@@ -212,6 +214,11 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     fitWidth.click();
     await new Promise((resolve) => setTimeout(resolve));
     expect(engine.calls.setZoom).toContain("page-width");
+    // "选了啥显示啥": the readout carries the fit's label, not a percentage;
+    // a numeric zoom step takes it back to percentages
+    expect(readout.textContent).toContain("Fit width");
+    shell.element.querySelector(".dk-shell-zoom-in").click();
+    expect(readout.textContent).toMatch(/^\d+%/);
     shell.destroy();
   });
 
@@ -464,6 +471,40 @@ describe("preference memory (per format) and reading position (per document)", (
 });
 
 describe("prefs storage resilience", () => {
+  test("setFitValue maps external fit state; numeric values fall through", () => {
+    const host = mountHost();
+    const root = document.createElement("div");
+    root.className = "dk-shell";
+    const toolbar = document.createElement("div");
+    toolbar.className = "dk-shell-toolbar";
+    const slot = document.createElement("div");
+    slot.className = "dk-shell-toolbar-start";
+    toolbar.append(slot);
+    root.append(toolbar);
+    host.append(root);
+    const engine = fakeEngine({ textStyle: false, zoom: true, zoomFit: true });
+    const controls = mountToolbarControls({
+      slot,
+      caps: engine.capabilities(),
+      engine,
+      stable: true,
+      prefs: createFormatPrefs({ format: "pdf" }),
+      update: () => {},
+      run: (command) => command().catch(() => {}),
+      signal: new AbortController().signal,
+    });
+    const readout = root.querySelector(".dk-shell-zoom .dk-shell-readout");
+    expect(controls.zoom.setFitValue("page-width", 1.41)).toBe(true); // fit → labeled
+    expect(readout.textContent).toContain("Fit width");
+    // the numeric companion feeds the steppers: + after fit at 141% → 169%
+    root.querySelector(".dk-shell-zoom-in").click();
+    expect(engine.calls.setZoom.at(-1)).toBeCloseTo(1.41 * 1.2, 2);
+    expect(readout.textContent).toMatch(/^\d+%/);
+    expect(controls.zoom.setFitValue("1.25", 1.25)).toBe(false); // numeric → caller mirrors
+    expect(controls.zoom.setFitValue("page-actual", 1)).toBe(true);
+    expect(readout.textContent).toContain("Actual size");
+  });
+
   test("corrupt JSON reads as empty; throwing storage never breaks save", () => {
     const store = {
       getItem: () => "{not json",

@@ -20,12 +20,24 @@
  * @param {object} [options.host] Host-supplied file actions:
  *   onOpenFile, onSave, onProperties (each optional; an item appears only
  *   when provided — the shell never invents host chrome).
+ * @param {{ get: () => "system" | "light" | "dark", set: (theme: "system" | "light" | "dark") => void }} [options.theme]
+ *   Theme controller. When provided, the View group gains a Theme row (the
+ *   design keeps the toolbar free of a theme switcher — this is its home).
  * @param {(name: "immersive" | "shortcuts") => void} options.onCommand
  *   Shell-level commands the menu triggers but does not own.
  * @param {AbortSignal} options.signal
  * @returns {{ open: () => void, close: () => void, toggle: () => void, isOpen: () => boolean, setDirty: (dirty: boolean) => void }}
  */
-export function mountOverflowMenu({ root, toggle, caps, engine, host = {}, onCommand, signal }) {
+export function mountOverflowMenu({
+  root,
+  toggle,
+  caps,
+  engine,
+  host = {},
+  theme,
+  onCommand,
+  signal,
+}) {
   let visible = false;
 
   const menu = document.createElement("div");
@@ -66,7 +78,8 @@ export function mountOverflowMenu({ root, toggle, caps, engine, host = {}, onCom
   };
 
   // Segmented row (e.g. page layout) — an option group, not menuitems.
-  const segmented = (label, options, apply) => {
+  // `current` marks the initially pressed option.
+  const segmented = (label, options, apply, current = options[0][0]) => {
     const row = document.createElement("div");
     row.className = "dk-shell-menu-row";
     const name = document.createElement("span");
@@ -81,7 +94,7 @@ export function mountOverflowMenu({ root, toggle, caps, engine, host = {}, onCom
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = text;
-      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", String(value === current));
       button.addEventListener(
         "click",
         () => {
@@ -95,7 +108,6 @@ export function mountOverflowMenu({ root, toggle, caps, engine, host = {}, onCom
       buttons.push(button);
       seg.append(button);
     }
-    buttons[0].setAttribute("aria-pressed", "true");
     row.append(name, seg);
     return row;
   };
@@ -149,6 +161,21 @@ export function mountOverflowMenu({ root, toggle, caps, engine, host = {}, onCom
   }
   if (caps.presentation === true && typeof engine.presentation === "function") {
     view.append(item("Presentation mode", () => safe(() => engine.presentation())()));
+  }
+  if (theme) {
+    // Chrome-level (not engine) — gated purely on the host controller.
+    view.append(
+      segmented(
+        "Theme",
+        [
+          ["system", "System"],
+          ["light", "Light"],
+          ["dark", "Dark"],
+        ],
+        (value) => theme.set(/** @type {"system" | "light" | "dark"} */ (value)),
+        theme.get()
+      )
+    );
   }
 
   // ---- File group: host callbacks first, engine methods second ----

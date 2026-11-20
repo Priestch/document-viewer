@@ -13,7 +13,15 @@ const fakeEngine = (caps = {}) => {
   let position = { version: 1, percentage: 0.25, sectionIndex: 2 };
   let styleState = { fontSize: "16px" };
   let zoomLevel = 1; // echo setZoom back through getZoom (pullInitialZoom)
-  const calls = { goTo: [], setZoom: [], setStyle: [], setSpread: [] };
+  const calls = {
+    goTo: [],
+    setZoom: [],
+    setStyle: [],
+    setSpread: [],
+    setAnnotationTool: [],
+    setAnnotationProps: [],
+    undo: [],
+  };
   return {
     calls,
     format: () => "epub",
@@ -51,6 +59,16 @@ const fakeEngine = (caps = {}) => {
     setSpread: async (mode) => {
       calls.setSpread.push(mode);
     },
+    setAnnotationTool: async (tool) => {
+      calls.setAnnotationTool.push(tool);
+    },
+    setAnnotationProps: (patch) => {
+      calls.setAnnotationProps.push(patch);
+    },
+    undoAnnotation: async () => {
+      calls.undo.push(1);
+    },
+    redoAnnotation: async () => {},
     mount: async () => {},
     destroy: () => {},
   };
@@ -410,5 +428,126 @@ describe("prefs storage resilience", () => {
     positions.save("doc-1", { version: 1, percentage: 0.4, docId: "doc-1" });
     expect(positions.load("doc-1")).toEqual({ version: 1, percentage: 0.4, docId: "doc-1" });
     expect(positions.load("")).toBe(null);
+  });
+});
+
+describe("annotation rail", () => {
+  test("hidden without the capability; annotationTools drives the tool list", () => {
+    const host = mountHost();
+    const plain = createShell(fakeEngine(), { host });
+    expect(plain.element.querySelector(".dk-shell-rail")).toBe(null);
+    plain.destroy();
+
+    const shell = createShell(
+      fakeEngine({ annotationEditing: true, annotationTools: ["highlight", "ink"] }),
+      { host }
+    );
+    const rail = shell.element.querySelector(".dk-shell-rail");
+    expect(rail).not.toBe(null);
+    const labels = [...rail.querySelectorAll(".dk-shell-rail-tool")].map((b) =>
+      b.getAttribute("aria-label")
+    );
+    expect(labels).toEqual(["Highlight", "Draw"]);
+    // declared-but-unknown ids are ignored, not rendered raw
+    shell.destroy();
+  });
+
+  test("tool buttons drive setAnnotationTool; repeat click deactivates; props apply", () => {
+    const host = mountHost();
+    const engine = fakeEngine({ annotationEditing: true, annotationTools: ["highlight", "ink"] });
+    const shell = createShell(engine, { host });
+    const rail = shell.element.querySelector(".dk-shell-rail");
+
+    rail.querySelector(".dk-shell-rail-toggle").click();
+    expect(rail.classList.contains("open")).toBe(true);
+
+    const highlight = rail.querySelector('[aria-label="Highlight"]');
+    highlight.click();
+    expect(engine.calls.setAnnotationTool).toEqual(["highlight"]);
+    expect(highlight.getAttribute("aria-pressed")).toBe("true");
+    // activating syncs the panel's current values to the engine
+    expect(engine.calls.setAnnotationProps.at(-1)).toEqual({
+      color: "#f2c94c",
+      thickness: 3,
+    });
+
+    // props panel: color swatch applies; thickness slider applies
+    const propsPanel = rail.querySelector(".dk-shell-rail-props");
+    expect(propsPanel.hidden).toBe(false);
+    propsPanel.querySelector('[data-field="color"][data-value="#6fb6ff"]').click();
+    expect(engine.calls.setAnnotationProps.at(-1)).toEqual({ color: "#6fb6ff" });
+    const thickness = propsPanel.querySelector('[data-field="thickness"]');
+    thickness.value = "5";
+    thickness.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(engine.calls.setAnnotationProps.at(-1)).toEqual({ thickness: 5 });
+
+    highlight.click();
+    expect(engine.calls.setAnnotationTool).toEqual(["highlight", null]);
+    expect(propsPanel.hidden).toBe(true);
+    shell.destroy();
+  });
+
+  test("A toggles the rail; Esc unwinds tool then rail", () => {
+    const host = mountHost();
+    const engine = fakeEngine({ annotationEditing: true, annotationTools: ["ink"] });
+    const shell = createShell(engine, { host });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+    const rail = shell.element.querySelector(".dk-shell-rail");
+    expect(rail.classList.contains("open")).toBe(true);
+
+    rail.querySelector('[aria-label="Draw"]').click();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(engine.calls.setAnnotationTool.at(-1)).toBe(null);
+    expect(rail.classList.contains("open")).toBe(true);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(rail.classList.contains("open")).toBe(false);
+    shell.destroy();
+  });
+
+  test("annotationstate lights the dirty dots and the undo/redo states", () => {
+    const host = mountHost();
+    const engine = fakeEngine({ annotationEditing: true, annotationTools: ["ink"] });
+    const shell = createShell(engine, { host });
+    const rail = shell.element.querySelector(".dk-shell-rail");
+    const undo = rail.querySelector('[aria-label="Undo"]');
+    expect(undo.disabled).toBe(true);
+
+    engine.emit("annotationstate", { dirty: true, canUndo: true, canRedo: false });
+    expect(shell.element.querySelector(".dk-shell-menu-toggle").hasAttribute("data-dirty")).toBe(
+      true
+    );
+    expect(undo.disabled).toBe(false);
+
+    engine.emit("annotationstate", { dirty: false, canUndo: false, canRedo: false });
+    expect(shell.element.querySelector(".dk-shell-menu-toggle").hasAttribute("data-dirty")).toBe(
+      false
+    );
+    expect(undo.disabled).toBe(true);
+    shell.destroy();
+  });
+
+  test("railOpen persists per format", () => {
+    const host = mountHost();
+    const caps = { annotationEditing: true, annotationTools: ["ink"] };
+    const first = createShell(fakeEngine(caps), { host });
+    first.element.querySelector(".dk-shell-rail-toggle").click();
+    expect(JSON.parse(localStorage.getItem("dk-prefs:epub")).railOpen).toBe(true);
+    first.destroy();
+
+    const second = createShell(fakeEngine(caps), { host });
+    expect(second.element.querySelector(".dk-shell-rail").classList.contains("open")).toBe(true);
+    second.destroy();
+  });
+
+  test("shortcuts panel lists the annotation entry when the rail exists", () => {
+    const host = mountHost();
+    const shell = createShell(fakeEngine({ annotationEditing: true, annotationTools: ["ink"] }), {
+      host,
+    });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }));
+    expect(shell.element.querySelector(".dk-shell-keys").textContent).toContain(
+      "Annotation tools"
+    );
+    shell.destroy();
   });
 });

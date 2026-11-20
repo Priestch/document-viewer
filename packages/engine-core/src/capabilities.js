@@ -43,6 +43,10 @@
  *   textStyle + setStyle instead — the two must not both be on.
  * @property {boolean} annotationEditing Whether annotations can be
  *   created/edited through the engine (annotation anchoring is engine-native).
+ * @property {string[]} [annotationTools] Which annotation tools the engine
+ *   provides — a subset of the shared vocabulary "highlight" | "freetext" |
+ *   "ink" | "stamp" | "signature" | "comment". Drives the annotation rail's
+ *   tool list as data: engines declare, the shell renders exactly that.
  * @property {boolean} tts Whether text-to-speech ranges are available.
  * @property {boolean} [search] Whether full-text search is available through
  *   the optional `search(query)` method (streams Location matches). Drives the

@@ -569,6 +569,215 @@
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
 }
 
+/* ---- annotation rail (annotationEditing engines; design: reader-chrome) ----
+   One floating card at the right edge of the body: collapsed it is a single
+   46px toggle; expanded it grows to the tool column, vertically centered
+   (the wrapper's translateY(-50%) tracks the animated height, so the card
+   opens symmetrically around the middle). The property panel sits OUTSIDE
+   the card — the card clips its content for the height animation. */
+.dk-shell-rail {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 46px;
+  z-index: 6;
+  transform: translateY(-50%);
+  pointer-events: none;
+  --dk-rail-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dk-shell-rail-card {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  pointer-events: auto;
+  display: grid;
+  grid-template-rows: 46px minmax(0, 1fr);
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.16);
+  transition: height 0.36s var(--dk-rail-ease);
+}
+
+.dk-shell-rail.open .dk-shell-rail-card {
+  height: var(--h, 360px);
+}
+
+.dk-shell-rail-toggle {
+  width: 100%;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  grid-row: 1;
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s, color 0.2s;
+}
+
+.dk-shell-rail-toggle:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-rail.open .dk-shell-rail-toggle {
+  color: var(--dk-shell-accent);
+}
+
+.dk-shell-rail-toggle svg {
+  grid-area: 1 / 1; /* both state glyphs stack in one cell, crossfading */
+  width: 18px;
+  height: 18px;
+  transition: opacity 0.18s ease, transform 0.22s var(--dk-rail-ease);
+}
+
+.dk-shell-rail-toggle svg:last-child {
+  opacity: 0;
+  transform: scale(0.72);
+}
+
+.dk-shell-rail.open .dk-shell-rail-toggle svg:first-child {
+  opacity: 0;
+  transform: scale(0.72);
+}
+
+.dk-shell-rail.open .dk-shell-rail-toggle svg:last-child {
+  opacity: 1;
+  transform: none;
+}
+
+.dk-shell-rail-tools {
+  grid-row: 2;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 4px 0;
+  overflow: hidden;
+}
+
+.dk-shell-rail button {
+  border: 0;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dk-shell-rail .dk-shell-rail-item {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  opacity: 0;
+  transform: scale(0.88);
+  transition: opacity 0.12s, transform 0.12s, background 0.15s, color 0.15s;
+}
+
+.dk-shell-rail .dk-shell-rail-item svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dk-shell-rail .dk-shell-rail-item:hover:not(:disabled) {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-rail .dk-shell-rail-item[aria-pressed="true"] {
+  background: var(--dk-shell-accent-soft);
+  color: var(--dk-shell-accent);
+}
+
+.dk-shell-rail .dk-shell-rail-item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dk-shell-rail.open .dk-shell-rail-item {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.2s, transform 0.28s var(--dk-rail-ease), background 0.15s, color 0.15s;
+  transition-delay: calc(var(--i) * 18ms + 80ms);
+}
+
+.dk-shell-rail hr.dk-shell-rail-item {
+  width: 22px;
+  height: 0;
+  margin: 3px 0;
+  border: 0;
+  border-top: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-rail button:focus-visible {
+  outline: 2px solid var(--dk-shell-accent);
+  outline-offset: 1px;
+}
+
+/* Property panel — anchored beside the active tool, outside the clipping card. */
+.dk-shell-rail-props {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: var(--top, 50px);
+  width: 208px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  pointer-events: auto;
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 10px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.16);
+}
+
+.dk-shell-rail-props[hidden] {
+  display: none;
+}
+
+.dk-shell-rail-props h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dk-shell-rail-lbl {
+  font-size: 11px;
+  color: var(--dk-shell-muted);
+}
+
+.dk-shell-swatch {
+  display: flex;
+  gap: 6px;
+}
+
+.dk-shell-swatch button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--dk-shell-surface);
+  outline: 1px solid var(--dk-shell-line);
+  cursor: pointer;
+}
+
+.dk-shell-swatch button[aria-pressed="true"] {
+  outline: 2px solid var(--dk-shell-accent);
+}
+
+.dk-shell-rail-props input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--dk-shell-accent);
+}
+
+.dk-shell-imm .dk-shell-rail {
+  display: none;
+}
+
 @container dk-shell (max-width: 640px) {
   .dk-shell-outline {
     width: 100%;
@@ -593,7 +802,8 @@
 
 @media print {
   .dk-shell-toolbar,
-  .dk-shell-status {
+  .dk-shell-status,
+  .dk-shell-rail {
     display: none;
   }
 }

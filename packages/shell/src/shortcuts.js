@@ -11,12 +11,14 @@
  * @param {object} options
  * @param {HTMLElement} options.root Shell root — dialog and scrim overlay it.
  * @param {CapabilityFlags} options.caps Capabilities snapshot.
+ * @param {{ annotationRail?: boolean }} [options.features] Feature flags
+ *   beyond caps (the rail also needs method presence, not just the flag).
  * @param {HTMLButtonElement | null} [options.button] Status-bar entry point
  *   (mounted by chrome.js with `shortcuts: true`); wired here when present.
  * @param {AbortSignal} options.signal
  * @returns {{ open: () => void, close: () => void, toggle: () => void, isOpen: () => boolean }}
  */
-export function mountShortcuts({ root, caps, button, signal }) {
+export function mountShortcuts({ root, caps, features = {}, button, signal }) {
   let visible = false;
   /** @type {HTMLElement | null} */
   let restoreFocus = null;
@@ -72,7 +74,11 @@ export function mountShortcuts({ root, caps, button, signal }) {
     row("Immersive mode", ["F"]),
   ];
 
-  const general = [row("This panel", ["?"]), row("Close panels / exit immersive", ["Esc"])];
+  const general = [];
+  if (features.annotationRail) {
+    general.push(row("Annotation tools", ["A"]));
+  }
+  general.push(row("This panel", ["?"]), row("Close panels / exit immersive", ["Esc"]));
 
   dialog.innerHTML = `
     <div class="dk-shell-keys-head">

@@ -8,6 +8,7 @@ import { mountOutline } from "./outline.js";
 import { attachKeyNav } from "./keyboard.js";
 import { mountOverflowMenu } from "./menu.js";
 import { mountShortcuts } from "./shortcuts.js";
+import { mountAnnotationRail } from "./rail.js";
 import { createFormatPrefs, createPositionStore } from "./prefs.js";
 
 /**
@@ -471,9 +472,34 @@ export function createShell(engine, options) {
     signal: ac.signal,
   });
 
+  // Annotation rail — gated on the capability, the declared tool list, and
+  // the method surface (annotationTools is data: engines decide, the shell
+  // renders exactly those tools). annotationstate events drive the dirty
+  // dots and the undo/redo button states.
+  const rail =
+    caps.annotationEditing === true &&
+    Array.isArray(caps.annotationTools) &&
+    caps.annotationTools.length > 0 &&
+    typeof engine.setAnnotationTool === "function"
+      ? mountAnnotationRail({
+          body,
+          tools: caps.annotationTools,
+          engine,
+          prefs,
+          signal: ac.signal,
+        })
+      : null;
+  if (rail) {
+    engine.on("annotationstate", (state) => {
+      menu.setDirty(Boolean(state?.dirty));
+      rail.setStates({ canUndo: Boolean(state?.canUndo), canRedo: Boolean(state?.canRedo) });
+    });
+  }
+
   const shortcuts = mountShortcuts({
     root,
     caps,
+    features: { annotationRail: rail != null },
     button: chrome.elements.keysButton,
     signal: ac.signal,
   });
@@ -612,6 +638,10 @@ export function createShell(engine, options) {
         outline.toggle();
         return true;
       }
+      if ((event.key === "a" || event.key === "A") && rail) {
+        rail.toggle();
+        return true;
+      }
       if (event.key === "g" || event.key === "G") {
         jump.focus();
         jump.select();
@@ -627,6 +657,14 @@ export function createShell(engine, options) {
       }
       if (shortcuts.isOpen()) {
         shortcuts.close();
+        return true;
+      }
+      if (rail?.activeTool()) {
+        rail.deactivate();
+        return true;
+      }
+      if (rail?.isOpen()) {
+        rail.close();
         return true;
       }
       if (outline?.isOpen()) {

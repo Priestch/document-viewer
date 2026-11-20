@@ -12,6 +12,22 @@
  */
 
 /**
+ * @typedef {Object} AnnotationToolProps
+ * @property {string} [color] Hex color for the active tool.
+ * @property {number} [thickness] Stroke thickness (ink / free highlight).
+ * @property {number} [opacity] 0–1 alpha.
+ * @property {number} [size] Font size in px (text tools).
+ */
+
+/**
+ * @typedef {Object} AnnotationState
+ * @property {boolean} dirty Whether unsaved annotation edits exist (drives
+ *   the shell's green dirty dots on the ⋯ toggle and the Save item).
+ * @property {boolean} [canUndo] Whether undoAnnotation() would do anything.
+ * @property {boolean} [canRedo] Whether redoAnnotation() would do anything.
+ */
+
+/**
  * @typedef {Object} OutlineItem
  * @property {string} label
  * @property {string} [href] Engine-native address (CFI / PDF dest string).
@@ -75,6 +91,22 @@
  * @property {() => Promise<object>} [getStyle] OPTIONAL, gated by
  *   capabilities.textStyle. Current typography state — the initial-paint
  *   source for hosts. A copy; callers patch through setStyle.
+ * @property {(tool: string | null) => Promise<void>} [setAnnotationTool]
+ *   OPTIONAL, gated by capabilities.annotationEditing. Activate an
+ *   annotation tool — one of the ids listed in capabilities.annotationTools
+ *   ("highlight" | "freetext" | "ink" | ...) — or pass null to return to
+ *   plain reading.
+ * @property {(patch: AnnotationToolProps) => void} [setAnnotationProps]
+ *   OPTIONAL. Adjust the ACTIVE tool's properties. Semantic keys — the
+ *   engine maps them onto its native parameters and ignores the ones
+ *   meaningless for the tool. All keys optional:
+ *   {color: "#rrggbb", thickness: number, opacity: 0–1, size: number(px)}.
+ * @property {() => Promise<void>} [undoAnnotation] OPTIONAL / symmetrical
+ *   [redoAnnotation]: annotation edit history, reflected through the
+ *   "annotationstate" event's canUndo/canRedo.
+ * @property {() => Promise<void>} [save] OPTIONAL. Persist edits back to the
+ *   document format (hosts surface it through the overflow menu's File
+ *   group; unsaved changes show the dirty dots).
  * @property {() => AsyncIterableIterator<{str: string, page?: number, index?: number}>} getTextContent
  *   Stream text content for search/export. Geometry is engine-native and
  *   deliberately not unified (research doc §4).
@@ -108,6 +140,10 @@
 //   the "error" channel).
 // - duplicates: engines SHOULD avoid redundant emissions; hosts MUST
 //   tolerate them (shells dedupe against the last rendered state).
+// - "annotationstate": OPTIONAL, gated by capabilities.annotationEditing.
+//   Payload is an AnnotationState ({dirty, canUndo, canRedo}); emitted
+//   whenever the annotation edit state changes (edits, undo/redo, save).
+//   Same listener and duplicate rules as "relocate".
 //
 // Support level: OPTIONAL for third-party engines, REQUIRED for first-party
 // ones. assertEngineShape deliberately does not check it — relocate is a

@@ -196,7 +196,7 @@
   :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
   :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"])
   :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"]) {
-  width: 40px;
+  width: 44px;
   height: 24px;
 }
 
@@ -206,6 +206,44 @@
   .viewsManagerLabel {
   font-size: 13px;
   color: var(--dk-shell-muted);
+}
+
+/* Menu items suffer the mirror bug: their ::before IS sized 16×16
+   (menu.css) but the label span's min-width squeezes it via flex-shrink
+   (~13.3px in practice) — the SAME glyph then renders smaller than the
+   header's. Pin it so the row never taxes the icon. */
+.reader-shell .popupMenu > button:not(.noIcon)::before {
+  flex: 0 0 auto;
+}
+
+/* Icon-size parity: the selector glyph's ::before has NO explicit box
+   upstream, so it collapses to ~8×16 and a square glyph painted with
+   mask-size:contain ends up ~8×8 — visibly smaller than the SAME glyphs
+   in the dropdown (explicit 16×16 + cover, menu.css). Give it the menu's
+   exact recipe so every glyph renders pixel-identical in both places.
+   flex-shrink:0 on both pseudos — the row (16 + 8 + 12) otherwise
+   squeezes them back down inside the button. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
+  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"])
+  :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"])
+  > button::before {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  mask-size: cover;
+  mask-position: center;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
+  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"])
+  :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"])
+  > button::after {
+  flex: 0 0 auto;
 }
 
 /* ---- icon unification ----

@@ -147,30 +147,29 @@
   --button-hover-bg: var(--dk-shell-hover);
   --button-hover-fg: var(--dk-shell-text);
   --header-bg: transparent;
-  /* Selection ring: 2px ink, print-preview style. The accent hue stays
-     with document-facing actions — the browse panel is monochrome, which
-     is what makes the white pages + gray panel read calm. The ring's
-     canvas is the PANEL, so it takes the theme text token (near-black in
-     light, near-white in dark). The width var also feeds the hover ring,
-     keeping both hairline-thin. */
+  /* Selection ring: 2px in the shell's muted graphite — visible against
+     the panel and the white page without the shout of pure ink (or the
+     accent hue, which stays with document-facing actions). The width var
+     also feeds the hover ring, keeping both hairline-thin. */
   --image-border-width: 2px;
   --image-border-color: var(--dk-shell-line);
   --image-hover-border-color: var(--dk-shell-line);
-  --image-current-border-color: var(--dk-shell-text);
+  --image-current-border-color: var(--dk-shell-muted);
   /* Page-number chip: its canvas is the always-white PAPER (thumbnails
      don't theme), so the chip is paper-anchored with FIXED colors that sit
      right on white in both themes — token colors would go invisible in
      one of them. At rest the chip erases itself (paper bg, no border):
      the number reads as printed on the page; the current page carries the
-     ink lozenge, matching the ring's weight. */
+     graphite lozenge — the muted family, one step darker for the white
+     digit to clear contrast (≈5.9:1). */
   --image-page-number-bg: #fff;
   --image-page-number-fg: rgb(0 0 0 / 0.55);
   --image-page-number-border-color: transparent;
   --image-hover-page-number-bg: #fff;
   --image-hover-page-number-fg: rgb(0 0 0 / 0.62);
-  --image-current-page-number-bg: #23242a;
+  --image-current-page-number-bg: #5b5b66;
   --image-current-page-number-fg: #fff;
-  --image-current-hover-page-number-bg: #23242a;
+  --image-current-hover-page-number-bg: #5b5b66;
   --image-current-hover-page-number-fg: #fff;
   /* The drawer's doorhanger detach: upstream DEFINES this on #viewsManager
      itself (8px), so the .reader-shell-level 0 never inherits through —

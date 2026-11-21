@@ -138,6 +138,34 @@
   --sidebar-padding: 0;
   --sidebar-width: 232px;
   --sidebar-min-width: 180px;
+  /* Interior skin at VAR level only (structure stays stock pdf.js): the
+     tokens bridge the drawer onto the shell palette so light/dark follows
+     data-dk-theme (upstream's light-dark() pair tracks the OS scheme, not
+     the attribute) — text, buttons, header strip all read shell tokens. */
+  --text-color: var(--dk-shell-text);
+  --button-fg: var(--dk-shell-text);
+  --button-hover-bg: var(--dk-shell-hover);
+  --button-hover-fg: var(--dk-shell-text);
+  --header-bg: transparent;
+  /* Selection ring: stock is a 6px focus-blue slab on hover AND current;
+     2px accent reads as a crisp cursor instead. The hover ring shares the
+     width var, so both slim together. */
+  --image-border-width: 2px;
+  --image-border-color: var(--dk-shell-line);
+  --image-hover-border-color: var(--dk-shell-line);
+  --image-current-border-color: var(--dk-shell-accent);
+  /* Page-number pill: neutral chip at rest (hairline + muted), accent-soft
+     + accent on the current page — the shell's pressed-state language,
+     instead of the stock white-on-blue lozenge. */
+  --image-page-number-bg: var(--dk-shell-surface);
+  --image-page-number-fg: var(--dk-shell-muted);
+  --image-page-number-border-color: var(--dk-shell-line);
+  --image-hover-page-number-bg: var(--dk-shell-surface);
+  --image-hover-page-number-fg: var(--dk-shell-muted);
+  --image-current-page-number-bg: var(--dk-shell-accent-soft);
+  --image-current-page-number-fg: var(--dk-shell-accent);
+  --image-current-hover-page-number-bg: var(--dk-shell-accent-soft);
+  --image-current-hover-page-number-fg: var(--dk-shell-accent);
   /* The drawer's doorhanger detach: upstream DEFINES this on #viewsManager
      itself (8px), so the .reader-shell-level 0 never inherits through —
      the drawer floated 8px below the toolbar and 8px above the status bar
@@ -145,6 +173,34 @@
      ends (the height calc subtracts 2× this padding too). */
   --sidebar-block-padding: 0px;
   color: var(--dk-shell-text);
+}
+
+/* Header density: stock runs ~56px (12px paddings + a 32px selector
+   button + 15px label). Compact it to the shell's control rhythm — 4px
+   paddings, 24px button, 13px muted label. Extra id tiers keep the edge
+   over upstream's nested chains whatever their depth. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
+  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"]) {
+  padding: 4px 12px 4px 4px;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
+  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"])
+  :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"]) {
+  width: 40px;
+  height: 24px;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
+  .viewsManagerLabel {
+  font-size: 13px;
+  color: var(--dk-shell-muted);
 }
 
 /* ---- icon unification ----
@@ -166,7 +222,9 @@
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   :is(#viewsManager, [data-dom-id="viewsManager"]) {
-  --views-manager-button-icon: url(icons/grid-2.svg);
+  /* The view selector reads as "browse structure" (same glyph family as
+     the outline item below), not a 2×2 grid. */
+  --views-manager-button-icon: url(icons/list-tree.svg);
   --views-manager-button-arrow-icon: url(icons/chevron-down.svg);
   --views-manager-add-file-button-icon: url(icons/circle-plus.svg);
   --menuitem-thumbnailsView-icon: url(icons/grid-2.svg);

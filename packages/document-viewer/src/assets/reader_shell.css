@@ -265,9 +265,11 @@
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   :is(#viewsManager, [data-dom-id="viewsManager"]) {
-  /* The view selector reads as "browse structure" (same glyph family as
-     the outline item below), not a 2×2 grid. */
-  --views-manager-button-icon: url(icons/list-tree.svg);
+  /* The selector trigger behaves like a <select>: its glyph mirrors the
+     checked dropdown item. Upstream leaves the var STATIC (always the
+     pages glyph); the :has() rules below make it follow aria-selected,
+     which views_manager.js maintains on the menu items. */
+  --views-manager-button-icon: url(icons/grid-2.svg);
   --views-manager-button-arrow-icon: url(icons/chevron-down.svg);
   --views-manager-add-file-button-icon: url(icons/circle-plus.svg);
   --menuitem-thumbnailsView-icon: url(icons/grid-2.svg);
@@ -275,6 +277,40 @@
   --menuitem-layersView-icon: url(icons/layer-group.svg);
   --menuitem-attachmentsView-icon: url(icons/paperclip-vertical.svg);
   --current-outline-button-icon: url(icons/arrow-pointer.svg);
+}
+
+/* The mirror: declared on the selector container (the trigger's nearest
+   var-bearing ancestor — beats the #viewsManager-level default by
+   inheritance proximity, no specificity fight). Same glyph set as the
+   menu items, so the trigger and the checked item always read as one. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
+  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"])
+  :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"]):has(
+    :is(#outlinesViewMenu, [data-dom-id="outlinesViewMenu"])[aria-selected="true"]
+  ) {
+  --views-manager-button-icon: url(icons/list-tree.svg);
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
+  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"])
+  :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"]):has(
+    :is(#attachmentsViewMenu, [data-dom-id="attachmentsViewMenu"])[aria-selected="true"]
+  ) {
+  --views-manager-button-icon: url(icons/paperclip-vertical.svg);
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
+  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"])
+  :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"]):has(
+    :is(#layersViewMenu, [data-dom-id="layersViewMenu"])[aria-selected="true"]
+  ) {
+  --views-manager-button-icon: url(icons/layer-group.svg);
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell

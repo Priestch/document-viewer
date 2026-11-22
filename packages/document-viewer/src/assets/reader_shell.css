@@ -147,30 +147,25 @@
   --button-hover-bg: var(--dk-shell-hover);
   --button-hover-fg: var(--dk-shell-text);
   --header-bg: transparent;
-  /* Selection ring: 2px in the shell's muted graphite — visible against
-     the panel and the white page without the shout of pure ink (or the
-     accent hue, which stays with document-facing actions). The width var
-     also feeds the hover ring, keeping both hairline-thin. */
+  /* Thumbnails read as a LIST of cells (matching the outline tree and the
+     shell's segmented controls), not as loose papers on a board: selection
+     is the CELL's accent-soft tint (rules below paint it), so the paper
+     itself never changes — every state keeps the same hairline ring. */
   --image-border-width: 2px;
   --image-border-color: var(--dk-shell-line);
   --image-hover-border-color: var(--dk-shell-line);
-  --image-current-border-color: var(--dk-shell-muted);
-  /* Page-number chip: its canvas is the always-white PAPER (thumbnails
-     don't theme), so the chip is paper-anchored with FIXED colors that sit
-     right on white in both themes — token colors would go invisible in
-     one of them. At rest the chip erases itself (paper bg, no border):
-     the number reads as printed on the page; the current page carries the
-     graphite lozenge — the muted family, one step darker for the white
-     digit to clear contrast (≈5.9:1). */
-  --image-page-number-bg: #fff;
-  --image-page-number-fg: rgb(0 0 0 / 0.55);
+  --image-current-border-color: var(--dk-shell-line);
+  /* The page number is a CAPTION under the page (on the cell/panel), so
+     theme tokens apply — no more pill painted over the paper content. */
+  --image-page-number-bg: transparent;
+  --image-page-number-fg: var(--dk-shell-muted);
   --image-page-number-border-color: transparent;
-  --image-hover-page-number-bg: #fff;
-  --image-hover-page-number-fg: rgb(0 0 0 / 0.62);
-  --image-current-page-number-bg: #5b5b66;
-  --image-current-page-number-fg: #fff;
-  --image-current-hover-page-number-bg: #5b5b66;
-  --image-current-hover-page-number-fg: #fff;
+  --image-hover-page-number-bg: transparent;
+  --image-hover-page-number-fg: var(--dk-shell-text);
+  --image-current-page-number-bg: transparent;
+  --image-current-page-number-fg: var(--dk-shell-accent);
+  --image-current-hover-page-number-bg: transparent;
+  --image-current-hover-page-number-fg: var(--dk-shell-accent);
   /* The drawer's doorhanger detach: upstream DEFINES this on #viewsManager
      itself (8px), so the .reader-shell-level 0 never inherits through —
      the drawer floated 8px below the toolbar and 8px above the status bar
@@ -214,6 +209,67 @@
    header's. Pin it so the row never taxes the icon. */
 .reader-shell .popupMenu > button:not(.noIcon)::before {
   flex: 0 0 auto;
+}
+
+/* Thumbnails as cells (design .thumb / list semantics): each .thumbnail
+   is a full-width row wrapping the page plus a caption zone; selection is
+   the cell's tint (accent-soft — the shell's pressed-state color, same as
+   the tabs and the outline tree's rows) and hover a quieter gray. The
+   rules carry the #viewsManagerContent tier because upstream's thumbnail
+   selectors compile to :is() chains holding three ids. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
+  :is(#thumbnailsView, [data-dom-id="thumbnailsView"]) {
+  gap: 4px;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
+  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
+  .thumbnail {
+  justify-content: center;
+  padding: 4px 8px 24px;
+  border-radius: 8px;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
+  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
+  .thumbnail:hover {
+  background-color: var(--dk-shell-hover);
+}
+
+/* After :hover so a selected cell keeps its tint under the pointer. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
+  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
+  .thumbnail:has(> .thumbnailImageContainer[aria-current="page"]) {
+  background-color: var(--dk-shell-accent-soft);
+}
+
+/* The number becomes a caption UNDER the page, centered in the cell's
+   caption zone (the ::after lives on the image container, so it drops
+   below it into the cell's bottom padding). */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
+  :is(#thumbnailsView, [data-dom-id="thumbnailsView"])
+  .thumbnailImageContainer::after {
+  min-width: 0;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  bottom: -20px;
+  inset-inline-end: auto;
+  inset-inline-start: 50%;
+  translate: -50%;
 }
 
 /* Icon-size parity: the selector glyph's ::before has NO explicit box

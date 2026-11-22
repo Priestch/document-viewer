@@ -102,6 +102,17 @@
   display: none;
 }
 
+/* The native editor-params doorhangers (highlight/freetext/ink/signature/
+   comment) never render on this path: the shell's annotation rail owns
+   tool params. pdf.js opens its own bar whenever an editor mode activates
+   — including when the RAIL activates it via switchannotationeditormode —
+   so both parameter UIs showed at once. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  .toolbarContainer
+  .editorParamsToolbar {
+  display: none;
+}
+
 /* Hide the row's controls — buttons, fields, separators, selects — EXCEPT
    inside the surviving doorhanger panels (their own toolbars keep working
    when opened). The hidden toggle buttons stay in the DOM: the shell drives

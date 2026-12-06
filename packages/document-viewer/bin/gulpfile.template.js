@@ -147,6 +147,9 @@ async function buildUnifiedDist() {
   const rollupPath = req.resolve("rollup", { paths: [path.dirname(vitePkg)] });
   const rollupNamespace = await import(pathToFileURL(rollupPath).href);
   const { rollup } = rollupNamespace.rollup ? rollupNamespace : rollupNamespace.default;
+  const esbuildPath = req.resolve("esbuild", { paths: [path.dirname(vitePkg)] });
+  const esbuildNamespace = await import(pathToFileURL(esbuildPath).href);
+  const esbuild = esbuildNamespace.transform ? esbuildNamespace : esbuildNamespace.default;
 
   // fflate (resolved from epub-engine's node_modules) is bundled inline into
   // every worker and the books chunks — only its LICENSE is shipped.
@@ -210,6 +213,12 @@ async function buildUnifiedDist() {
   // Standalone per-format workers: one self-contained ES module each, so a
   // worker spin-up never pulls another format's parsers or the app bundle.
   const workerSrcDir = path.join(ROOT_DIR, "..", "epub-engine", "src", "worker");
+
+  // Minified worker sources kept around for the engine chunks below: they get
+  // inlined as Blob Workers so Vite's optimizeDeps can pre-bundle the engines
+  // without chasing `new URL(…, import.meta.url)` worker refs outside dist.
+  const minifiedWorkers = new Map();
+
   for (const name of [
     "epub-worker.js",
     "cbz-worker.js",
@@ -221,11 +230,16 @@ async function buildUnifiedDist() {
       input: path.join(workerSrcDir, name),
       plugins: [createResolvePlugin({ externalEngineCore: false, externalWorkers: false })],
     });
-    await bundle.write({
+    const { output } = await bundle.write({
       file: path.join(distDir, "books", "worker", name),
       format: "es",
     });
     await bundle.close();
+    const { code } = await esbuild.transform(output[0].code, {
+      minify: true,
+      format: "esm",
+    });
+    minifiedWorkers.set(name, code);
   }
 
   // Code-split book engine entries: shared pipeline modules land in common
@@ -240,7 +254,32 @@ async function buildUnifiedDist() {
       mobi_engine: path.join(engineSrcDir, "mobi_engine.js"),
       index: path.join(engineSrcDir, "index.js"),
     },
-    plugins: [createResolvePlugin({ externalEngineCore: true, externalWorkers: true })],
+    plugins: [
+      createResolvePlugin({ externalEngineCore: true, externalWorkers: true }),
+      {
+        name: "dk-blob-worker-rewrite",
+        // Swap `new Worker(new URL("./worker/x", import.meta.url), …)` for a
+        // Blob Worker built from the minified standalone worker code — Vite's
+        // dep optimizer can't follow import.meta.url workers inside .vite/deps.
+        // The `import("./worker/x")` fake-worker fallback stays untouched.
+        renderChunk(code) {
+          return code.replace(
+            /new Worker\(new URL\((['"])\.\/worker\/([\w-]+-worker\.js)\1\s*,\s*import\.meta\.url\)\s*,\s*(\{\s*type\s*:\s*(['"])module\4\s*\})\)/g,
+            (match, _oq, workerName, _args, _iq) => {
+              const minified = minifiedWorkers.get(workerName);
+              if (minified === undefined) {
+                throw new Error(`No minified worker found for ${workerName}`);
+              }
+              return (
+                "new Worker(URL.createObjectURL(new Blob([" +
+                JSON.stringify(minified) +
+                '], { type: "text/javascript" })), { type: "module" })'
+              );
+            }
+          );
+        },
+      },
+    ],
   });
   await enginesBundle.write({
     dir: path.join(distDir, "books"),

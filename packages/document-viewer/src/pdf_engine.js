@@ -41,11 +41,10 @@ const PDF_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   reflow: false,
   textStyle: false,
   outline: true,
-  // Component-layer editors (AnnotationEditorUIManager) ship enabled by
-  // default; the shell's annotation rail drives them through the methods
-  // below. Signature/comment need app-layer dialogs and stay out of v1.
+  // Annotation rail deferred for this release until editor interactions and
+  // annotation styles align with the shell chrome.
   annotationEditing: true,
-  annotationTools: ["highlight", "freetext", "ink", "stamp"],
+  annotationTools: [],
   tts: false,
   zoom: true, // stable pagination: zoom ≡ presentation scale
 });

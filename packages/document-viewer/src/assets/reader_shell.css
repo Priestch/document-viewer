@@ -12,8 +12,10 @@
 
 /* Palette bridge: upstream viewer.css defines surface/text vars via
    light-dark() on :root, which tracks the OS scheme instead of data-dk-theme.
-   Re-bind them on .reader-shell so doorhangers, findbar, dialogs, fields,
-   and tree items follow --dk-shell-* tokens across light/dark/system. */
+   Re-bind :root-consumed vars on .reader-shell so doorhangers, findbar,
+   dialogs, fields, and scrollbars follow --dk-shell-* tokens cleanly.
+   Component-self-declared families (.dialog, .treeView, .popupMenu) are
+   re-bound directly on those elements below so they outrank upstream rules. */
 .reader-shell {
   --main-color: var(--dk-shell-text);
   --doorhanger-bg-color: var(--dk-shell-surface);
@@ -21,14 +23,13 @@
   --doorhanger-border-color: var(--dk-shell-line);
   --doorhanger-hover-color: var(--dk-shell-text);
   --doorhanger-separator-color: var(--dk-shell-line);
-  --dialog-bg-color: var(--dk-shell-surface);
-  --dialog-border-color: var(--dk-shell-line);
   --dialog-button-bg-color: var(--dk-shell-hover);
   --dialog-button-hover-bg-color: var(--dk-shell-hover);
   --dialog-button-hover-color: var(--dk-shell-text);
   --field-bg-color: var(--dk-shell-surface);
   --field-color: var(--dk-shell-text);
   --field-border-color: var(--dk-shell-line);
+  --separator-color: color-mix(in srgb, var(--dk-shell-text) 16%, transparent);
   --toolbar-border-color: var(--dk-shell-line);
   --toolbar-icon-opacity: 1;
   --toolbar-icon-hover-bg-color: var(--dk-shell-text);
@@ -36,21 +37,92 @@
   --toggled-btn-color: var(--dk-shell-text);
   --toggled-btn-bg-color: var(--dk-shell-accent-soft);
   --dropdown-btn-bg-color: var(--dk-shell-hover);
-  --sidebar-toolbar-bg-color: var(--dk-shell-surface);
-  --treeitem-color: var(--dk-shell-text);
-  --treeitem-hover-color: var(--dk-shell-text);
-  --treeitem-bg-color: var(--dk-shell-surface);
-  --treeitem-selected-color: var(--dk-shell-text);
-  --treeitem-selected-bg-color: var(--dk-shell-hover);
   --find-highlight-color: rgb(255 212 0 / 0.38);
   --find-highlight-active-color: rgb(255 140 0 / 0.55);
   --toolbar-bg-color: var(--dk-shell-surface);
   --toolbar-icon-bg-color: var(--dk-shell-text);
 }
 
-.reader-shell :is(#findbar, [data-dom-id="findbar"]),
-.reader-shell .dialog {
-  font-family: system-ui, sans-serif;
+.reader-shell :is(#viewerContainer, [data-dom-id="viewerContainer"]),
+.reader-shell :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"]) {
+  scrollbar-color: auto;
+}
+
+.reader-shell .toolbarField:focus {
+  border-color: var(--dk-shell-accent);
+}
+
+.reader-shell :is(#editorUndoBar, [data-dom-id="editorUndoBar"]) {
+  position: absolute;
+  font-size: 13px;
+}
+
+/* Unified dialogs (covers both .dialog overlays and bare <dialog> panels such
+   as documentPropertiesDialog, passwordDialog, and printServiceDialog). */
+.reader-shell :is(.dialog, dialog) {
+  --dialog-bg-color: var(--dk-shell-surface);
+  --dialog-border-color: var(--dk-shell-line);
+  --dialog-shadow: 0 10px 34px rgb(0 0 0 / 0.22);
+  --text-primary-color: var(--dk-shell-text);
+  --text-secondary-color: var(--dk-shell-muted);
+  --separator-color: var(--dk-shell-line);
+  --button-secondary-bg-color: var(--dk-shell-hover);
+  --button-secondary-hover-bg-color: color-mix(in srgb, var(--dk-shell-text) 14%, transparent);
+  --button-secondary-active-bg-color: color-mix(in srgb, var(--dk-shell-text) 20%, transparent);
+  --button-primary-bg-color: var(--dk-shell-accent);
+  --button-primary-hover-bg-color: color-mix(in srgb, var(--dk-shell-accent) 88%, black);
+  --button-primary-active-bg-color: color-mix(in srgb, var(--dk-shell-accent) 78%, black);
+  --input-text-bg-color: var(--dk-shell-surface);
+  --textarea-bg-color: var(--dk-shell-surface);
+  font: 13px/1.45 system-ui, sans-serif;
+  color: var(--dk-shell-text);
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.22);
+}
+
+.reader-shell dialog:not(.dialog) {
+  padding: 16px 20px;
+}
+
+.reader-shell dialog .separator {
+  background-color: var(--dk-shell-line);
+  border-color: var(--dk-shell-line);
+}
+
+.reader-shell dialog .dialogButton {
+  font: 13px/1.3 system-ui, sans-serif;
+  border-radius: 6px;
+  background: var(--dk-shell-hover);
+  color: var(--dk-shell-text);
+  border: 1px solid var(--dk-shell-line);
+  padding: 5px 14px;
+}
+
+.reader-shell dialog .dialogButton:hover {
+  background: var(--dk-shell-accent-soft);
+  border-color: var(--dk-shell-accent);
+  color: var(--dk-shell-accent);
+}
+
+.reader-shell .treeView {
+  --treeitem-color: var(--dk-shell-text);
+  --treeitem-bg-color: transparent;
+  --treeitem-hover-color: var(--dk-shell-text);
+  --treeitem-hover-bg-color: var(--dk-shell-hover);
+  --treeitem-selected-color: var(--dk-shell-text);
+  --treeitem-selected-bg-color: var(--dk-shell-accent-soft);
+}
+
+.reader-shell .popupMenu {
+  --menu-bg: var(--dk-shell-surface);
+  --menu-border-color: var(--dk-shell-line);
+  --menu-text-color: var(--dk-shell-text);
+  --menu-hover-bg: var(--dk-shell-hover);
+  --menu-box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  --menuitem-focus-outline-color: var(--dk-shell-accent);
+  border-radius: 10px;
 }
 
 .reader-shell .textLayer .highlight {
@@ -116,16 +188,480 @@
   position: static;
 }
 
+/* Single-row reading-pane search bar (40px, matching the sidebar header):
+   overlays the top of the reading pane so opening/closing never shifts
+   or resizes the PDF canvas; scroll-padding-top keeps matched lines clear. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden:has(
+    :is(#findbar, [data-dom-id="findbar"]):not(.hidden)
+  )
+  :is(#viewerContainer, [data-dom-id="viewerContainer"]):not(.pdfPresentationMode) {
+  scroll-padding-top: 48px;
+}
+
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])::before,
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])::after {
+  display: none;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"]),
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"]).wrapContainers {
+  top: 0;
+  inset-inline: 0;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--dk-shell-line);
+  border-radius: 0;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
+  background: var(--dk-shell-surface);
+  font: 13px/1 system-ui, sans-serif;
+  color: var(--dk-shell-text);
+  overflow: visible;
+}
+
+:is(
+    #outerContainer,
+    [data-dom-id="outerContainer"]
+  ).reader-shell[data-dk-theme="dark"].reader-shell-native-hidden
   :is(#findbar, [data-dom-id="findbar"]) {
-  top: 4px;
-  inset-inline-start: auto;
-  inset-inline-end: 8px;
-  max-width: calc(100% - 16px);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.24);
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell:not(
+      [data-dk-theme="light"]
+    ).reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"]) {
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.24);
+  }
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"]).hidden {
+  display: none;
+}
+
+:is(
+    #outerContainer,
+    [data-dom-id="outerContainer"]
+  ).reader-shell.reader-shell-native-hidden.viewsManagerOpen
+  :is(#findbar, [data-dom-id="findbar"]) {
+  inset-inline-start: var(--viewsManager-width, 232px);
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  > * {
+  height: auto;
+  padding: 0;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"]) {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  .loadingInput {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: clamp(220px, 32vw, 360px);
+  min-width: 110px;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  .loadingInput::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 10px;
+  width: 14px;
+  height: 14px;
+  background: var(--dk-shell-muted);
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  :is(#findInput, [data-dom-id="findInput"]) {
+  width: 100%;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 24px 0 30px;
+  margin: 0;
   border-radius: 8px;
   border: 1px solid var(--dk-shell-line);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+  background: #ffffff;
   color: var(--dk-shell-text);
+  font: 13px/1.3 system-ui, sans-serif;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.04);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+:is(
+    #outerContainer,
+    [data-dom-id="outerContainer"]
+  ).reader-shell[data-dk-theme="dark"].reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  :is(#findInput, [data-dom-id="findInput"]) {
+  background: #1c1c1f;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.22);
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell:not(
+      [data-dk-theme="light"]
+    ).reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"])
+    :is(#findInputContainer, [data-dom-id="findInputContainer"])
+    :is(#findInput, [data-dom-id="findInput"]) {
+    background: #1c1c1f;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.22);
+  }
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  :is(#findInput, [data-dom-id="findInput"]):is(:focus, :focus-visible) {
+  border-color: #9e9ea9;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.045);
+  outline: none;
+}
+
+:is(
+    #outerContainer,
+    [data-dom-id="outerContainer"]
+  ).reader-shell[data-dk-theme="dark"].reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  :is(#findInput, [data-dom-id="findInput"]):is(:focus, :focus-visible) {
+  border-color: #6b6b76;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.04);
+  outline: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell:not(
+      [data-dk-theme="light"]
+    ).reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"])
+    :is(#findInputContainer, [data-dom-id="findInputContainer"])
+    :is(#findInput, [data-dom-id="findInput"]):is(:focus, :focus-visible) {
+    border-color: #6b6b76;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.04);
+    outline: none;
+  }
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  [data-status="notFound"]:is(#findInput, [data-dom-id="findInput"]) {
+  background: #fde8e8;
+  border-color: #e5484d;
+  color: #1c1c1f;
+}
+
+:is(
+    #outerContainer,
+    [data-dom-id="outerContainer"]
+  ).reader-shell[data-dk-theme="dark"].reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  [data-status="notFound"]:is(#findInput, [data-dom-id="findInput"]) {
+  background: #4c1d24;
+  border-color: #f26b6b;
+  color: #fde8e8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell:not(
+      [data-dk-theme="light"]
+    ).reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"])
+    :is(#findInputContainer, [data-dom-id="findInputContainer"])
+    [data-status="notFound"]:is(#findInput, [data-dom-id="findInput"]) {
+    background: #4c1d24;
+    border-color: #f26b6b;
+    color: #fde8e8;
+  }
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findInputContainer, [data-dom-id="findInputContainer"])
+  > .toolbarHorizontalGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(
+    #findPreviousButton,
+    [data-dom-id="findPreviousButton"],
+    #findNextButton,
+    [data-dom-id="findNextButton"]
+  ) {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  margin: 0;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  .splitToolbarButtonSeparator {
+  display: none;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"]),
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"]).wrapContainers
+  :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"]) {
+  order: 2;
+  flex-flow: row nowrap;
+  align-items: center;
+  height: auto;
+  margin: 0;
+  gap: 6px;
+  min-width: 0;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"])
+  :is(#findResultsCount, [data-dom-id="findResultsCount"]) {
+  background: transparent;
+  color: var(--dk-shell-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 0 4px;
+  height: auto;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"])
+  :is(#findMsg, [data-dom-id="findMsg"]) {
+  color: var(--dk-shell-muted);
+  font-size: 12px;
+  min-height: 0;
+  white-space: nowrap;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"])
+  [data-status="notFound"]:is(#findMsg, [data-dom-id="findMsg"]) {
+  color: #c92a2a;
+  font-weight: 500;
+}
+
+:is(
+    #outerContainer,
+    [data-dom-id="outerContainer"]
+  ).reader-shell[data-dk-theme="dark"].reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"])
+  :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"])
+  [data-status="notFound"]:is(#findMsg, [data-dom-id="findMsg"]) {
+  color: #ff8787;
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell:not(
+      [data-dk-theme="light"]
+    ).reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"])
+    :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"])
+    [data-status="notFound"]:is(#findMsg, [data-dom-id="findMsg"]) {
+    color: #ff8787;
+  }
+}
+
+.reader-shell .dk-find-opts-wrap {
+  order: 3;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.reader-shell .dk-find-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dk-shell-text);
+  cursor: pointer;
+}
+
+.reader-shell .dk-find-icon-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.reader-shell .dk-find-icon-btn span[data-l10n-id] {
+  display: none;
+}
+
+.reader-shell .dk-find-icon-btn:hover {
+  background: var(--dk-shell-hover);
+}
+
+.reader-shell .dk-find-icon-btn[aria-expanded="true"] {
+  background: var(--dk-shell-accent-soft);
+  color: var(--dk-shell-accent);
+}
+
+.reader-shell .dk-find-icon-btn:focus-visible {
+  outline: 2px solid var(--dk-shell-accent);
+  outline-offset: 2px;
+}
+
+.reader-shell .dk-find-close {
+  order: 10;
+  margin-inline-start: auto;
+  color: var(--dk-shell-muted);
+  flex: none;
+}
+
+.reader-shell .dk-find-close:hover {
+  color: var(--dk-shell-text);
+}
+
+.reader-shell .dk-find-opts-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 30010;
+  min-width: 180px;
+  padding: 4px;
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.reader-shell .dk-find-opts-pop[hidden] {
+  display: none;
+}
+
+.reader-shell
+  .dk-find-opts-pop
+  :is(
+    #findbarOptionsOneContainer,
+    [data-dom-id="findbarOptionsOneContainer"],
+    #findbarOptionsTwoContainer,
+    [data-dom-id="findbarOptionsTwoContainer"]
+  ) {
+  display: contents;
+}
+
+.reader-shell .dk-find-opts-pop .toggleButton {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.reader-shell .dk-find-opts-pop .toggleButton > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  margin: 0;
+  border-radius: 6px;
+  color: var(--dk-shell-text);
+  font: 13px/1.3 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.reader-shell .dk-find-opts-pop .toggleButton > label:hover {
+  background: var(--dk-shell-hover);
+}
+
+.reader-shell .dk-find-opts-pop .toggleButton > label input[type="checkbox"] {
+  accent-color: var(--dk-shell-accent);
+  margin: 0;
+}
+
+.reader-shell .dk-find-opts-pop .toggleButton > label .toolbarLabel {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+
+@container dk-shell (max-width: 640px) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"])
+    :is(#findInputContainer, [data-dom-id="findInputContainer"])
+    .loadingInput {
+    width: auto;
+    flex: 1 1 120px;
+  }
+
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"])
+    :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"])
+    :is(#findResultsCount, [data-dom-id="findResultsCount"], #findMsg, [data-dom-id="findMsg"]) {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
@@ -162,13 +698,18 @@
    never win. */
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   :is(#viewsManager, [data-dom-id="viewsManager"]) {
-  --sidebar-bg-color: #f2f2f4;
+  --sidebar-bg-color: var(--dk-shell-surface);
   --sidebar-border-color: var(--dk-shell-line);
   --sidebar-border-radius: 0;
   --sidebar-box-shadow: none;
   --sidebar-padding: 0;
   --sidebar-width: 232px;
   --sidebar-min-width: 180px;
+  --sidebar-max-width: min(420px, 85%);
+  --button-focus-outline-color: var(--dk-shell-accent);
+  --indicator-color: var(--dk-shell-accent);
+  --resizer-hover-bg-color: var(--dk-shell-accent);
+  box-sizing: border-box;
   /* Interior skin at VAR level only (structure stays stock pdf.js): the
      tokens bridge the drawer onto the shell palette so light/dark follows
      data-dk-theme (upstream's light-dark() pair tracks the OS scheme, not
@@ -206,15 +747,36 @@
   color: var(--dk-shell-text);
 }
 
-/* Header density: stock runs ~56px (12px paddings + a 32px selector
-   button + 15px label). Compact it to the shell's control rhythm — 4px
-   paddings, 24px button, 13px muted label. Extra id tiers keep the edge
-   over upstream's nested chains whatever their depth. */
+/* Header density: 39px inside #viewsManager's 1px top border aligns bottom
+   hairline pixel-for-pixel with the 40px find bar below the toolbar. */
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"]) {
+  min-height: 39px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--dk-shell-line);
+}
+
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   :is(#viewsManager, [data-dom-id="viewsManager"])
   :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
   :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"]) {
-  padding: 4px 12px 4px 4px;
+  height: 38px;
+  padding: 0 12px 0 8px;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
+  :is(#viewsManagerTitle, [data-dom-id="viewsManagerTitle"]):not(:has(> button))::after {
+  width: 24px;
+  height: 24px;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+  :is(#viewsManager, [data-dom-id="viewsManager"])
+  :is(#viewsManagerResizer, [data-dom-id="viewsManagerResizer"]):hover {
+  border-color: var(--dk-shell-surface);
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
@@ -253,6 +815,7 @@
   :is(#viewsManagerContent, [data-dom-id="viewsManagerContent"])
   :is(#thumbnailsView, [data-dom-id="thumbnailsView"]) {
   gap: 4px;
+  padding: 10px 8px;
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
@@ -294,6 +857,7 @@
   height: auto;
   border: 0;
   border-radius: 0;
+  outline: none;
   background: none;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -368,13 +932,13 @@
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell[data-dk-theme="dark"]
   :is(#viewsManager, [data-dom-id="viewsManager"]) {
-  --sidebar-bg-color: #232327;
+  --sidebar-bg-color: var(--dk-shell-surface);
 }
 
 @media (prefers-color-scheme: dark) {
   :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell:not([data-dk-theme="light"])
     :is(#viewsManager, [data-dom-id="viewsManager"]) {
-    --sidebar-bg-color: #232327;
+    --sidebar-bg-color: var(--dk-shell-surface);
   }
 }
 

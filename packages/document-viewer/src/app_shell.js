@@ -52,8 +52,10 @@ const APP_CAPABILITIES = /** @type {import("@document-kits/engine-core").Capabil
   outline: true,
   zoom: true,
   zoomFit: true,
+  // Annotation rail hidden until editor interactions/annotation styling match
+  // the shell chrome (keep capabilities.annotationEditing true for state/save).
   annotationEditing: true,
-  annotationTools: ["highlight", "freetext", "ink", "stamp"],
+  annotationTools: [],
   spread: true,
   scrollMode: true,
   rotate: true,
@@ -235,10 +237,77 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
   searchButton.type = "button";
   searchButton.className = "dk-shell-search";
   searchButton.setAttribute("aria-label", "Search");
+  searchButton.setAttribute("aria-expanded", "false");
   searchButton.title = "Search (Ctrl+F)";
   searchButton.innerHTML = icon("search");
-  searchButton.addEventListener("click", () => app.findBar?.open(), { signal });
+  searchButton.addEventListener(
+    "click",
+    () => (app.findBar?.opened ? app.findBar.close() : app.findBar?.open()),
+    { signal }
+  );
   chrome.elements.toolbarEnd.append(searchButton);
+
+  // Wire the findbar Options popover & Close button added by decorateReaderShell,
+  // and mirror findbar open/close state onto the toolbar search toggle.
+  const findbar = root.querySelector('[data-dom-id="findbar"]');
+  if (findbar) {
+    const optsWrap = findbar.querySelector(".dk-find-opts-wrap");
+    const optsBtn = findbar.querySelector(".dk-find-opts-btn");
+    const optsPop = findbar.querySelector(".dk-find-opts-pop");
+    const closeBtn = findbar.querySelector(".dk-find-close");
+
+    const setOptsOpen = (open) => {
+      if (!optsPop || !optsBtn) {
+        return;
+      }
+      optsPop.hidden = !open;
+      optsBtn.setAttribute("aria-expanded", String(open));
+    };
+
+    optsBtn?.addEventListener(
+      "click",
+      () => {
+        setOptsOpen(Boolean(optsPop?.hidden));
+      },
+      { signal }
+    );
+
+    closeBtn?.addEventListener("click", () => app.findBar?.close(), { signal });
+
+    document.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (optsPop && !optsPop.hidden && optsWrap && !optsWrap.contains(event.target)) {
+          setOptsOpen(false);
+        }
+      },
+      { signal }
+    );
+
+    findbar.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === "Escape" && optsPop && !optsPop.hidden) {
+          event.stopPropagation();
+          setOptsOpen(false);
+          optsBtn?.focus();
+        }
+      },
+      { capture: true, signal }
+    );
+
+    const syncFindState = () => {
+      const open = !findbar.classList.contains("hidden");
+      searchButton.setAttribute("aria-expanded", String(open));
+      if (!open) {
+        setOptsOpen(false);
+      }
+    };
+    const observer = new MutationObserver(syncFindState);
+    observer.observe(findbar, { attributes: true, attributeFilter: ["class"] });
+    signal?.addEventListener("abort", () => observer.disconnect(), { once: true });
+    syncFindState();
+  }
 
   const menuToggle = document.createElement("button");
   menuToggle.type = "button";
@@ -249,23 +318,26 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
   menuToggle.innerHTML = icon("more");
   chrome.elements.toolbarEnd.append(menuToggle);
 
-  // Annotation rail overlays the reading column (mainContainer is the
-  // positioning context per reader_shell.css).
+  // Annotation rail overlays the reading column when tools are configured
+  // (mainContainer is the positioning context per reader_shell.css).
   const mainContainer = /** @type {HTMLElement} */ (
     root.querySelector('[data-dom-id="mainContainer"]')
   );
-  const rail = mountAnnotationRail({
-    body: mainContainer,
-    tools: APP_CAPABILITIES.annotationTools,
-    engine,
-    prefs,
-    signal,
-  });
+  const rail =
+    APP_CAPABILITIES.annotationEditing && APP_CAPABILITIES.annotationTools.length > 0
+      ? mountAnnotationRail({
+          body: mainContainer,
+          tools: APP_CAPABILITIES.annotationTools,
+          engine,
+          prefs,
+          signal,
+        })
+      : null;
 
   const shortcuts = mountShortcuts({
     root,
     caps: APP_CAPABILITIES,
-    features: { annotationRail: true },
+    features: { annotationRail: rail != null },
     button: chrome.elements.keysButton,
     signal,
   });
@@ -296,7 +368,7 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
   });
   engine.on("annotationstate", (state) => {
     menu.setDirty(Boolean(state?.dirty));
-    rail.setStates({ canUndo: Boolean(state?.canUndo), canRedo: Boolean(state?.canRedo) });
+    rail?.setStates({ canUndo: Boolean(state?.canUndo), canRedo: Boolean(state?.canRedo) });
   });
 
   // Immersive reading (same contract as the engine path): chrome slides
@@ -344,10 +416,10 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
         } else if (shortcuts.isOpen()) {
           shortcuts.close();
           event.preventDefault();
-        } else if (rail.activeTool()) {
+        } else if (rail?.activeTool()) {
           rail.deactivate();
           event.preventDefault();
-        } else if (rail.isOpen()) {
+        } else if (rail?.isOpen()) {
           rail.close();
           event.preventDefault();
         } else if (immersive) {
@@ -376,7 +448,7 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
         consume(() => setImmersive(!immersive));
       } else if (event.key === "t" || event.key === "T") {
         consume(() => viewsToggle?.click());
-      } else if (event.key === "a" || event.key === "A") {
+      } else if (rail && (event.key === "a" || event.key === "A")) {
         consume(rail.toggle);
       } else if (event.key === "g" || event.key === "G") {
         consume(() => {

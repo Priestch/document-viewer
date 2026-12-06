@@ -426,7 +426,7 @@
   position: absolute;
   top: calc(var(--dk-shell-toolbar-height) + 4px);
   right: 8px;
-  z-index: 30;
+  z-index: 30010;
   width: 248px;
   max-width: calc(100% - 16px);
   max-height: calc(100% - var(--dk-shell-toolbar-height) - 16px);
@@ -506,7 +506,7 @@
 .dk-shell-pop {
   position: absolute;
   top: calc(var(--dk-shell-toolbar-height) + 4px);
-  z-index: 30;
+  z-index: 30010;
   width: 276px;
   max-width: calc(100% - 16px);
   max-height: calc(100% - var(--dk-shell-toolbar-height) - 16px);
@@ -642,13 +642,13 @@
 .dk-shell-scrim {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  z-index: 30020;
   background: rgb(10 14 18 / 0.32);
 }
 
 .dk-shell-keys {
   position: absolute;
-  z-index: 41;
+  z-index: 30021;
   left: 50%;
   top: 50%;
   translate: -50% -50%;

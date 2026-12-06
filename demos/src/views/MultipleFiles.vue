@@ -43,12 +43,4 @@ onBeforeUnmount(function () {
   width: 50%;
   float: left;
 }
-
-.thumbnailsView {
-  width: 100%;
-}
-
-.pdf-document-viewer * {
-  box-sizing: initial;
-}
 </style>

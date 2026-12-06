@@ -50,7 +50,7 @@ function updatePageNumber(evt) {
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <path d="M4 6H20V8H4V6ZM4 11H20V13H4V11ZM4 16H20V18H4V16Z" fill="black"></path>
+            <path d="M4 6H20V8H4V6ZM4 11H20V13H4V11ZM4 16H20V18H4V16Z" fill="currentColor"></path>
           </svg>
         </button>
       </div>
@@ -82,6 +82,15 @@ function updatePageNumber(evt) {
   display: flex;
   border-bottom: 1px solid #c7c7c7;
   background: #f9f9fa;
+  color: #1c1c1f;
+}
+
+@media (prefers-color-scheme: dark) {
+  .viewer-header {
+    background: #2a2a2e;
+    border-bottom-color: #3f3f46;
+    color: #e0e0e4;
+  }
 }
 
 .header-item {
@@ -94,6 +103,7 @@ function updatePageNumber(evt) {
   .header-icon {
     padding: 4px 4px;
     cursor: pointer;
+    color: inherit;
     background: none;
     border: none;
     border-radius: 4px;
@@ -101,7 +111,11 @@ function updatePageNumber(evt) {
     vertical-align: bottom;
 
     &:hover {
-      background: #dcdcdc74;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    svg {
+      fill: currentColor;
     }
   }
 
@@ -119,13 +133,27 @@ function updatePageNumber(evt) {
   outline: none;
   height: 2em;
   text-align: center;
+  border: 1px solid #cfcfd4;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1c1c1f;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page-input {
+    border-color: #3f3f46;
+    background: #1c1c1f;
+    color: #e0e0e4;
+  }
 }
 
 .viewer-content {
   height: calc(100% - 47px);
 }
 
+:deep(.toolbar),
 :deep(.toolbarContainer),
+:deep([data-dom-id="toolbarContainer"]),
 :deep([data-dom-id="toolbarViewer"]) {
   height: 0;
   padding: 0;

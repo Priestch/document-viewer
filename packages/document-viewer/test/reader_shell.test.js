@@ -29,4 +29,17 @@ describe("decorateReaderShell (phase ④: shell toolbar replaces native)", () =>
     const fragment = getViewerTemplate();
     expect(fragment.querySelector(".dk-shell-keys-btn")).not.toBe(null);
   });
+
+  test("findbar moves checkboxes into l10n Options popover and adds l10n Close button", () => {
+    const fragment = getViewerTemplate();
+    const findbar = fragment.querySelector('[data-dom-id="findbar"]');
+    const optsBtn = findbar.querySelector(".dk-find-opts-btn");
+    const optsPop = findbar.querySelector(".dk-find-opts-pop");
+    const closeBtn = findbar.querySelector(".dk-find-close");
+
+    expect(optsBtn?.getAttribute("data-l10n-id")).toBe("pdfjs-tools-button");
+    expect(optsPop?.hidden).toBe(true);
+    expect(optsPop?.querySelector('[data-dom-id="findHighlightAll"]')).not.toBe(null);
+    expect(closeBtn?.getAttribute("data-l10n-id")).toBe("pdfjs-editor-undo-bar-close-button");
+  });
 });

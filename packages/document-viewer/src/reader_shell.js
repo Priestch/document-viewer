@@ -8,6 +8,7 @@
 // createShell graph) out of the viewer bundle — the app path composes the
 // specific chrome modules it uses.
 import { mountShellChrome } from "@document-kits/shell/chrome.js";
+import { icon } from "@document-kits/shell/icons.js";
 
 import { mountAppShellKit } from "./app_shell.js";
 
@@ -52,6 +53,44 @@ export function decorateReaderShell(fragment) {
   // moved to the shell chrome (app_shell.js bridges commands via eventBus);
   // keyboard-only native entries (Ctrl+F find, Ctrl+P print) keep working.
   root.classList.add("reader-shell-native-hidden");
+
+  // Reorganize the native findbar into the single-row reader-chrome search bar:
+  // move the 4 checkbox toggles under an Options icon popover (backed by pdf.js
+  // l10n keys) and append a right-aligned Close icon button.
+  const findbar = q("findbar");
+  const optionsOne = q("findbarOptionsOneContainer");
+  const optionsTwo = q("findbarOptionsTwoContainer");
+  if (findbar && optionsOne && optionsTwo) {
+    const optsWrap = document.createElement("div");
+    optsWrap.className = "dk-find-opts-wrap";
+
+    const optsButton = document.createElement("button");
+    optsButton.type = "button";
+    optsButton.className = "dk-find-icon-btn dk-find-opts-btn";
+    optsButton.setAttribute("aria-expanded", "false");
+    optsButton.setAttribute("aria-haspopup", "true");
+    optsButton.setAttribute("data-l10n-id", "pdfjs-tools-button");
+    optsButton.innerHTML = `${icon(
+      "sliders"
+    )}<span data-l10n-id="pdfjs-tools-button-label"></span>`;
+
+    const optsPop = document.createElement("div");
+    optsPop.className = "dk-find-opts-pop";
+    optsPop.hidden = true;
+    optsPop.append(optionsOne, optionsTwo);
+
+    optsWrap.append(optsButton, optsPop);
+    findbar.append(optsWrap);
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "dk-find-icon-btn dk-find-close";
+    closeButton.setAttribute("data-l10n-id", "pdfjs-editor-undo-bar-close-button");
+    closeButton.innerHTML = `${icon(
+      "close"
+    )}<span data-l10n-id="pdfjs-editor-undo-bar-close-button-label"></span>`;
+    findbar.append(closeButton);
+  }
 
   return fragment;
 }

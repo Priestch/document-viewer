@@ -1,19 +1,20 @@
-// Lazy book-engines chunk: epub, cbz, fb2 and mobi live in one package (and
-// share the paginator), so one dynamic import covers them all — reflowable
-// and stable-pagination formats alike (the chunk began as "reflowable-engines"
-// before cbz joined). The book worker itself is a separate chunk that only
-// loads on the first open.
+// Lazy per-format book-engine chunks: each format is its own dynamic
+// import, so Vite emits one isolated chunk per engine — opening an epub
+// never loads (or bundles into the same chunk) cbz, fb2, or mobi. The
+// matching book worker is a sibling chunk that only loads on first open.
 
-import {
-  registerCbzEngine,
-  registerEpubEngine,
-  registerFb2Engine,
-  registerMobiEngine,
-} from "@document-kits/epub-engine";
+import { registerEngine } from "@document-kits/viewer/engine";
 
-export const register = () => {
-  registerEpubEngine();
-  registerCbzEngine();
-  registerFb2Engine();
-  registerMobiEngine();
+const loaders = {
+  epub: () =>
+    import("@document-kits/viewer/epub").then((m) => registerEngine("epub", m.createEpubEngine)),
+  cbz: () =>
+    import("@document-kits/viewer/cbz").then((m) => registerEngine("cbz", m.createCbzEngine)),
+  fb2: () =>
+    import("@document-kits/viewer/fb2").then((m) => registerEngine("fb2", m.createFb2Engine)),
+  mobi: () =>
+    import("@document-kits/viewer/mobi").then((m) => registerEngine("mobi", m.createMobiEngine)),
 };
+
+export const registerBookEngine = (format) =>
+  loaders[format]?.() ?? Promise.reject(new Error(`no book engine loader for format: ${format}`));

@@ -14,8 +14,18 @@
   },
   "exports": {
     ".": "./dist/generic/build/app.js",
-    "./message-handler.mjs": "./dist/generic/build/message-handler.mjs",
+    "./pdf": "./dist/generic/build/app.js",
+    "./pdf.css": "./dist/generic/web/viewer.css",
     "./viewer.css": "./dist/generic/web/viewer.css",
+    "./engine": "./dist/engine/index.js",
+    "./shell": "./dist/shell/index.js",
+    "./shell.css": "./dist/shell/shell.css",
+    "./epub": "./dist/books/epub_engine.js",
+    "./cbz": "./dist/books/cbz_engine.js",
+    "./fb2": "./dist/books/fb2_engine.js",
+    "./mobi": "./dist/books/mobi_engine.js",
+    "./books": "./dist/books/index.js",
+    "./message-handler.mjs": "./dist/generic/build/message-handler.mjs",
     "./*": "./dist/generic/web/*"
   },
   "author": "Priestch",
@@ -49,12 +59,11 @@
     "@babel/core": "^7.21.5",
     "@babel/generator": "^7.21.5",
     "@babel/types": "^7.21.5",
+    "@document-kits/engine-core": "workspace:*",
+    "@document-kits/epub-engine": "workspace:*",
+    "@document-kits/shell": "workspace:*",
     "gulp": "^4.0.2",
     "html-ast-transform": "^2.0.1",
     "parse5": "^7.1.2"
-  },
-  "dependencies": {
-    "@document-kits/engine-core": "workspace:*",
-    "@document-kits/shell": "workspace:*"
   }
 }

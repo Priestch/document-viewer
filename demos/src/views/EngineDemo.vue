@@ -1,26 +1,25 @@
 <script setup>
 import { onBeforeUnmount, ref } from "vue";
 
-import { coerceLocation, openDocument } from "@document-kits/engine-core";
-import { createShell } from "@document-kits/shell";
-import "@document-kits/shell/shell.css";
+import { coerceLocation, openDocument } from "@document-kits/viewer/engine";
+import { createShell } from "@document-kits/viewer/shell";
+import "@document-kits/viewer/shell.css";
 
-// Engines load on demand: the first open of a format pulls its package
+// Engines load on demand: the first open of a format pulls that format's
 // chunk (CSS and book worker included) and registers it with engine-core;
 // the page never pays for formats it never opens. Registration is
 // last-wins and idempotent, so one load per format per app is enough.
 const loaded = new Map();
 const ensureEngine = (format) => {
-  const isPdf = format === "pdf";
-  if (!loaded.has(isPdf ? "pdf" : "books")) {
+  if (!loaded.has(format)) {
     loaded.set(
-      isPdf ? "pdf" : "books",
-      (isPdf ? import("../lazy/pdf-engine.js") : import("../lazy/book-engines.js")).then((m) =>
-        m.register()
-      )
+      format,
+      format === "pdf"
+        ? import("../lazy/pdf-engine.js").then((m) => m.register())
+        : import("../lazy/book-engines.js").then((m) => m.registerBookEngine(format))
     );
   }
-  return loaded.get(isPdf ? "pdf" : "books");
+  return loaded.get(format);
 };
 
 const host = ref(null);

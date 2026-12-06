@@ -128,6 +128,93 @@ function cleanLegacyAssets(done) {
   done();
 }
 
+// Vendor sibling workspace sources into dist so the published package has no
+// workspace:* runtime refs. Bare workspace specifiers are rewritten to the
+// relative dist paths baked in below.
+function copyUnifiedDist(done) {
+  const distDir = path.join(ROOT_DIR, "dist");
+
+  const specifiers = [
+    ["engine-core", ".js", "engine", () => []],
+    ["shell", [".js", ".css"], "shell", () => []],
+    [
+      "epub-engine",
+      ".js",
+      "books",
+      (file) => {
+        const rewrites = [];
+        const rel = path.relative(path.join(distDir, "books"), file);
+        switch (rel.split(path.sep).join("/")) {
+          case "index.js":
+            rewrites.push(['"@document-kits/engine-core"', '"../engine/index.js"']);
+            break;
+          case "worker_backend.js":
+            rewrites.push([
+              '"@document-kits/viewer/message-handler.mjs"',
+              '"../generic/build/message-handler.mjs"',
+            ]);
+            break;
+          case "worker/host.js":
+          case "worker/book-worker.js":
+            rewrites.push([
+              '"@document-kits/viewer/message-handler.mjs"',
+              '"../../generic/build/message-handler.mjs"',
+            ]);
+            break;
+        }
+        // Any bare "fflate" import maps to the vendored copy, whatever the file.
+        const vendorRel = path
+          .relative(path.dirname(file), path.join(distDir, "books", "vendor", "fflate.js"))
+          .split(path.sep)
+          .join("/");
+        const vendorSpec = vendorRel.startsWith(".") ? vendorRel : `./${vendorRel}`;
+        rewrites.push(['"fflate"', `"${vendorSpec}"`]);
+        return rewrites;
+      },
+    ],
+  ];
+  const extensionsByPackage = new Map(specifiers.map(([pkg, exts]) => [pkg, [].concat(exts)]));
+  const rewritesByPackage = new Map(specifiers.map(([pkg, , , rewrites]) => [pkg, rewrites]));
+
+  const targets = [];
+  for (const [pkg, , distName] of specifiers) {
+    const srcDir = path.join(ROOT_DIR, "..", pkg, "src");
+    fs.rmSync(path.join(distDir, distName), { recursive: true, force: true });
+    for (const file of fs.readdirSync(srcDir, { recursive: true })) {
+      const ext = path.extname(file);
+      if (!extensionsByPackage.get(pkg).includes(ext)) {
+        continue;
+      }
+      const src = path.join(srcDir, file);
+      const dest = path.join(distDir, distName, file);
+      targets.push([src, dest, rewritesByPackage.get(pkg).bind(null, dest)]);
+    }
+  }
+
+  // Vendor fflate (resolved from epub-engine's node_modules) so the published
+  // package carries zero runtime npm dependencies.
+  const fflateRoot = fs.realpathSync(
+    path.join(ROOT_DIR, "..", "epub-engine", "node_modules", "fflate")
+  );
+  const vendorDir = path.join(distDir, "books", "vendor");
+  fs.mkdirSync(vendorDir, { recursive: true });
+  fs.copyFileSync(path.join(fflateRoot, "esm", "browser.js"), path.join(vendorDir, "fflate.js"));
+  fs.copyFileSync(path.join(fflateRoot, "LICENSE"), path.join(vendorDir, "fflate.LICENSE"));
+
+  fs.mkdirSync(path.join(distDir, "engine"), { recursive: true });
+  fs.mkdirSync(path.join(distDir, "shell"), { recursive: true });
+  fs.mkdirSync(path.join(distDir, "books"), { recursive: true });
+  for (const [src, dest, rewrites] of targets) {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    let content = fs.readFileSync(src, "utf8");
+    for (const [from, to] of rewrites()) {
+      content = content.replaceAll(from, to);
+    }
+    fs.writeFileSync(dest, content);
+  }
+  done();
+}
+
 gulp.task(
   "app",
   gulp.series(
@@ -146,6 +233,7 @@ gulp.task(
     },
     copyToDist,
     overrideStyle,
-    cleanLegacyAssets
+    cleanLegacyAssets,
+    copyUnifiedDist
   )
 );

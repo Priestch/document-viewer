@@ -138,6 +138,14 @@ function runSmoke(options) {
         detail: "expected createViewerApp symbol in app bundle",
       },
       {
+        // Strict format isolation: the PDF app bundle must not contain any
+        // book-engine or book-worker code — those live in their own
+        // dist/books/* chunks, loaded only when the matching format opens.
+        name: "app.js contains zero cross-format engine/worker identifiers",
+        ok: !CROSS_FORMAT_PATTERN.test(fs.readFileSync(appBundlePath, "utf-8")),
+        detail: `expected no book-engine/worker identifiers in app bundle (matched ${CROSS_FORMAT_PATTERN})`,
+      },
+      {
         // The generic chrome (header/title/theme) now comes from the bundled
         // @document-kits/shell modules; only the pdf.js template surgery
         // (toolbar regrouping, Tools toggle) stays in reader_shell.js.
@@ -146,7 +154,8 @@ function runSmoke(options) {
           checkFileContains(appBundlePath, "dk-shell-title") &&
           checkFileContains(appBundlePath, "dkTheme") &&
           checkFileContains(appBundlePath, "dk-shell-menu-toggle") &&
-          checkFileContains(appBundlePath, "dk-shell-rail-toggle"),
+          checkFileContains(appBundlePath, "dk-shell-search") &&
+          checkFileContains(appBundlePath, "dk-find-opts-btn"),
         detail: "expected the bundled shell modules + decorated template in the viewer bundle",
       },
       {
@@ -193,8 +202,153 @@ function runSmoke(options) {
   }
 
   checks.push(...runContractChecks());
+  checks.push(...runUnifiedPackageChecks());
 
   return checks;
+}
+
+// Cross-format identifiers that must never appear in the PDF app bundle or
+// in the epub engine's static import graph: engines/workers are isolated
+// per format, and books must never drag in the pdf.js app or worker.
+const CROSS_FORMAT_PATTERN =
+  /\b(?:createEpubEngine|createMobiEngine|createCbzEngine|createFb2Engine|createBookEngine|epub-worker\.js|mobi-worker\.js|cbz-worker\.js|fb2-worker\.js)\b/;
+
+const ISOLATION_PATH_PATTERN =
+  /(?:^|\/)(?:cbz|fb2|mobi)(?:_engine|-worker|\.js)|app\.js|pdf\.worker/;
+
+// Unified-package smoke: @document-kits/viewer must be self-contained (no
+// workspace deps), expose the per-format subpaths, and build the matching
+// dist files. Only runs against a built dist.
+function runUnifiedPackageChecks() {
+  const checks = [];
+  const pkgDir = path.join(ROOT_DIR, "packages/document-viewer");
+  const pkgJsonPath = path.join(pkgDir, "package.json");
+  if (!exists(pkgJsonPath)) {
+    return checks;
+  }
+  const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, "utf-8"));
+
+  const workspaceDeps = Object.entries(pkg.dependencies ?? {}).filter(([, range]) =>
+    String(range).startsWith("workspace:")
+  );
+  const requiredExports = [
+    "./pdf",
+    "./engine",
+    "./shell",
+    "./shell.css",
+    "./epub",
+    "./cbz",
+    "./fb2",
+    "./mobi",
+    "./books",
+  ];
+  const missingExports = requiredExports.filter((subpath) => !pkg.exports?.[subpath]);
+  checks.push({
+    name: "package.json has no workspace deps and exposes the unified subpaths",
+    ok: workspaceDeps.length === 0 && missingExports.length === 0,
+    detail: workspaceDeps.length
+      ? `workspace dependencies remain: ${workspaceDeps.map(([n]) => n).join(", ")}`
+      : missingExports.length
+      ? `missing exports: ${missingExports.join(", ")}`
+      : undefined,
+  });
+
+  const distDir = path.join(pkgDir, "dist");
+  if (!exists(distDir)) {
+    return checks;
+  }
+
+  const requiredDistFiles = [
+    "engine/index.js",
+    "shell/index.js",
+    "shell/shell.css",
+    "books/epub_engine.js",
+    "books/cbz_engine.js",
+    "books/fb2_engine.js",
+    "books/mobi_engine.js",
+    "books/index.js",
+    "books/worker/epub-worker.js",
+    "books/worker/cbz-worker.js",
+    "books/worker/fb2-worker.js",
+    "books/worker/mobi-worker.js",
+  ];
+  const missingDistFiles = requiredDistFiles.filter((f) => !exists(path.join(distDir, f)));
+  checks.push({
+    name: "dist exposes engine/shell/books entry points and per-format workers",
+    ok: missingDistFiles.length === 0,
+    detail: missingDistFiles.length
+      ? `missing dist files: ${missingDistFiles.join(", ")}`
+      : undefined,
+  });
+
+  const appPath = path.join(distDir, "generic/build/app.js");
+  if (exists(appPath)) {
+    const appCode = fs.readFileSync(appPath, "utf-8");
+    const match = appCode.match(CROSS_FORMAT_PATTERN);
+    checks.push({
+      name: "pdf app bundle contains no book engines or book workers",
+      ok: !match,
+      detail: match ? `unexpected cross-format identifier in app.js: ${match[0]}` : undefined,
+    });
+  }
+
+  // Strict format isolation: walking static ESM imports from the epub
+  // engine (plus its worker file, referenced as a string) must never reach
+  // cbz/fb2/mobi code, the pdf.js app bundle, or the pdf worker.
+  const epubEnginePath = path.join(distDir, "books/epub_engine.js");
+  if (exists(epubEnginePath)) {
+    const graph = collectStaticImportGraph(epubEnginePath);
+    const offenders = [...graph].filter((file) =>
+      ISOLATION_PATH_PATTERN.test(path.relative(distDir, file).split(path.sep).join("/"))
+    );
+    checks.push({
+      name: "epub engine static import graph is isolated from other formats and pdf",
+      ok: offenders.length === 0,
+      detail: offenders.length
+        ? `cross-format modules reached from epub_engine.js: ${offenders
+            .map((f) => path.relative(ROOT_DIR, f))
+            .join(", ")}`
+        : undefined,
+    });
+  }
+
+  return checks;
+}
+
+// Walks static ESM imports (import ... from / bare import "...") starting
+// at entry, plus worker scripts referenced via string literals (the engines
+// spin workers up with new Worker(new URL("./worker/x-worker.js", ...))).
+function collectStaticImportGraph(entryPath) {
+  const seen = new Set();
+  const resolveSpec = (fromFile, spec) => {
+    for (const candidate of [spec, `${spec}.js`, `${spec}.mjs`]) {
+      const resolved = path.resolve(path.dirname(fromFile), candidate);
+      if (exists(resolved) && fs.statSync(resolved).isFile()) {
+        return resolved;
+      }
+    }
+    return null; // bare package specifiers and misses are skipped
+  };
+  const stack = [entryPath];
+  while (stack.length) {
+    const file = stack.pop();
+    if (seen.has(file)) {
+      continue;
+    }
+    seen.add(file);
+    const content = fs.readFileSync(file, "utf-8");
+    const specifiers = [
+      ...content.matchAll(/(?:from|import)\s*(["'])(\.{1,2}\/[^"']+)\1/g),
+      ...content.matchAll(/(["'])(\.{1,2}\/[^"']*worker\/[\w-]+(?:-worker)?\.js)\1/g),
+    ];
+    for (const match of specifiers) {
+      const resolved = resolveSpec(file, match[2]);
+      if (resolved) {
+        stack.push(resolved);
+      }
+    }
+  }
+  return seen;
 }
 
 // Identifiers that bin/gulpfile.template.js relies on from the upstream

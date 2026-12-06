@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, shallowRef } from "vue";
+import { onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { injectApp } from "../examples/plugin-annotations";
 
 const el$ = ref(null);
@@ -7,6 +7,11 @@ const app$ = shallowRef(null);
 
 onMounted(function () {
   app$.value = injectApp(el$.value);
+});
+
+onBeforeUnmount(function () {
+  app$.value?.testingClose();
+  app$.value = null;
 });
 </script>
 

@@ -54,6 +54,7 @@ export function createFrame(host, { onExpand, margin = 48, gapPercent = 7 } = {}
   let beforeRender = null; // stored so render() can re-run layout on resize
   let pageCount = 0;
   let expandedSize = 0;
+  let destroyed = false;
 
   // Host framing: content box inset like foliate's #top grid — fixed
   // vertical margin, horizontal gutters of half the column gap (percent of
@@ -104,6 +105,7 @@ export function createFrame(host, { onExpand, margin = 48, gapPercent = 7 } = {}
   // expanded size come from layout.js (single source of layout math); this
   // function only applies them to the element/iframe/documentElement boxes.
   function expand() {
+    if (destroyed) return;
     const doc = iframe.contentDocument;
     if (!doc || !params) return;
     const side = vertical ? "height" : "width";
@@ -123,6 +125,7 @@ export function createFrame(host, { onExpand, margin = 48, gapPercent = 7 } = {}
   // re-run layout against the current host size WITHOUT reloading the iframe
   // (Paginator.render -> View.render -> columnize, :772-779 + :277-283)
   function render() {
+    if (destroyed) return;
     const doc = iframe.contentDocument;
     // doc.body is null while the iframe document is still parsing — the
     // paginator's host ResizeObserver can fire in that window (e.g. its
@@ -152,6 +155,13 @@ export function createFrame(host, { onExpand, margin = 48, gapPercent = 7 } = {}
         "load",
         () => {
           const doc = iframe.contentDocument;
+          // destroy() may have torn the frame down while the load event was
+          // still in flight — the about:blank document left behind has no
+          // head/body to inject into
+          if (destroyed || !doc?.head || !doc?.body) {
+            resolve();
+            return;
+          }
 
           // the injected style pair: one before the book's own content, one
           // after (which therefore wins the cascade) — paginator.js:1013-1020
@@ -196,7 +206,7 @@ export function createFrame(host, { onExpand, margin = 48, gapPercent = 7 } = {}
    * [before, after] pair.
    */
   function setStyles(cssText) {
-    if (!styleAfter) return;
+    if (destroyed || !styleAfter) return;
     if (Array.isArray(cssText)) {
       const [before, after] = cssText;
       styleBefore.textContent = before;
@@ -210,6 +220,7 @@ export function createFrame(host, { onExpand, margin = 48, gapPercent = 7 } = {}
   }
 
   function destroy() {
+    destroyed = true;
     observer.disconnect(); // View.destroy (:410-412) unobserves; we also drop
     iframe.remove(); // the iframe and wrapper outright — the paginator
     element.remove(); // replaces the whole view between sections (:659-669)

@@ -9,8 +9,7 @@
 // pdf.js/build/generic/web/viewer.css and writes src/assets/viewer.css
 // (run after `pnpm viewer:build`; the gulp task overrideStyle then copies
 // it over dist). Optional args [input] [output] rewrite an arbitrary CSS
-// file against the same data-dom-id set — used by vendor-pdfjskit.mjs for
-// the vendored theme layer.
+// file against the same data-dom-id set.
 
 const fs = require("fs");
 const path = require("path");

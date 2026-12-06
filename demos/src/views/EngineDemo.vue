@@ -53,22 +53,32 @@ const open = async (format, source) => {
   } catch {
     /* corrupt storage falls through to start */
   }
-  await ensureEngine(format);
-  engine = await openDocument(source, { format });
-  engine.on("relocate", (pos) => persist(format, pos));
-  // Chrome wraps the host BEFORE the engine mounts into it: engines that
-  // measure the host during first layout (the paginator) must see their
-  // final geometry. poll:false keeps the demo on the pure event path (both
-  // first-party engines emit relocate).
-  shell = createShell(engine, { host: host.value, poll: false });
-  await engine.mount(host.value);
-  // docId guard: a saved position from a DIFFERENT book of the same format
-  // must not be restored (its CFI cannot resolve here — Location.docId
-  // exists for exactly this)
-  const fresh = await engine.getPosition();
-  const sameDoc = !last?.pos?.docId || !fresh.docId || last.pos.docId === fresh.docId;
-  if (last?.fmt === format && last.pos && sameDoc) {
-    await engine.goTo(coerceLocation(last.pos) ?? { version: 1, percentage: 0 });
+  try {
+    await ensureEngine(format);
+    engine = await openDocument(source, { format });
+    engine.on("relocate", (pos) => persist(format, pos));
+    // Chrome wraps the host BEFORE the engine mounts into it: engines that
+    // measure the host during first layout (the paginator) must see their
+    // final geometry. poll:false keeps the demo on the pure event path (both
+    // first-party engines emit relocate).
+    shell = createShell(engine, { host: host.value, poll: false });
+    await engine.mount(host.value);
+    // docId guard: a saved position from a DIFFERENT book of the same format
+    // must not be restored (its CFI cannot resolve here — Location.docId
+    // exists for exactly this)
+    const fresh = await engine.getPosition();
+    const sameDoc = !last?.pos?.docId || !fresh.docId || last.pos.docId === fresh.docId;
+    if (last?.fmt === format && last.pos && sameDoc) {
+      await engine.goTo(coerceLocation(last.pos) ?? { version: 1, percentage: 0 });
+    }
+    status.value = `已加载：${format.toUpperCase()}`;
+  } catch (err) {
+    // 失败时清掉半初始化的 engine/shell，避免残留监听和悬空 host
+    engine?.destroy();
+    shell?.destroy();
+    engine = null;
+    shell = null;
+    status.value = `加载失败：${err?.message ?? err}`;
   }
 };
 

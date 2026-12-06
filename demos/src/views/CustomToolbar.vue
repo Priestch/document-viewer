@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, shallowRef } from "vue";
+import { onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { injectApp } from "../examples/custom-toolbar.js";
 
 const el$ = ref(null);
@@ -15,8 +15,13 @@ onMounted(function () {
   });
 });
 
+onBeforeUnmount(function () {
+  app$.value?.testingClose();
+  app$.value = null;
+});
+
 function toggleOutline() {
-  app$.value.pdfSidebar.toggle();
+  app$.value?.viewsManager?.toggle();
 }
 
 function goPrevPage() {
@@ -120,7 +125,30 @@ function updatePageNumber(evt) {
   height: calc(100% - 47px);
 }
 
-:deep(.toolbar) {
+:deep(.toolbarContainer),
+:deep([data-dom-id="toolbarViewer"]) {
+  height: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+
+:deep(
+    .toolbarContainer
+      :is(
+        .toolbarButton,
+        .toolbarField,
+        .toolbarLabel,
+        .toolbarSeparator,
+        .scaleSelectContainer
+      ):not(
+        :is(.viewsManager, .findbar, .doorHanger, .doorHangerRight, .menu, .secondaryToolbar) *
+      )
+  ) {
+  display: none;
+}
+
+:deep(.loadingBar) {
   display: none;
 }
 
@@ -129,11 +157,11 @@ function updatePageNumber(evt) {
 }
 
 :deep(.viewerContainer),
-:deep(.sidebarContainer) {
+:deep(.viewsManager) {
   top: 0;
 }
 
-:deep(.thumbnailView) {
+:deep(.thumbnailsView) {
   width: 100%;
 }
 </style>

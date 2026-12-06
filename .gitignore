@@ -126,6 +126,3 @@ website/.vitepress/cache
 # Added by cargo
 
 /target
-
-# upstream PdfJsKit dist for the skin-compare page (fetched by demos/scripts/fetch-pdfjskit.mjs)
-demos/public/pdfjskit/

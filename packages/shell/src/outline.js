@@ -116,7 +116,14 @@ export function mountOutline({ engine, body, toolbar, onNavigate, onExternalHref
     panel.hidden = false;
     if (!outline) {
       outline = await engine.getOutline();
-      renderItems(outline, panel);
+      if (outline?.length) {
+        renderItems(outline, panel);
+      } else {
+        const empty = document.createElement("p");
+        empty.className = "dk-shell-outline-empty";
+        empty.textContent = "No outline";
+        panel.append(empty);
+      }
     }
     panel.querySelector("button")?.focus();
   };

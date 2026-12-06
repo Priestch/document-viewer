@@ -69,6 +69,20 @@ export function bindReaderShell(container, { signal, app } = {}) {
   let kit = null;
   if (app) {
     kit = mountAppShellKit({ app, root, chrome, signal });
+    // The host may drive theme through the app handle (mirrors the engine
+    // path, where setTheme rides the engine's chrome).
+    if (typeof kit.setTheme === "function") {
+      app.setTheme = kit.setTheme;
+      signal?.addEventListener(
+        "abort",
+        () => {
+          if (app.setTheme === kit.setTheme) {
+            delete app.setTheme;
+          }
+        },
+        { once: true }
+      );
+    }
   }
 
   return (state) => {

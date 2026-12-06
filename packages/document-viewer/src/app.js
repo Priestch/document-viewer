@@ -3,11 +3,16 @@ import { ViewerApplication, PDFPrintServiceFactory } from "./default_app.js";
 import { bindExternalService, bindPrintServiceFactory } from "./external_service.js";
 import { TouchManager } from "../pdf.js/src/display/touch_manager.js";
 import { shadow } from "pdfjs-lib";
+import { ProgressBar } from "../pdf.js/web/ui_utils.js";
 import { bindReaderShell } from "./reader_shell.js";
 
 class PDFViewerApplication extends ViewerApplication {
   constructor(appOptions) {
     super();
+    // SPA hash routes (e.g. #/custom-toolbar) are not PDF destinations.
+    if (typeof this.initialBookmark === "string" && this.initialBookmark.startsWith("/")) {
+      this.initialBookmark = "";
+    }
     this.appOptions = appOptions;
     this.helper = createHelper(this);
 
@@ -28,9 +33,53 @@ class PDFViewerApplication extends ViewerApplication {
     return super.run(config, validateFileURL);
   }
 
-  _parseHashParams() {
-    const { loadFakeWorker } = this.helper;
-    return super._parseHashParams(loadFakeWorker);
+  get loadingBar() {
+    const barElement = this.appConfig?.appContainer?.querySelector(
+      '[data-dom-id="loadingBar"], #loadingBar'
+    );
+    const bar = barElement ? new ProgressBar(barElement) : null;
+    return shadow(this, "loadingBar", bar);
+  }
+
+  _hideViewBookmark() {
+    // Mirror default_app.js, but scope the lookup to this app's container
+    // instead of document (multiple viewers per page).
+    const { secondaryToolbar } = this.appConfig ?? {};
+    secondaryToolbar?.viewBookmarkButton?.classList.add("hidden");
+    if (secondaryToolbar?.presentationModeButton?.classList.contains("hidden")) {
+      const separator = this.appConfig?.appContainer?.querySelector(
+        '[data-dom-id="viewBookmarkSeparator"], #viewBookmarkSeparator'
+      );
+      separator?.classList.add("hidden");
+    }
+  }
+
+  async _initializeViewerComponents() {
+    await super._initializeViewerComponents();
+    if (
+      this.appConfig.annotationEditorParams &&
+      this.appOptions.get("annotationEditorMode") === -1
+    ) {
+      for (const id of ["editorModeButtons", "editorModeSeparator"]) {
+        this.appConfig.appContainer
+          ?.querySelector(`[data-dom-id="${id}"], #${id}`)
+          ?.classList.add("hidden");
+      }
+    }
+  }
+
+  async testingClose() {
+    await super.testingClose();
+    this._onClose?.();
+  }
+
+  async _parseHashParams() {
+    const hash = document.location.hash.substring(1);
+    // Ignore SPA hash routes (e.g. #/ or #/custom-toolbar).
+    if (hash.startsWith("/")) {
+      return;
+    }
+    return super._parseHashParams(this.helper.loadFakeWorker);
   }
 
   bindEvents() {
@@ -220,12 +269,32 @@ class PDFViewerApplication extends ViewerApplication {
     window.addEventListener("click", onClick.bind(this), {
       signal,
     });
-    window.addEventListener("keydown", onKeyDown.bind(this), {
-      signal,
-    });
-    window.addEventListener("keyup", onKeyUp.bind(this), {
-      signal,
-    });
+    window.addEventListener(
+      "keydown",
+      (evt) => {
+        // Only the active app handles a key press when multiple viewers
+        // live on the same page.
+        if (this._isKeyboardActive && !this._isKeyboardActive()) {
+          return;
+        }
+        onKeyDown.call(this, evt);
+      },
+      {
+        signal,
+      }
+    );
+    window.addEventListener(
+      "keyup",
+      (evt) => {
+        if (this._isKeyboardActive && !this._isKeyboardActive()) {
+          return;
+        }
+        onKeyUp.call(this, evt);
+      },
+      {
+        signal,
+      }
+    );
     window.addEventListener(
       "resize",
       () => {
@@ -240,9 +309,13 @@ class PDFViewerApplication extends ViewerApplication {
     window.addEventListener(
       "hashchange",
       () => {
+        const hash = document.location.hash.substring(1);
+        if (!hash || hash.startsWith("/")) {
+          return;
+        }
         eventBus.dispatch("hashchange", {
           source: window,
-          hash: document.location.hash.substring(1),
+          hash,
         });
       },
       {

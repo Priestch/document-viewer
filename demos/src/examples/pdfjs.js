@@ -8,9 +8,7 @@ const appOptions = {
   resourcePath: "./document-viewer",
   disableCORSCheck: true,
   disableAutoSetTitle: true,
-  appOptions: {
-    enableHighlightEditor: true,
-  },
+  appOptions: {},
 };
 
 function injectApp(el) {

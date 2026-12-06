@@ -552,7 +552,11 @@ function main() {
       // (transform:html strips ids for multi-viewer support). transform:css
       // rewrites #id selectors to [data-dom-id="id"] against the current
       // template — a plain copy leaves every id rule unmatched (blank
-      // toolbar icons, unpositioned viewer container; 2026-10-11).
+      // toolbar icons, unpositioned viewer container; 2026-10-11). Re-run
+      // viewer:build after the transform so gulp's overrideStyle concatenates
+      // the freshly transformed viewer.css with the shell styles — a plain
+      // cp over dist would wipe shell.css + theme.css + reader_shell.css
+      // out of the bundled viewer.css.
       runCommand({
         step: "sync-override-viewer-css",
         command: "pnpm",
@@ -560,12 +564,9 @@ function main() {
         steps,
       });
       runCommand({
-        step: "apply-override-viewer-css-to-dist",
-        command: "cp",
-        args: [
-          "packages/document-viewer/src/assets/viewer.css",
-          "packages/document-viewer/dist/generic/web/viewer.css",
-        ],
+        step: "rebuild-viewer-with-override-css",
+        command: "pnpm",
+        args: ["viewer:build"],
         steps,
       });
       runCommand({

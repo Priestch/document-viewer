@@ -102,25 +102,29 @@ function runSmoke(options) {
     detail: "expected shell.css + reader_shell.css appended to the native stylesheet",
   });
 
-  // Vendored PdfJsKit theme wiring: the scoped skin and its icon/font urls,
-  // with every referenced asset actually present in dist.
+  // Legacy vendored PdfJsKit skin must stay removed, and all relative asset
+  // URLs referenced in viewer.css must exist in dist/generic/web/.
   if (exists(viewerCssPath)) {
-    const themeOk =
-      checkFileContains(viewerCssPath, ".viewer-skin") &&
-      checkFileContains(viewerCssPath, "url(fonts/inter/InterVariable.woff2)");
-    const missing = [];
     const viewerCssContents = fs.readFileSync(viewerCssPath, "utf-8");
+    const noLegacyRefs =
+      !viewerCssContents.includes(".viewer-skin") &&
+      !viewerCssContents.includes("InterVariable") &&
+      !exists(path.join(webDir, "icons")) &&
+      !exists(path.join(webDir, "fonts"));
+    const missing = [];
     for (const m of viewerCssContents.matchAll(
-      /url\(["']?(icons\/[\w.-]+|fonts\/[\w/.-]+)["']?\)/g
+      /url\(["']?((?:images|icons|fonts)\/[\w/.-]+\.(?:svg|woff2|png|gif|webp))["']?\)/g
     )) {
       if (!exists(path.join(webDir, m[1]))) {
         missing.push(m[1]);
       }
     }
     checks.push({
-      name: "vendored PdfJsKit skin is wired and its assets resolve",
-      ok: themeOk && missing.length === 0,
-      detail: missing.length
+      name: "PdfJsKit assets removed and viewer.css relative assets resolve",
+      ok: noLegacyRefs && missing.length === 0,
+      detail: !noLegacyRefs
+        ? "found legacy .viewer-skin, InterVariable, icons/, or fonts/ artifacts"
+        : missing.length
         ? `missing assets referenced by viewer.css: ${missing.join(", ")}`
         : undefined,
     });
@@ -141,7 +145,8 @@ function runSmoke(options) {
         ok:
           checkFileContains(appBundlePath, "dk-shell-title") &&
           checkFileContains(appBundlePath, "dkTheme") &&
-          checkFileContains(appBundlePath, "reader-shell-tools-toggle"),
+          checkFileContains(appBundlePath, "dk-shell-menu-toggle") &&
+          checkFileContains(appBundlePath, "dk-shell-rail-toggle"),
         detail: "expected the bundled shell modules + decorated template in the viewer bundle",
       },
       {
@@ -296,7 +301,10 @@ function runContractChecks() {
       // The :is(#foo, [data-dom-id="foo"]) form is the expected rewrite
       // (it preserves id-level specificity); anything else still targeting
       // a template id via bare #foo never matches the embedded DOM.
-      const stripped = overrideCss.replace(/:is\(#[\w-]+, \[data-dom-id="[\w-]+"\]\)/g, "");
+      const stripped = overrideCss.replace(
+        /:is\(\s*#[\w-]+,\s*\[data-dom-id="[\w-]+"\]\s*\)/g,
+        ""
+      );
       const bare = templateIds.filter((id) => new RegExp(`#${id}\\b`).test(stripped));
       checks.push({
         name: "override viewer.css rewrites template ids to data-dom-id",

@@ -31,14 +31,15 @@ const svg = (name) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 
 /** Tool vocabulary: icon, label, and which property fields apply. */
-const TOOL_META = /** @type {Record<string, {label: string, props: string[]}>} */ ({
-  highlight: { label: "Highlight", props: ["color", "thickness"] },
-  freetext: { label: "Text", props: ["color", "size"] },
-  ink: { label: "Draw", props: ["color", "thickness", "opacity"] },
-  stamp: { label: "Image", props: [] },
-  signature: { label: "Signature", props: [] },
-  comment: { label: "Comment", props: [] },
-});
+const TOOL_META =
+  /** @type {Record<string, {label: string, props: string[], action?: string}>} */ ({
+    highlight: { label: "Highlight", props: ["color", "thickness"] },
+    freetext: { label: "Text", props: ["color", "size"] },
+    ink: { label: "Draw", props: ["color", "thickness", "opacity"] },
+    stamp: { label: "Image", props: [], action: "Add image" },
+    signature: { label: "Signature", props: [] },
+    comment: { label: "Comment", props: [] },
+  });
 
 const SWATCHES = ["#f2c94c", "#7bd389", "#6fb6ff", "#ff8fa3"];
 const FIELD_LABELS = { color: "Color", thickness: "Thickness", opacity: "Opacity", size: "Size" };
@@ -167,12 +168,20 @@ export function mountAnnotationRail({ body, tools, engine, prefs, signal }) {
   };
 
   const renderProps = () => {
-    if (!activeTool || typeof engine.setAnnotationProps !== "function") {
+    const meta = activeTool ? TOOL_META[activeTool] : null;
+    if (
+      !activeTool ||
+      !meta ||
+      (meta.props.length === 0 && !meta.action) ||
+      typeof engine.setAnnotationProps !== "function"
+    ) {
       propsPanel.hidden = true;
       return;
     }
-    const meta = TOOL_META[activeTool];
     let html = `<h3>${meta.label}</h3>`;
+    if (meta.action) {
+      html += `<button type="button" class="dk-shell-rail-action" data-action="create">${meta.action}</button>`;
+    }
     for (const field of meta.props) {
       if (field === "color") {
         html += `<div class="dk-shell-rail-lbl">${
@@ -214,6 +223,11 @@ export function mountAnnotationRail({ body, tools, engine, prefs, signal }) {
 
   toggle.addEventListener("click", () => setOpen(!open), { signal });
   propsPanel.addEventListener("click", (event) => {
+    const actionEl = /** @type {HTMLElement} */ (event.target.closest("[data-action]"));
+    if (actionEl?.dataset.action === "create") {
+      engine.setAnnotationProps?.({ create: true });
+      return;
+    }
     const el = /** @type {HTMLElement} */ (event.target.closest("[data-field]"));
     if (el?.dataset.field === "color") {
       applyProps({ color: el.dataset.value });

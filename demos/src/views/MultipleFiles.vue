@@ -1,9 +1,17 @@
 <script setup>
 import { injectApps } from "../examples/multiple-files.js";
-import { onMounted } from "vue";
+import { onBeforeUnmount, onMounted } from "vue";
+
+const apps$ = [];
 
 onMounted(function () {
-  injectApps();
+  apps$.push(...injectApps());
+});
+
+onBeforeUnmount(function () {
+  for (const app of apps$) {
+    app?.testingClose();
+  }
 });
 </script>
 
@@ -36,7 +44,7 @@ onMounted(function () {
   float: left;
 }
 
-.thumbnailView {
+.thumbnailsView {
   width: 100%;
 }
 

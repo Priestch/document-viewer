@@ -20,8 +20,9 @@ const options2 = {
 };
 
 function injectApps() {
-  createViewerApp({ parent: document.getElementById("app1"), ...options1 });
-  createViewerApp({ parent: document.getElementById("app2"), ...options2 });
+  const app1 = createViewerApp({ parent: document.getElementById("app1"), ...options1 });
+  const app2 = createViewerApp({ parent: document.getElementById("app2"), ...options2 });
+  return [app1, app2];
 }
 
 export { injectApps };

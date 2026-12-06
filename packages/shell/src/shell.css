@@ -4,9 +4,8 @@
    content. pdf.js-template-specific overrides stay in @document-kits/viewer
    (reader_shell.css) and layer ON TOP of this file. */
 
-/* Palette/metrics mirror the PdfJsKit skin the pdf.js app path wears
-   (reader_shell.css is the reference: #f9f9fa toolbar over a #d4d4d7
-   canvas, dark #2a2a2e) so both chrome paths read as one product. */
+/* Chrome tokens: neutral light toolbar (#f9f9fa) over a mid-gray canvas
+   (#d4d4d7; dark canvas #2a2a2e) so all document engines read as one product. */
 .dk-shell {
   --dk-shell-surface: #f9f9fa;
   --dk-shell-canvas: #d4d4d7;
@@ -258,6 +257,8 @@
 .dk-shell-zoom .dk-shell-readout,
 .dk-shell-typo .dk-shell-readout {
   min-width: 72px;
+  width: auto;
+  white-space: nowrap;
   height: 28px;
   margin: 0 2px;
   padding: 0 6px 0 10px;
@@ -284,6 +285,7 @@
 .dk-shell-typo .dk-shell-readout svg {
   width: 14px;
   height: 14px;
+  flex: none;
   color: var(--dk-shell-muted);
 }
 
@@ -380,6 +382,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.dk-shell-outline-empty {
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--dk-shell-muted);
+  font-size: 12px;
 }
 
 .dk-shell-toolbar :is(button, select, input):focus-visible,
@@ -960,6 +969,24 @@
 .dk-shell-rail-lbl {
   font-size: 11px;
   color: var(--dk-shell-muted);
+}
+
+/* Action button (e.g. stamp's "Add image") — compact full-width trigger
+   below the panel heading. */
+.dk-shell-rail-action {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 6px;
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dk-shell-rail-action:hover {
+  background: var(--dk-shell-hover);
 }
 
 .dk-shell-swatch {

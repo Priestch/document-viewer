@@ -3,36 +3,19 @@
    here selects pdf.js internals; the generic chrome (tokens, header, status
    bar contents, theme) lives in packages/shell/src/shell.css. */
 
-/* pdf.js toolbar metrics (consumed by the viewerContainer insets below).
-   Heights follow the upstream PdfJsKit rhythm (their toolbar measures 37px:
-   button 32 + 2×2 padding + 1px border) — the mirror compare page is the
-   reference. Palette likewise matches their computed values: toolbar
-   #f9f9fa over a mid-gray #d4d4d7 canvas (dark: #2a2a2e). */
+/* pdf.js toolbar metrics (consumed by the viewerContainer insets below). */
 .reader-shell {
   --toolbar-height: 38px;
   --toolbar-horizontal-padding: 8px;
   --toolbar-vertical-padding: 2px;
-  /* Compare-page fidelity (vs upstream PdfJsKit computed values): mid-gray
-     canvas #d4d4d7 under a #f9f9fa toolbar. The dark-theme blocks in
-     shell.css outrank this (higher specificity), so dark keeps its token —
-     overridden right below. */
-  --dk-shell-canvas: #d4d4d7;
 }
 
-.reader-shell[data-dk-theme="dark"] {
-  --dk-shell-canvas: #2a2a2e;
-}
-
-@media (prefers-color-scheme: dark) {
-  .reader-shell:not([data-dk-theme="light"]) {
-    --dk-shell-canvas: #2a2a2e;
-  }
-}
-
-/* Palette bridge widened for the vendored theme: pdf.js surface vars follow
-   the --dk-shell-* tokens, so doorhangers/dialogs/fields/tree items flip
-   with data-dk-theme instead of tracking the OS scheme. */
+/* Palette bridge: upstream viewer.css defines surface/text vars via
+   light-dark() on :root, which tracks the OS scheme instead of data-dk-theme.
+   Re-bind them on .reader-shell so doorhangers, findbar, dialogs, fields,
+   and tree items follow --dk-shell-* tokens across light/dark/system. */
 .reader-shell {
+  --main-color: var(--dk-shell-text);
   --doorhanger-bg-color: var(--dk-shell-surface);
   --doorhanger-color: var(--dk-shell-text);
   --doorhanger-border-color: var(--dk-shell-line);
@@ -48,11 +31,31 @@
   --field-border-color: var(--dk-shell-line);
   --toolbar-border-color: var(--dk-shell-line);
   --toolbar-icon-opacity: 1;
+  --toolbar-icon-hover-bg-color: var(--dk-shell-text);
+  --button-hover-color: var(--dk-shell-hover);
+  --toggled-btn-color: var(--dk-shell-text);
+  --toggled-btn-bg-color: var(--dk-shell-accent-soft);
+  --dropdown-btn-bg-color: var(--dk-shell-hover);
+  --sidebar-toolbar-bg-color: var(--dk-shell-surface);
   --treeitem-color: var(--dk-shell-text);
   --treeitem-hover-color: var(--dk-shell-text);
   --treeitem-bg-color: var(--dk-shell-surface);
   --treeitem-selected-color: var(--dk-shell-text);
   --treeitem-selected-bg-color: var(--dk-shell-hover);
+  --find-highlight-color: rgb(255 212 0 / 0.38);
+  --find-highlight-active-color: rgb(255 140 0 / 0.55);
+  --toolbar-bg-color: var(--dk-shell-surface);
+  --toolbar-icon-bg-color: var(--dk-shell-text);
+}
+
+.reader-shell :is(#findbar, [data-dom-id="findbar"]),
+.reader-shell .dialog {
+  font-family: system-ui, sans-serif;
+}
+
+.reader-shell .textLayer .highlight {
+  --highlight-bg-color: var(--find-highlight-color);
+  --highlight-selected-bg-color: var(--find-highlight-active-color);
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell > .mainContainer {
@@ -73,8 +76,8 @@
    their positioning chain (the drawer opens below the shell toolbar, where
    the native row used to be). Controls moved to the shell chrome
    (app_shell.js bridges commands over the eventBus); keyboard-only native
-   entries (Ctrl+F, Ctrl+P) keep working. Id-prefixed to outrank the vendored
-   theme's own id-specificity rules. */
+   entries (Ctrl+F, Ctrl+P) keep working. Id-prefixed to outrank upstream
+   id-specificity rules. */
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
   :is(.toolbarContainer, [data-dom-id="toolbarContainer"]) {
   height: 0;
@@ -108,6 +111,24 @@
    — including when the RAIL activates it via switchannotationeditormode —
    so both parameter UIs showed at once. */
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(.toolbarViewerLeft, [data-dom-id="toolbarViewerLeft"])
+  > .toolbarButtonWithContainer:has(:is(#findbar, [data-dom-id="findbar"])) {
+  position: static;
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+  :is(#findbar, [data-dom-id="findbar"]) {
+  top: 4px;
+  inset-inline-start: auto;
+  inset-inline-end: 8px;
+  max-width: calc(100% - 16px);
+  border-radius: 8px;
+  border: 1px solid var(--dk-shell-line);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+  color: var(--dk-shell-text);
+}
+
+:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
   .toolbarContainer
   .editorParamsToolbar {
   display: none;
@@ -125,8 +146,7 @@
   display: none;
 }
 
-/* Flush sidebar per the upstream PdfJsKit look: pdf.js master floats it
-   as a rounded card (--sidebar-block-padding insets feed the viewsManager
+/* Flush left sidebar drawer: pdf.js master floats it as a rounded card (--sidebar-block-padding insets feed the viewsManager
    geometry; the open state adds a literal 8px inline offset). Zero the
    block padding at the root so the container calc collapses the gaps,
    and pin the open state flush to the left edge. */
@@ -313,43 +333,9 @@
   flex: 0 0 auto;
 }
 
-/* ---- icon unification ----
-   The theme wires 43 vars to its icon set, but elements their fork doesn't
-   have kept upstream pdf.js glyphs (sidebar toggle, viewsManager header and
-   view menu, comment buttons, message bars) — two visibly different icon
-   languages on one screen. Map the stragglers onto the vendored set; X-close
-   and spinner glyphs have no counterpart and stay upstream (low visibility).
-   :root-level vars are re-declared on .reader-shell (inheritance beats
-   :root); element-level ones ride the id-prefixed blocks beside their
-   upstream declarations. */
-.reader-shell {
-  --toolbarButton-viewsManagerToggle-icon: url(icons/grid-2.svg);
-  --comment-edit-button-icon: url(icons/pen.svg);
-  --comment-popup-edit-button-icon: url(icons/pen.svg);
-  --comment-popup-delete-button-icon: url(icons/trash-can.svg);
-  --message-bar-icon: url(icons/circle-exclamation.svg);
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#viewsManager, [data-dom-id="viewsManager"]) {
-  /* The selector trigger behaves like a <select>: its glyph mirrors the
-     checked dropdown item. Upstream leaves the var STATIC (always the
-     pages glyph); the :has() rules below make it follow aria-selected,
-     which views_manager.js maintains on the menu items. */
-  --views-manager-button-icon: url(icons/grid-2.svg);
-  --views-manager-button-arrow-icon: url(icons/chevron-down.svg);
-  --views-manager-add-file-button-icon: url(icons/circle-plus.svg);
-  --menuitem-thumbnailsView-icon: url(icons/grid-2.svg);
-  --menuitem-outlinesView-icon: url(icons/list-tree.svg);
-  --menuitem-layersView-icon: url(icons/layer-group.svg);
-  --menuitem-attachmentsView-icon: url(icons/paperclip-vertical.svg);
-  --current-outline-button-icon: url(icons/arrow-pointer.svg);
-}
-
-/* The mirror: declared on the selector container (the trigger's nearest
-   var-bearing ancestor — beats the #viewsManager-level default by
-   inheritance proximity, no specificity fight). Same glyph set as the
-   menu items, so the trigger and the checked item always read as one. */
+/* ViewsManager selector trigger mirror: upstream leaves --views-manager-button-icon
+   static (always the pages glyph); the :has() rules below make it follow
+   aria-selected, which views_manager.js maintains on the menu items. */
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
   :is(#viewsManager, [data-dom-id="viewsManager"])
   :is(#viewsManagerHeader, [data-dom-id="viewsManagerHeader"])
@@ -357,7 +343,7 @@
   :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"]):has(
     :is(#outlinesViewMenu, [data-dom-id="outlinesViewMenu"])[aria-selected="true"]
   ) {
-  --views-manager-button-icon: url(icons/list-tree.svg);
+  --views-manager-button-icon: url(images/toolbarButton-viewOutline.svg);
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
@@ -367,7 +353,7 @@
   :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"]):has(
     :is(#attachmentsViewMenu, [data-dom-id="attachmentsViewMenu"])[aria-selected="true"]
   ) {
-  --views-manager-button-icon: url(icons/paperclip-vertical.svg);
+  --views-manager-button-icon: url(images/toolbarButton-viewAttachments.svg);
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
@@ -377,12 +363,7 @@
   :is(#viewsManagerSelector, [data-dom-id="viewsManagerSelector"]):has(
     :is(#layersViewMenu, [data-dom-id="layersViewMenu"])[aria-selected="true"]
   ) {
-  --views-manager-button-icon: url(icons/layer-group.svg);
-}
-
-:is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
-  :is(#editorUndoBar, [data-dom-id="editorUndoBar"]) {
-  --message-bar-icon: url(icons/circle-exclamation.svg);
+  --views-manager-button-icon: url(images/toolbarButton-viewLayers.svg);
 }
 
 :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell[data-dk-theme="dark"]
@@ -452,33 +433,10 @@
   display: none !important;
 }
 
-/* ---- layout restoration over the vendored theme ----
-   The theme ships a grid mainContainer for its own toolbar-vertical /
-   toolbar-at-bottom / sidebarOpen variants (their fork's DOM — our
-   viewsManager fork never matches those). Our chrome (header prepended,
-   status appended, absolute viewerContainer insets) assumes the upstream
-   flow, so the structural declarations are re-asserted here at higher
-   specificity; the theme keeps contributing controls/icons/typography. */
-.reader-shell :is(#mainContainer, [data-dom-id="mainContainer"]) {
-  display: block;
-  width: auto;
-}
-
-.reader-shell :is(#mainContainer, [data-dom-id="mainContainer"]) .toolbar {
-  grid-area: unset;
-  position: static;
-  width: auto;
-}
-
 .reader-shell :is(#viewerContainer, [data-dom-id="viewerContainer"]):not(.pdfPresentationMode) {
-  grid-area: unset;
-  margin-inline-start: 0;
   inset-inline: 0;
 }
 
-/* Re-assert the viewsManager shift the theme's grid/margin layout would
-   have swallowed (upstream expresses it at (1,1,0); ours must outrank the
-   inset-inline reset above while mirroring its semantics). */
 .reader-shell.viewsManagerOpen
   :is(#viewerContainer, [data-dom-id="viewerContainer"]):not(.pdfPresentationMode) {
   inset-inline-start: var(--viewsManager-width, 0);

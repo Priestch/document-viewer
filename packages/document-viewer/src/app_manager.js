@@ -326,6 +326,10 @@ function createViewerApp(options) {
 
   // set disablePreferences to enable custom appOptions work
   viewerOptions.set("disablePreferences", true);
+  // Embedded viewers must not hijack window.history / popstate from host SPAs.
+  if (appOptions.disableHistory === undefined) {
+    viewerOptions.set("disableHistory", true);
+  }
 
   const localeUrl = `${resourcePath}/web/locale/locale.json`;
   injectLocaleResource(localeUrl);
@@ -333,6 +337,12 @@ function createViewerApp(options) {
   const app = new PDFViewerApplication(viewerOptions);
 
   app._pluginManager = pluginManager;
+  app._isKeyboardActive = () => activeApp === app;
+  app._onClose = () => {
+    if (activeApp === app) {
+      activeApp = null;
+    }
+  };
 
   activeApp = app;
 
@@ -391,22 +401,22 @@ export function initManager(events) {
       };
 
       app.initializedPromise.then(() => {
+        const opts = { signal: app._windowAbortController?.signal };
         events.forEach((name) => {
-          app.appConfig.viewsManager.outerContainer.addEventListener(name, () => {
-            debounceHandler(app);
-          });
+          app.appConfig.viewsManager.outerContainer.addEventListener(
+            name,
+            () => {
+              debounceHandler(app);
+            },
+            opts
+          );
         });
       });
     },
     activateApp(app) {
-      if (activeApp === app) {
-        return;
-      }
-      if (activeApp) {
-        window.removeEventListener("keydown", activeApp.helper.webViewerKeyDown);
-      }
+      // app.js already binds its own window keydown listener (AbortController
+      // signal + _isKeyboardActive guard); just track the active app here.
       activeApp = app;
-      window.addEventListener("keydown", activeApp.helper.webViewerKeyDown);
     },
   };
 
@@ -422,7 +432,7 @@ function getActiveApp() {
 }
 
 function createApp(options) {
-  const appManager = initManager(["mousemove", "click", "mousedown", "touchstart"]);
+  const appManager = initManager(["mousemove", "click", "mousedown", "touchstart", "focusin"]);
 
   return appManager.createApp(options);
 }

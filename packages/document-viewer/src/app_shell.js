@@ -136,6 +136,13 @@ export function createAppShellEngine(app) {
       bus.dispatch("switchannotationeditormode", { mode });
     },
     setAnnotationProps(patch) {
+      if (patch?.create === true && activeTool === "stamp") {
+        bus.dispatch("switchannotationeditorparams", {
+          type: AnnotationEditorParamsType.CREATE,
+          value: undefined,
+        });
+        return;
+      }
       for (const [key, value] of Object.entries(patch ?? {})) {
         const type = PARAM_ROUTES[key]?.[activeTool];
         if (type !== undefined) {
@@ -382,6 +389,7 @@ export function mountAppShellKit({ app, root, chrome, signal }) {
   );
 
   return {
+    setTheme: chrome.setTheme,
     // Display-only sync for state the app reports on its own (page turns,
     // zoom via Ctrl+wheel/pinch/auto-fit). Never re-issues commands.
     mirror: (() => {

@@ -113,6 +113,10 @@ export function createPdfEngine(options = {}) {
   let pagesReady = Promise.resolve();
   /** Scale captured right after pagesinit — the 1.0 zoom reference. */
   let baseScale = 1;
+  /** True once pagesinit settled (mount's pagesReady resolved). */
+  let pagesSettled = false;
+  /** A zoom requested before pagesSettled; applied on settle. */
+  let pendingZoom = null;
   /** @type {((state: AnnotationState) => void)[]} */
   const annotationStateListeners = [];
   /** @type {AnnotationState} */
@@ -274,7 +278,13 @@ export function createPdfEngine(options = {}) {
       });
       pdfViewer.setDocument(pdfDocument);
       await pagesReady;
+      pagesSettled = true;
       baseScale = pdfViewer.currentScale;
+      if (pendingZoom != null) {
+        const m = pendingZoom;
+        pendingZoom = null;
+        pdfViewer.currentScale = baseScale * m;
+      }
       // pdf.js does not reliably dispatch "pagechanging" for the initial
       // page during setDocument — emit the mount-time position explicitly
       // (contract: one relocate after mount establishes the initial
@@ -334,14 +344,20 @@ export function createPdfEngine(options = {}) {
 
     /** Zoom by multiplier (1.0 = the scale captured after pagesinit). */
     async setZoom(multiplier) {
-      if (!pdfViewer) {
-        throw new Error("PdfEngine: mount() before setZoom()");
-      }
       const m = Math.min(3, Math.max(0.5, Number(multiplier) || 1));
+      if (!pdfViewer || !pagesSettled) {
+        // Pre-pagesinit the viewer has no page views yet — park the request
+        // and apply it against the settled baseScale in mount().
+        pendingZoom = m;
+        return;
+      }
       pdfViewer.currentScale = baseScale * m;
     },
 
     async getZoom() {
+      if (!pagesSettled) {
+        return pendingZoom ?? 1;
+      }
       return baseScale ? (pdfViewer?.currentScale ?? baseScale) / baseScale : 1;
     },
 
@@ -399,6 +415,13 @@ export function createPdfEngine(options = {}) {
     setAnnotationProps(patch) {
       // Semantic keys → pdf.js params for the ACTIVE tool; keys meaningless
       // to it are ignored (the contract lets hosts send superset patches).
+      if (patch?.create === true && activeTool === "stamp") {
+        eventBus?.dispatch("switchannotationeditorparams", {
+          type: AnnotationEditorParamsType.CREATE,
+          value: undefined,
+        });
+        return;
+      }
       const routes = {
         color: {
           highlight: AnnotationEditorParamsType.HIGHLIGHT_COLOR,
@@ -472,6 +495,8 @@ export function createPdfEngine(options = {}) {
       activeTool = null;
       pendingToolMode = null;
       baseScale = 1;
+      pagesSettled = false;
+      pendingZoom = null;
     },
   };
 

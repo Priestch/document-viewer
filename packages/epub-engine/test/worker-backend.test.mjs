@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createWorkerBackend } from "../src/worker_backend.js";
+import { createWorkerBackend } from "../src/worker_backends.js";
 import { createZipSource } from "../src/pipeline/zip-source.js";
 import { parseMobi, prepareMobi } from "../src/pipeline/mobi.js";
 

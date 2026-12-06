@@ -7,7 +7,7 @@
 //   - rect mapper (RTL/vertical)  :901-918 #getRectMapper, paginated branch
 
 const { SHOW_ELEMENT, SHOW_TEXT, SHOW_CDATA_SECTION, FILTER_ACCEPT, FILTER_REJECT, FILTER_SKIP } =
-  NodeFilter;
+  typeof NodeFilter !== "undefined" ? NodeFilter : {};
 
 const filter = SHOW_ELEMENT | SHOW_TEXT | SHOW_CDATA_SECTION;
 

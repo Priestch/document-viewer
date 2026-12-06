@@ -1,17 +1,13 @@
-// MobiEngine — the "mobi" DocumentEngine (MOBI/KF8/AZW3), reusing the
-// pipeline's paginator and the shared book-engine factory (epub_engine.js).
-// Only the backend differs: the book is assembled by pipeline/mobi.js (the
-// foliate-js MOBI parser ported to our book model) instead of the zip
-// pipeline. Rendering, navigation, text extraction and typography are the
-// exact same code paths as EPUB — the unified-document-model principle
-// (unification at the model/interface layer, not the rendering layer).
+// MobiEngine — the "mobi" DocumentEngine (MOBI/KF8/AZW3) over its own
+// isolated MOBI worker (`./worker/mobi-worker.js`).
 
 import { unzlibSync } from "fflate";
 
-import { sourceToBytes } from "./book_backend.js";
-import { parseMobi } from "./pipeline/mobi.js";
-import { createBookEngine } from "./epub_engine.js";
-import { createWorkerBackend } from "./worker_backend.js";
+import { sourceToBytes } from "./source.js";
+import { parseMobi, assembleMobiBook } from "./pipeline/mobi.js";
+import { prebuiltURL } from "./pipeline/resources.js";
+import { createBookEngine } from "./book_engine.js";
+import { createFormatWorkerBackend, dedupe } from "./worker_backend.js";
 
 /**
  * @typedef {import("@document-kits/engine-core").DocumentEngine} DocumentEngine
@@ -24,10 +20,10 @@ const MOBI_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   delivery: "dom",
   reflow: true,
   textStyle: true,
-  outline: true, // TOC from the INDX records (KF8) / guide (MOBI6)
+  outline: true,
   annotationEditing: false,
-  tts: false, // no CFI-anchored ranges; text anchors are a later phase
-  zoom: false, // typography via setStyle is the size control; zoom would fight it
+  tts: false,
+  zoom: false,
 });
 
 /**
@@ -55,24 +51,57 @@ export function createMobiBackend() {
 }
 
 /**
+ * Build the MOBI worker backend (`./worker/mobi-worker.js`, fake-worker fallback).
+ * @param {object} [options]
+ * @param {"auto"|"worker"|"fake"} [options.mode]
+ */
+export function createMobiWorkerBackend({ mode = "auto" } = {}) {
+  return createFormatWorkerBackend({
+    format: "mobi",
+    mode,
+    createWorker: () =>
+      new Worker(new URL("./worker/mobi-worker.js", import.meta.url), { type: "module" }),
+    importWorker: () => import("./worker/mobi-worker.js"),
+    assembleSnapshot: async ({ snapshot, request, revokeRPC }) => {
+      const inflightSection = new Map();
+      const inflightResource = new Map();
+      const book = await assembleMobiBook({
+        kind: snapshot.kind,
+        snapshot,
+        sectionText: (index) =>
+          dedupe(inflightSection, index, () => request("sectionText", { index })),
+        resource: (key) =>
+          dedupe(inflightResource, key, () =>
+            request("resource", { key }).then(({ url, data, mime }) =>
+              url != null ? { data: prebuiltURL(url, revokeRPC), mime } : { data, mime }
+            )
+          ),
+      });
+      return { book };
+    },
+  });
+}
+
+/**
  * Build a MobiEngine.
  *
  * @param {object} [options]
  * @param {string} [options.height] CSS height for the mounted view
  *   (default "100%" of the container).
- * @param {import("./book_backend.js").BookBackend|"in-process"} [options]
- *   backend; defaults to the worker backend (record decompression and the
- *   KF8 skeleton/INDX parse in a worker, fake-worker fallback). Pass
- *   `"in-process"` for the all-main-thread pipeline (debug escape hatch).
+ * @param {import("./book_backend.js").BookBackend|"in-process"} [options.backend]
+ *   backend; defaults to the MOBI worker backend. Pass `"in-process"` for the
+ *   all-main-thread pipeline.
  * @returns {DocumentEngine}
  */
 export function createMobiEngine(options = {}) {
-  const { backend = createWorkerBackend({ format: "mobi" }), ...rest } = options;
+  const { backend: backendOpt, ...rest } = options;
+  const backend =
+    backendOpt === "in-process" ? createMobiBackend() : backendOpt ?? createMobiWorkerBackend();
   return createBookEngine({
     format: "mobi",
     capabilities: MOBI_CAPABILITIES,
     label: "MobiEngine",
-    backend: backend === "in-process" ? createMobiBackend() : backend,
+    backend,
     options: rest,
   });
 }

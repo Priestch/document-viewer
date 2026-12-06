@@ -12,7 +12,7 @@ import { createEpubEngine } from "./epub_engine.js";
 import { createCbzEngine, createCbzBackend } from "./cbz_engine.js";
 import { createFb2Engine, createFb2Backend } from "./fb2_engine.js";
 import { createMobiEngine, createMobiBackend } from "./mobi_engine.js";
-import { createWorkerBackend } from "./worker_backend.js";
+import { createWorkerBackend } from "./worker_backends.js";
 
 export {
   createEpubEngine,

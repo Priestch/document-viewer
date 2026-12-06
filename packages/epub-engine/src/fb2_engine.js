@@ -1,14 +1,10 @@
-// Fb2Engine — the "fb2" DocumentEngine (FictionBook, incl. zipped
-// .fb2.zip/.fbz — the container is sniffed by zip magic, not extension),
-// reusing the shared book-engine factory (epub_engine.js) over
-// pipeline/fb2.js (the foliate-js fb2.js port). The worker half is the byte
-// half (unzip + encoding-aware decode, one text snapshot); the DOMParser
-// conversion runs main-thread by red line.
+// Fb2Engine — the "fb2" DocumentEngine (FictionBook, incl. .fb2.zip/.fbz)
+// over its own isolated FB2 worker (`./worker/fb2-worker.js`).
 
-import { sourceToBytes } from "./book_backend.js";
-import { assembleFB2Book } from "./pipeline/fb2.js";
-import { createBookEngine } from "./epub_engine.js";
-import { createWorkerBackend } from "./worker_backend.js";
+import { sourceToBytes } from "./source.js";
+import { assembleFB2Book, makeFB2 } from "./pipeline/fb2.js";
+import { createBookEngine } from "./book_engine.js";
+import { createFormatWorkerBackend } from "./worker_backend.js";
 
 /**
  * @typedef {import("@document-kits/engine-core").DocumentEngine} DocumentEngine
@@ -21,10 +17,10 @@ const FB2_CAPABILITIES = /** @type {CapabilityFlags} */ ({
   delivery: "dom",
   reflow: true,
   textStyle: true,
-  outline: true, // TOC from the section titles (data-foliate-id anchors)
+  outline: true,
   annotationEditing: false,
-  tts: false, // no CFI-anchored ranges; text anchors are a later phase
-  zoom: false, // typography via setStyle is the size control; zoom would fight it
+  tts: false,
+  zoom: false,
 });
 
 /**
@@ -49,25 +45,43 @@ export function createFb2Backend() {
 }
 
 /**
+ * Build the FB2 worker backend (`./worker/fb2-worker.js`, fake-worker fallback).
+ * @param {object} [options]
+ * @param {"auto"|"worker"|"fake"} [options.mode]
+ */
+export function createFb2WorkerBackend({ mode = "auto" } = {}) {
+  return createFormatWorkerBackend({
+    format: "fb2",
+    mode,
+    createWorker: () =>
+      new Worker(new URL("./worker/fb2-worker.js", import.meta.url), { type: "module" }),
+    importWorker: () => import("./worker/fb2-worker.js"),
+    assembleSnapshot: async ({ snapshot }) => ({
+      book: await makeFB2(snapshot.text, { name: snapshot.name }),
+    }),
+  });
+}
+
+/**
  * Build an Fb2Engine.
  *
  * @param {object} [options]
  * @param {string} [options.height] CSS height for the mounted view
  *   (default "100%" of the container).
- * @param {import("./book_backend.js").BookBackend|"in-process"} [options]
- *   backend; defaults to the worker backend (unzip + decode in a worker,
- *   fake-worker fallback; the DOMParser conversion is main-thread either
- *   way). Pass `"in-process"` for the all-main-thread pipeline (debug
- *   escape hatch).
+ * @param {import("./book_backend.js").BookBackend|"in-process"} [options.backend]
+ *   backend; defaults to the FB2 worker backend. Pass `"in-process"` for
+ *   the all-main-thread pipeline.
  * @returns {DocumentEngine}
  */
 export function createFb2Engine(options = {}) {
-  const { backend = createWorkerBackend({ format: "fb2" }), ...rest } = options;
+  const { backend: backendOpt, ...rest } = options;
+  const backend =
+    backendOpt === "in-process" ? createFb2Backend() : backendOpt ?? createFb2WorkerBackend();
   return createBookEngine({
     format: "fb2",
     capabilities: FB2_CAPABILITIES,
     label: "Fb2Engine",
-    backend: backend === "in-process" ? createFb2Backend() : backend,
+    backend,
     options: rest,
   });
 }

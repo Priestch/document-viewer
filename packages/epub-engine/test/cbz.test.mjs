@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 
 import { assembleCbzBook, imageMime, pickComicPageFiles } from "../src/pipeline/cbz.js";
 import { createZipSource } from "../src/pipeline/zip-source.js";
-import { createWorkerBackend } from "../src/worker_backend.js";
+import { createWorkerBackend } from "../src/worker_backends.js";
 
 const FIXTURE = new URL("../../../demos/public/comic.cbz", import.meta.url);
 const fixtureBytes = readFileSync(FIXTURE);

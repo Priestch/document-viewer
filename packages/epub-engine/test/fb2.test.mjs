@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { zipSync } from "fflate";
 
 import { decodeFB2Text, hasZipMagic, selectFB2Entry } from "../src/pipeline/fb2.js";
-import { createWorkerBackend } from "../src/worker_backend.js";
+import { createWorkerBackend } from "../src/worker_backends.js";
 
 const FIXTURE = new URL("../../../demos/public/alice.fb2", import.meta.url);
 const fixtureBytes = readFileSync(FIXTURE);

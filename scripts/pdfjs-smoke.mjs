@@ -216,6 +216,20 @@ const CROSS_FORMAT_PATTERN =
 const ISOLATION_PATH_PATTERN =
   /(?:^|\/)(?:cbz|fb2|mobi)(?:_engine|-worker|\.js)|app\.js|pdf\.worker/;
 
+// The other formats' parser entry points — bundling any single format must
+// never pull these in.
+const WORKER_ISOLATION_PATTERN = /\b(?:assembleCbzBook|assembleFB2Book|prepareMobi)\b/;
+
+// Identifiers that must not appear in ANY file reachable from
+// dist/books/epub_engine.js: the other formats' parsers and engine
+// factories, plus the pdf worker. The code-split build names shared chunks
+// `index-<hash>.js`, so smuggled cross-format code would only be visible as
+// its exported identifiers — scan contents, not just file paths.
+const stripComments = (code) => code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+const EPUB_GRAPH_FORBIDDEN_PATTERN =
+  /\b(?:assembleCbzBook|assembleFB2Book|prepareMobi|createCbzEngine|createFb2Engine|createMobiEngine)\b|pdf\.worker/;
+
 // Unified-package smoke: @document-kits/viewer must be self-contained (no
 // workspace deps), expose the per-format subpaths, and build the matching
 // dist files. Only runs against a built dist.
@@ -292,20 +306,50 @@ function runUnifiedPackageChecks() {
     });
   }
 
+  // The standalone epub worker is one self-contained ES module: fflate and
+  // the MessageHandler are bundled inline (zero relative imports) and none
+  // of the other formats' parsers ride along.
+  const epubWorkerPath = path.join(distDir, "books/worker/epub-worker.js");
+  if (exists(epubWorkerPath)) {
+    const workerCode = fs.readFileSync(epubWorkerPath, "utf-8");
+    const relativeImports = [
+      ...workerCode.matchAll(/(?:from|import)\s*(["'])(\.{1,2}\/[^"']+)\1/g),
+    ].map((m) => m[2]);
+    const crossFormat = workerCode.match(WORKER_ISOLATION_PATTERN);
+    checks.push({
+      name: "epub worker bundle is self-contained (no imports, no cross-format parsers)",
+      ok: relativeImports.length === 0 && !crossFormat,
+      detail: relativeImports.length
+        ? `relative imports survived in the standalone worker: ${relativeImports.join(", ")}`
+        : crossFormat
+        ? `cross-format parser reference in epub worker: ${crossFormat[0]}`
+        : undefined,
+    });
+  }
+
   // Strict format isolation: walking static ESM imports from the epub
   // engine (plus its worker file, referenced as a string) must never reach
-  // cbz/fb2/mobi code, the pdf.js app bundle, or the pdf worker.
+  // cbz/fb2/mobi code, the pdf.js app bundle, or the pdf worker. Paths AND
+  // contents are checked: a shared chunk (`index-<hash>.js`) that smuggled
+  // cross-format code in would betray itself by its identifiers.
   const epubEnginePath = path.join(distDir, "books/epub_engine.js");
   if (exists(epubEnginePath)) {
     const graph = collectStaticImportGraph(epubEnginePath);
     const offenders = [...graph].filter((file) =>
       ISOLATION_PATH_PATTERN.test(path.relative(distDir, file).split(path.sep).join("/"))
     );
+    const contaminated = [...graph].filter((file) =>
+      EPUB_GRAPH_FORBIDDEN_PATTERN.test(stripComments(fs.readFileSync(file, "utf-8")))
+    );
     checks.push({
       name: "epub engine static import graph is isolated from other formats and pdf",
-      ok: offenders.length === 0,
+      ok: offenders.length === 0 && contaminated.length === 0,
       detail: offenders.length
         ? `cross-format modules reached from epub_engine.js: ${offenders
+            .map((f) => path.relative(ROOT_DIR, f))
+            .join(", ")}`
+        : contaminated.length
+        ? `forbidden identifiers reached from epub_engine.js in: ${contaminated
             .map((f) => path.relative(ROOT_DIR, f))
             .join(", ")}`
         : undefined,

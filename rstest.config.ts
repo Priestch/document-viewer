@@ -9,10 +9,12 @@ export default defineConfig({
   include: ["packages/{shell,document-viewer}/test/**/*.test.{js,ts}"],
   resolve: {
     alias: {
-      // The viewer build's webpack alias (pdf.js/gulpfile.mjs basicAlias) —
-      // mirrored here so tests can import viewer src modules (app_shell.js
-      // pulls the annotation-editor enums from it).
-      "pdfjs-lib": new URL("./packages/document-viewer/pdf.js/src/shared/util.js", import.meta.url)
+      // The viewer build's webpack alias (bin/gulpfile.template.js points
+      // pdfjs-lib at the package barrel src/pdf_js/index.js) — mirrored here
+      // by a lean stand-in, because the real barrel re-exports display/api.js
+      // whose import-time worker setup needs the build preprocessor symbol
+      // PDFJSDev (undefined under rstest). See test/pdfjs_lib.js.
+      "pdfjs-lib": new URL("./packages/document-viewer/test/pdfjs_lib.js", import.meta.url)
         .pathname,
     },
   },

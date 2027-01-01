@@ -2,7 +2,7 @@ import { PDFViewerApplication } from "./app.js";
 import { AppOptions } from "./application_options.js";
 import { injectLocaleResource } from "./utils";
 import getViewerTemplate from "./viewer_template";
-import { PluginManager, setActivePluginManager } from "./plugin_manager.js";
+import { PluginManager, bindPluginManager } from "./plugin_manager.js";
 
 let activeApp;
 let manager = null;
@@ -300,7 +300,6 @@ function createViewerApp(options) {
   } = options;
 
   const pluginManager = new PluginManager(plugins);
-  setActivePluginManager(pluginManager);
   const workerSrc = `${resourcePath}/build/pdf.worker.mjs`;
 
   const viewerOptions = new AppOptions();
@@ -357,6 +356,12 @@ function createViewerApp(options) {
   // Wire plugin lifecycle hooks
   app.initializedPromise
     .then(() => {
+      // Bind the plugin manager to this app's event bus — the routing key the
+      // annotation patch in plugin_manager.js looks builders up by. The bus
+      // only exists after the viewer components initialize, and this
+      // callback runs before run() gets to open(), so no annotation render
+      // can race the binding.
+      bindPluginManager(app.eventBus, pluginManager);
       pluginManager.initPlugins(app);
 
       app.eventBus._on("documentloaded", () => {

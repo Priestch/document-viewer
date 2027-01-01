@@ -27,6 +27,11 @@ const router = createRouter({
       component: () => import("../views/PluginAnnotations.vue"),
     },
     {
+      path: "/plugin-annotations-multiple",
+      name: "pluginAnnotationsMultiple",
+      component: () => import("../views/PluginAnnotationsMultiple.vue"),
+    },
+    {
       path: "/engine",
       name: "engineDemo",
       component: () => import("../views/EngineDemo.vue"),

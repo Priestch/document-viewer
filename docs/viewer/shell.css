@@ -1,0 +1,1340 @@
+/* @document-kits/shell — generic chrome tokens + styles.
+   Content colors and rendering remain engine-owned: the theme attribute
+   (data-dk-theme) lives on the shell root and must never leak into engine
+   content. pdf.js-template-specific overrides stay in @document-kits/viewer
+   (reader_shell.css) and layer ON TOP of this file. */
+
+/* Chrome tokens: neutral light toolbar (#f9f9fa) over a mid-gray canvas
+   (#d4d4d7; dark canvas #2a2a2e) so all document engines read as one product. */
+.dk-shell {
+  --dk-shell-surface: #f9f9fa;
+  --dk-shell-canvas: #d4d4d7;
+  --dk-shell-text: #1c1c1f;
+  --dk-shell-muted: #5b5b66;
+  --dk-shell-line: #cfcfd4;
+  --dk-shell-accent: #345dcc;
+  --dk-shell-accent-soft: #dfe6f5;
+  --dk-shell-hover: #e8e8ec;
+  --dk-shell-toolbar-height: 38px;
+  --dk-shell-status-height: 30px;
+  color-scheme: light;
+  color: var(--dk-shell-text);
+  font: 13px/1.4 system-ui, sans-serif;
+  container: dk-shell / inline-size;
+}
+
+@media (prefers-color-scheme: dark) {
+  .dk-shell:not([data-dk-theme="light"]) {
+    --dk-shell-surface: #2a2a2e;
+    --dk-shell-canvas: #1c1c1f;
+    --dk-shell-text: #e0e0e4;
+    --dk-shell-muted: #a0a0ab;
+    --dk-shell-line: #3f3f46;
+    --dk-shell-accent: #9ab7ff;
+    --dk-shell-accent-soft: #2e3a55;
+    --dk-shell-hover: #3a3a41;
+    color-scheme: dark;
+  }
+}
+
+.dk-shell[data-dk-theme="dark"] {
+  --dk-shell-surface: #2a2a2e;
+  --dk-shell-canvas: #1c1c1f;
+  --dk-shell-text: #e0e0e4;
+  --dk-shell-muted: #a0a0ab;
+  --dk-shell-line: #3f3f46;
+  --dk-shell-accent: #9ab7ff;
+  --dk-shell-accent-soft: #2e3a55;
+  --dk-shell-hover: #3a3a41;
+  color-scheme: dark;
+}
+
+/* Engine-path layout: toolbar / body / status as a flex column. The pdf.js
+   app path overrides this with its own mainContainer geometry. The root is
+   also the positioning context for the overflow menu and dialogs. */
+.dk-shell:has(> .dk-shell-body) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.dk-shell-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Stretch the host element the engine mounted into (hosts typically pass a
+   plain container; engines size themselves 100% of it). */
+.dk-shell-body > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.dk-shell-toolbar,
+.dk-shell-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  background: var(--dk-shell-surface);
+}
+
+/* Single top toolbar row — the same geometry the pdf.js app path's
+   toolbarContainer gets in reader_shell.css (38px, 8px inline padding).
+   Three-zone grid (mirrors pdf.js: navigation left, zoom centered, right
+   free) so the middle zone stays screen-centered regardless of zone widths. */
+.dk-shell-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: var(--dk-shell-toolbar-height);
+  flex: none;
+  padding-inline: 8px;
+  border-bottom: 1px solid var(--dk-shell-line);
+}
+
+/* Engine-bound controls (outline toggle / navigation) land here in reading
+   order; the end cluster holds the theme select at the far right. */
+.dk-shell-toolbar-start {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+}
+
+.dk-shell-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+  grid-column: 3;
+}
+
+/* No visible title row (matches the pdf.js app path) — the title stays
+   available to assistive tech. */
+.dk-shell-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dk-shell-theme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dk-shell-muted);
+}
+
+/* Scope control styling to shell-owned chrome (toolbar/status) so hosts
+   with their own toolbars (the pdf.js app path) keep their look. Buttons
+   are icon buttons (mockup .ib: borderless, hover fill); only text fields
+   (select/input) carry the boxed look. */
+.dk-shell-toolbar :is(select, input),
+.dk-shell-status :is(select, input) {
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.dk-shell-nav,
+.dk-shell-zoom,
+.dk-shell-typo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Zoom / typography groups sit in the toolbar's middle zone (mirrors the
+   pdf.js layout: navigation left, size centered, right free). */
+.dk-shell-zoom,
+.dk-shell-typo {
+  grid-column: 2;
+}
+
+/* Toolbar icon buttons — mockup .ib: 32×32 target, borderless, hover fill;
+   18px stroke icons. Applies to the outline/search/menu toggles too. */
+.dk-shell-nav button,
+.dk-shell-zoom button,
+.dk-shell-typo button,
+.dk-shell-toolbar .dk-shell-outline-toggle,
+.dk-shell-toolbar .dk-shell-search,
+.dk-shell-toolbar .dk-shell-menu-toggle {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dk-shell-nav button svg,
+.dk-shell-zoom button svg,
+.dk-shell-typo button svg,
+.dk-shell-toolbar .dk-shell-outline-toggle svg,
+.dk-shell-toolbar .dk-shell-search svg,
+.dk-shell-toolbar .dk-shell-menu-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dk-shell-nav button:hover,
+.dk-shell-zoom button:hover,
+.dk-shell-typo button:hover,
+.dk-shell-toolbar .dk-shell-outline-toggle:hover,
+.dk-shell-toolbar .dk-shell-search:hover,
+.dk-shell-toolbar .dk-shell-menu-toggle:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-zoom button[aria-expanded="true"],
+.dk-shell-typo button[aria-expanded="true"],
+.dk-shell-toolbar .dk-shell-outline-toggle[aria-expanded="true"],
+.dk-shell-toolbar .dk-shell-search[aria-expanded="true"],
+.dk-shell-toolbar .dk-shell-menu-toggle[aria-expanded="true"] {
+  background: var(--dk-shell-accent-soft);
+  color: var(--dk-shell-accent);
+}
+
+/* Zone divider after the leading panel toggle (mockup .sep). */
+.dk-shell-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  flex: none;
+  background: var(--dk-shell-line);
+}
+
+/* Page box — mockup .pg: "N / total" with a centered input sized to
+   --dk-jump-ch (3ch minimum, expanding for 4–5+ digit page counts) and a
+   muted tabular suffix (total arrives with the first location). */
+.dk-shell-pg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 2px;
+  color: var(--dk-shell-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dk-shell-pg .dk-shell-jump {
+  min-width: 44px;
+  width: calc(var(--dk-jump-ch, 3) * 1ch + 20px);
+  max-width: 96px;
+  flex: none;
+  height: 28px;
+  padding: 4px 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.dk-shell-pg .dk-shell-jump::-webkit-inner-spin-button,
+.dk-shell-pg .dk-shell-jump::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.dk-shell-pg-total {
+  white-space: nowrap;
+}
+
+/* Size readout — mockup .readout: boxed button (min 72px) carrying the
+   current zoom/font-size and a small caret; opens the mid popover.
+   Scoped .group .readout to outrank the icon-button rules above (a bare
+   .dk-shell-readout would lose to ".dk-shell-zoom button" and turn into
+   a grid, stacking the caret under the text). */
+.dk-shell-zoom .dk-shell-readout,
+.dk-shell-typo .dk-shell-readout {
+  min-width: 72px;
+  width: auto;
+  white-space: nowrap;
+  height: 28px;
+  margin: 0 2px;
+  padding: 0 6px 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 6px;
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dk-shell-zoom .dk-shell-readout:hover,
+.dk-shell-typo .dk-shell-readout:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-zoom .dk-shell-readout svg,
+.dk-shell-typo .dk-shell-readout svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--dk-shell-muted);
+}
+
+.dk-shell-readout-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dk-shell-pop-stepper {
+  display: none;
+}
+
+/* Typography step glyphs (A− / A+): the small/large "A" is the glyph. */
+.dk-shell-typo button span.s {
+  font-size: 12px;
+}
+
+.dk-shell-typo button span.l {
+  font-size: 17px;
+}
+
+/* Reserved search entry (capability not yet delivered): dashed outline
+   marks it as coming, distinct from live actions. */
+.dk-shell-toolbar .dk-shell-search.dk-shell-reserve {
+  border: 1px dashed var(--dk-shell-warn, #8f5410);
+  color: var(--dk-shell-warn, #8f5410);
+}
+
+/* Flex-child status bar (engine path). The pdf.js app path absolutely
+   positions the status bar against its own mainContainer instead. */
+.dk-shell:has(> .dk-shell-body) > .dk-shell-status {
+  flex: none;
+  height: var(--dk-shell-status-height);
+  padding-inline: 12px;
+  border-top: 1px solid var(--dk-shell-line);
+  color: var(--dk-shell-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dk-shell-progress {
+  flex: 1;
+  min-width: 20px;
+  max-width: 160px;
+  height: 4px;
+  accent-color: var(--dk-shell-accent);
+}
+
+.dk-shell-scale {
+  margin-inline-start: auto;
+}
+
+/* Outline panel — overlays the body (in-flow would resize the host and
+   re-trigger paginators' ResizeObserver relayout). */
+.dk-shell-outline {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: min(280px, 85%);
+  z-index: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+  background: var(--dk-shell-surface);
+  border-inline-end: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-outline[hidden] {
+  display: none;
+}
+
+.dk-shell-outline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dk-shell-outline ul ul {
+  padding-inline-start: 14px;
+}
+
+.dk-shell-outline-item {
+  display: block;
+  width: 100%;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--dk-shell-text);
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-shell-outline-item:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-outline-heading {
+  display: block;
+  padding: 8px 14px 4px;
+  color: var(--dk-shell-muted);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-shell-outline-empty {
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--dk-shell-muted);
+  font-size: 12px;
+}
+
+.dk-shell-toolbar :is(button, select, input):focus-visible,
+.dk-shell-status :is(button, select, input):focus-visible {
+  outline: 2px solid var(--dk-shell-accent);
+  outline-offset: 2px;
+}
+
+/* tabindex=-1 focus-return target */
+.dk-shell:focus-visible {
+  outline: 2px solid var(--dk-shell-accent);
+}
+
+/* ---- overflow (⋯) menu / shortcuts panel / immersive mode ----
+   (reader-chrome design: docs/design/reader-chrome.md). Unsaved-change
+   dots are green (#34c724) by design decision — a notice, not an alarm. */
+
+.dk-shell-menu-toggle {
+  position: relative; /* anchors the dirty dot */
+}
+
+.dk-shell-menu-toggle[data-dirty]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34c724;
+  box-shadow: 0 0 0 1px var(--dk-shell-surface);
+}
+
+.dk-shell-menu {
+  position: absolute;
+  top: calc(var(--dk-shell-toolbar-height) + 4px);
+  right: 8px;
+  z-index: 30010;
+  width: 248px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - var(--dk-shell-toolbar-height) - 16px);
+  overflow: auto;
+  padding: 4px;
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+
+.dk-shell-menu-group + .dk-shell-menu-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-menu-heading {
+  margin: 2px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dk-shell-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dk-shell-menu-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dk-shell-menu-item:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-menu-item.dk-shell-menu-dirty::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34c724;
+  translate: 0 -50%;
+}
+
+.dk-shell-menu-item.dk-shell-menu-dirty span {
+  padding-inline-start: 6px;
+}
+
+.dk-shell-menu-item kbd,
+.dk-shell-keys kbd {
+  font: 11px/1 ui-monospace, Menlo, monospace;
+  padding: 3px 5px;
+  border: 1px solid var(--dk-shell-line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--dk-shell-muted);
+  background: var(--dk-shell-surface);
+}
+
+/* Mid popover — anchored under the toolbar's center (the zoom/typography
+   readout's dropdown; mockup .pop.mid). Same surface as the ⋯ menu. */
+.dk-shell-pop {
+  position: absolute;
+  top: calc(var(--dk-shell-toolbar-height) + 4px);
+  z-index: 30010;
+  width: 276px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - var(--dk-shell-toolbar-height) - 16px);
+  overflow: auto;
+  padding: 4px;
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+
+.dk-shell-pop-mid {
+  left: 50%;
+  translate: -50% 0;
+  width: 248px;
+}
+
+.dk-shell-pop-grp {
+  display: grid;
+  gap: 1px;
+  padding: 4px 0;
+}
+
+.dk-shell-pop-grp + .dk-shell-pop-grp {
+  border-top: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-pop-grp h3 {
+  margin: 0;
+  padding: 6px 10px 3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dk-shell-muted);
+  letter-spacing: 0.1em;
+}
+
+.dk-shell-pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dk-shell-pop-item:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-pop-item kbd {
+  font: 11px/1 ui-monospace, Menlo, monospace;
+  color: var(--dk-shell-muted);
+}
+
+/* Preset grid (zoom / font sizes): 4-column box grid, tabular digits. */
+.dk-shell-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 6px;
+}
+
+.dk-shell-presets button {
+  padding: 5px 0;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dk-shell-presets button:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-presets button[aria-pressed="true"] {
+  border-color: var(--dk-shell-accent);
+  color: var(--dk-shell-accent);
+}
+
+/* Segmented option row (page layout / scrolling) inside the menu. */
+.dk-shell-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+}
+
+.dk-shell-seg {
+  display: inline-flex;
+  padding: 1px;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 7px;
+}
+
+.dk-shell-seg button {
+  border: 0;
+  background: none;
+  color: var(--dk-shell-muted);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.dk-shell-seg button[aria-pressed="true"] {
+  background: var(--dk-shell-accent-soft);
+  color: var(--dk-shell-accent);
+  font-weight: 500;
+}
+
+/* A disabled segment must LOOK disabled — otherwise it reads as a broken
+   button (e.g. an Outline tab on a document without an outline). */
+.dk-shell-seg button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Shortcuts panel (?): modal dialog + scrim over the whole shell. */
+.dk-shell-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30020;
+  background: rgb(10 14 18 / 0.32);
+}
+
+.dk-shell-keys {
+  position: absolute;
+  z-index: 30021;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 14px 16px 16px;
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.22);
+}
+
+.dk-shell-keys-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dk-shell-keys-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.dk-shell-keys-close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dk-shell-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dk-shell-keys-close:hover {
+  background: var(--dk-shell-hover);
+  color: var(--dk-shell-text);
+}
+
+.dk-shell-keys-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 24px;
+  margin-top: 10px;
+}
+
+.dk-shell-keys-grid h3 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dk-shell-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dk-shell-keys-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 2px;
+  font-size: 13px;
+}
+
+.dk-shell-keys-combo {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dk-shell-keys-foot {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--dk-shell-muted);
+}
+
+/* Status-bar shortcuts entry (chrome mounts it with shortcuts: true; the
+   generic status control styles above would box it — keep it a quiet text
+   button instead). */
+.dk-shell-status .dk-shell-keys-btn {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  height: auto;
+  color: var(--dk-shell-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.dk-shell-status .dk-shell-keys-btn:hover {
+  color: var(--dk-shell-text);
+}
+
+.dk-shell-status .dk-shell-keys-btn kbd {
+  font: 11px/1 ui-monospace, Menlo, monospace;
+  padding: 2px 4px;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 4px;
+}
+
+/* Mobile-only bottom-bar prev/next buttons (revealed at <= 640px). */
+.dk-shell-status .dk-shell-status-nav {
+  display: none;
+}
+
+/* Immersive mode: chrome slides out; peek restores it near the edges or
+   while anything inside the toolbar holds focus. */
+.dk-shell-toolbar,
+.dk-shell-status {
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+.dk-shell-imm .dk-shell-toolbar {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 20;
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dk-shell-imm .dk-shell-status {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dk-shell-imm.dk-shell-peek .dk-shell-toolbar,
+.dk-shell-imm.dk-shell-peek .dk-shell-status,
+.dk-shell-imm .dk-shell-toolbar:focus-within,
+.dk-shell-imm .dk-shell-status:focus-within {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dk-shell-imm.dk-shell-peek .dk-shell-toolbar,
+.dk-shell-imm.dk-shell-peek .dk-shell-status {
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+}
+
+/* ---- annotation rail (annotationEditing engines; design: reader-chrome) ----
+   One floating card at the right edge of the body: collapsed it is a single
+   46px toggle; expanded it grows to the tool column, vertically centered
+   (the wrapper's translateY(-50%) tracks the animated height, so the card
+   opens symmetrically around the middle). The property panel sits OUTSIDE
+   the card — the card clips its content for the height animation. */
+.dk-shell-rail {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 46px;
+  z-index: 6;
+  transform: translateY(-50%);
+  pointer-events: none;
+  --dk-rail-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dk-shell-rail-card {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  pointer-events: auto;
+  display: grid;
+  grid-template-rows: 46px minmax(0, 1fr);
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.16);
+  transition: height 0.36s var(--dk-rail-ease);
+}
+
+.dk-shell-rail.open .dk-shell-rail-card {
+  height: var(--h, 360px);
+}
+
+.dk-shell-rail-toggle {
+  width: 100%;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  grid-row: 1;
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s, color 0.2s;
+}
+
+.dk-shell-rail-toggle:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-rail.open .dk-shell-rail-toggle {
+  color: var(--dk-shell-accent);
+}
+
+.dk-shell-rail-toggle svg {
+  grid-area: 1 / 1; /* both state glyphs stack in one cell, crossfading */
+  width: 18px;
+  height: 18px;
+  transition: opacity 0.18s ease, transform 0.22s var(--dk-rail-ease);
+}
+
+.dk-shell-rail-toggle svg:last-child {
+  opacity: 0;
+  transform: scale(0.72);
+}
+
+.dk-shell-rail.open .dk-shell-rail-toggle svg:first-child {
+  opacity: 0;
+  transform: scale(0.72);
+}
+
+.dk-shell-rail.open .dk-shell-rail-toggle svg:last-child {
+  opacity: 1;
+  transform: none;
+}
+
+.dk-shell-rail-tools {
+  grid-row: 2;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 4px 0;
+  overflow: hidden;
+}
+
+.dk-shell-rail button {
+  border: 0;
+  background: none;
+  color: var(--dk-shell-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dk-shell-rail .dk-shell-rail-item {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  opacity: 0;
+  transform: scale(0.88);
+  transition: opacity 0.12s, transform 0.12s, background 0.15s, color 0.15s;
+}
+
+.dk-shell-rail .dk-shell-rail-item svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dk-shell-rail .dk-shell-rail-item:hover:not(:disabled) {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-rail .dk-shell-rail-item[aria-pressed="true"] {
+  background: var(--dk-shell-accent-soft);
+  color: var(--dk-shell-accent);
+}
+
+.dk-shell-rail .dk-shell-rail-item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dk-shell-rail.open .dk-shell-rail-item {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.2s, transform 0.28s var(--dk-rail-ease), background 0.15s, color 0.15s;
+  transition-delay: calc(var(--i) * 18ms + 80ms);
+}
+
+.dk-shell-rail hr.dk-shell-rail-item {
+  width: 22px;
+  height: 0;
+  margin: 3px 0;
+  border: 0;
+  border-top: 1px solid var(--dk-shell-line);
+}
+
+.dk-shell-rail button:focus-visible {
+  outline: 2px solid var(--dk-shell-accent);
+  outline-offset: 1px;
+}
+
+/* Property panel — anchored beside the active tool, outside the clipping card. */
+.dk-shell-rail-props {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: var(--top, 50px);
+  width: 208px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  pointer-events: auto;
+  background: var(--dk-shell-surface);
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 10px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.16);
+}
+
+.dk-shell-rail-props[hidden] {
+  display: none;
+}
+
+.dk-shell-rail-props h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dk-shell-rail-lbl {
+  font-size: 11px;
+  color: var(--dk-shell-muted);
+}
+
+/* Action button (e.g. stamp's "Add image") — compact full-width trigger
+   below the panel heading. */
+.dk-shell-rail-action {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--dk-shell-line);
+  border-radius: 6px;
+  background: var(--dk-shell-surface);
+  color: var(--dk-shell-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dk-shell-rail-action:hover {
+  background: var(--dk-shell-hover);
+}
+
+.dk-shell-swatch {
+  display: flex;
+  gap: 6px;
+}
+
+.dk-shell-swatch button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--dk-shell-surface);
+  outline: 1px solid var(--dk-shell-line);
+  cursor: pointer;
+}
+
+.dk-shell-swatch button[aria-pressed="true"] {
+  outline: 2px solid var(--dk-shell-accent);
+}
+
+.dk-shell-rail-props input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--dk-shell-accent);
+}
+
+.dk-shell-imm .dk-shell-rail {
+  display: none;
+}
+
+/* Compact / tablet / split-view tier: switch symmetric 3-column grid to flex
+   so large page counts never collide with the centered size group. */
+@container dk-shell (max-width: 760px) {
+  .dk-shell-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .dk-shell-toolbar-start,
+  .dk-shell-toolbar-end {
+    gap: 4px;
+  }
+
+  .dk-shell-sep {
+    margin: 0 2px;
+  }
+
+  .dk-shell-nav,
+  .dk-shell-zoom,
+  .dk-shell-typo {
+    gap: 2px;
+  }
+}
+
+/* Mobile tier: declutter top bar (outline + page jump on left, readout +
+   search + more on right), move prev/next to thumb-friendly bottom bar, and
+   dock menus/popovers as bottom sheets. Note: never query/style .dk-shell
+   itself inside @container dk-shell — set height tokens on .dk-shell > *. */
+@container dk-shell (max-width: 640px) {
+  .dk-shell > * {
+    --dk-shell-toolbar-height: 44px;
+    --dk-shell-status-height: 44px;
+  }
+
+  .dk-shell-toolbar {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .dk-shell-toolbar-start {
+    gap: 4px;
+    min-width: 0;
+    margin-inline-end: auto;
+  }
+
+  .dk-shell-toolbar-end {
+    gap: 2px;
+    flex: none;
+  }
+
+  .dk-shell-sep,
+  .dk-shell-nav .dk-shell-prev,
+  .dk-shell-nav .dk-shell-next,
+  .dk-shell-zoom .dk-shell-zoom-out,
+  .dk-shell-zoom .dk-shell-zoom-in,
+  .dk-shell-typo .dk-shell-typo-smaller,
+  .dk-shell-typo .dk-shell-typo-larger {
+    display: none;
+  }
+
+  .dk-shell-toolbar .dk-shell-outline-toggle,
+  .dk-shell-toolbar .dk-shell-search,
+  .dk-shell-toolbar .dk-shell-menu-toggle {
+    width: 36px;
+    height: 36px;
+  }
+
+  .dk-shell-pg {
+    gap: 4px;
+    margin: 0;
+  }
+
+  .dk-shell-pg .dk-shell-jump {
+    min-width: 40px;
+    width: calc(var(--dk-jump-ch, 3) * 1ch + 16px);
+    max-width: 86px;
+    height: 32px;
+    padding: 4px 5px;
+    font-size: 16px;
+  }
+
+  .dk-shell-pg-total {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dk-shell-zoom,
+  .dk-shell-typo {
+    flex: none;
+  }
+
+  .dk-shell-zoom .dk-shell-readout,
+  .dk-shell-typo .dk-shell-readout {
+    min-width: 0;
+    max-width: 88px;
+    height: 32px;
+    margin: 0;
+    padding: 0 6px 0 8px;
+  }
+
+  .dk-shell-status,
+  .dk-shell:has(> .dk-shell-body) > .dk-shell-status {
+    gap: 8px;
+    padding-inline: 6px;
+  }
+
+  .dk-shell-status .dk-shell-status-nav {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--dk-shell-text);
+    flex: none;
+    cursor: pointer;
+  }
+
+  .dk-shell-status .dk-shell-status-nav:hover {
+    background: var(--dk-shell-hover);
+  }
+
+  .dk-shell-status .dk-shell-status-nav svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .dk-shell-status .dk-shell-position {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 45%;
+  }
+
+  .dk-shell-status .dk-shell-progress {
+    flex: 1 1 auto;
+    min-width: 32px;
+    max-width: none;
+  }
+
+  .dk-shell-status .dk-shell-scale,
+  .dk-shell-status .dk-shell-keys-btn {
+    display: none;
+  }
+
+  .dk-shell-menu,
+  .dk-shell-pop,
+  .dk-shell-pop-mid {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    translate: none;
+    width: auto;
+    max-width: none;
+    max-height: 75%;
+    border-radius: 14px 14px 0 0;
+    border-inline: 0;
+    border-bottom: 0;
+    padding: 6px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -8px 28px rgb(0 0 0 / 0.22);
+  }
+
+  .dk-shell-menu::before,
+  .dk-shell-pop::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 4px auto 8px;
+    border-radius: 2px;
+    background: var(--dk-shell-line);
+  }
+
+  .dk-shell-menu-item,
+  .dk-shell-pop-item {
+    min-height: 40px;
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+
+  .dk-shell-menu-item kbd {
+    display: none;
+  }
+
+  .dk-shell-seg button {
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+
+  .dk-shell-presets {
+    gap: 6px;
+  }
+
+  .dk-shell-presets button {
+    min-height: 36px;
+    font-size: 13px;
+  }
+
+  .dk-shell-pop-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px 8px;
+  }
+
+  .dk-shell-pop-step {
+    width: 36px;
+    height: 36px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid var(--dk-shell-line);
+    border-radius: 6px;
+    background: var(--dk-shell-surface);
+    color: var(--dk-shell-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .dk-shell-pop-step:hover {
+    background: var(--dk-shell-hover);
+  }
+
+  .dk-shell-pop-step svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .dk-shell-pop-step-val {
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--dk-shell-text);
+  }
+
+  .dk-shell-outline {
+    width: min(300px, 85%);
+    box-shadow: 4px 0 24px rgb(0 0 0 / 0.2);
+  }
+
+  .dk-shell-outline-item {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  .dk-shell-keys {
+    width: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+    padding: 14px;
+  }
+
+  .dk-shell-keys-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dk-shell-rail {
+    right: 8px;
+  }
+
+  .dk-shell-rail-props {
+    width: min(200px, calc(100cqi - 76px));
+  }
+}
+
+@media (forced-colors: active) {
+  .dk-shell,
+  .dk-shell[data-dk-theme] {
+    --dk-shell-surface: Canvas;
+    --dk-shell-canvas: Canvas;
+    --dk-shell-text: CanvasText;
+    --dk-shell-muted: CanvasText;
+    --dk-shell-line: ButtonBorder;
+    --dk-shell-accent: Highlight;
+    --dk-shell-accent-soft: Canvas;
+    --dk-shell-hover: Canvas;
+  }
+}
+
+@media print {
+  .dk-shell-toolbar,
+  .dk-shell-status,
+  .dk-shell-rail {
+    display: none;
+  }
+}

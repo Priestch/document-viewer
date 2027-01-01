@@ -1,1 +1,0 @@
-.mp-sidebar,.mp-sidebar-toggle,.mp-footer{display:none!important}.mi-grid{background:var(--mp-border);flex:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;min-width:0;height:100%;display:grid}.mi-pane{background:var(--mp-bg);height:100%;min-height:0;position:relative}@media (max-width:760px){.mi-grid{grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:1fr}}

@@ -37,6 +37,20 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # TEMP DEBUG: dump OIDC claims npm will validate the trusted publisher against
+      - name: Dump OIDC claims (audience=npm)
+        run: |
+          resp="$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm")"
+          echo "$resp" | python3 -c '
+          import sys, json, base64
+          tok = json.load(sys.stdin)["value"]
+          p = tok.split(".")[1]
+          p += "=" * (-len(p) % 4)
+          claims = json.loads(base64.urlsafe_b64decode(p))
+          for k in sorted(claims):
+              print(f"{k} = {claims[k]}")
+          '
+
       - name: Create Release Pull Request or Publish
         uses: changesets/action@v1
         with:

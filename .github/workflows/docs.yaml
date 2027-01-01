@@ -46,6 +46,8 @@ jobs:
 
       - name: Build @document-kits/viewer
         run: pnpm viewer:build
+        env:
+          FORCE_INSTALL_DEPENDENCIES: "1"
 
       - name: Build Docs & Playground
         run: pnpm docs:build

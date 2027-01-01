@@ -18,6 +18,7 @@
     "tiny-glob": "^0.2.9"
   },
   "publishConfig": {
+    "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
   "repository": {

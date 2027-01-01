@@ -32,6 +32,7 @@
   "homepage": "https://priestch.github.io/document-viewer/",
   "license": "ISC",
   "publishConfig": {
+    "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
   "repository": {

@@ -1,12 +1,15 @@
 {
   "name": "document-viewer-monorepo",
   "version": "1.0.0",
+  "private": true,
   "scripts": {
     "viewer:build": "pnpm --filter @document-kits/viewer run build",
     "pdfjs:upgrade": "node scripts/pdfjs-upgrade.mjs",
     "pdfjs:smoke": "node scripts/pdfjs-smoke.mjs",
     "test": "rstest",
-    "release": "node scripts/release.mjs",
+    "version": "changeset version",
+    "release": "pnpm run viewer:build && pnpm run cli:build && pnpm run test && node --test \"packages/epub-engine/test/*.test.mjs\" && pnpm run pdfjs:smoke && changeset publish",
+    "release:manual": "node scripts/release.mjs",
     "cli:build": "pnpm --filter @document-kits/create-viewer run build",
     "demos:dev": "pnpm --filter demos run dev",
     "demos:build": "pnpm --filter demos run build",
@@ -22,6 +25,7 @@
     "*": "prettier --write --ignore-unknown"
   },
   "devDependencies": {
+    "@changesets/cli": "^2.31.1",
     "@eslint/js": "^9.39.5",
     "@rstest/core": "^0.12.3",
     "eslint": "^9.39.5",

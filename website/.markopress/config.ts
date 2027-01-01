@@ -1,4 +1,4 @@
-import { defineCollection, defineMarkoPressConfig, glob, sitemap } from "markopress";
+import { defineCollection, defineMarkoPressConfig, glob, search, sitemap } from "markopress";
 import { z } from "zod";
 
 export default defineMarkoPressConfig({
@@ -54,6 +54,8 @@ export default defineMarkoPressConfig({
     },
   },
   plugins: [
+    // 顶栏 <mp-search> 槽位 + virtual:mp/plugin/search 索引数据模块都由本插件供给
+    search({ lang: "en", collections: ["docs"] }),
     sitemap({
       site: "https://priestch.github.io",
     }),

@@ -8,10 +8,8 @@
   },
   "scripts": {
     "prepare:assets": "node scripts/prepare-assets.mjs",
-    "predev": "npm run prepare:assets",
-    "prebuild": "npm run prepare:assets",
-    "dev": "markopress dev",
-    "build": "markopress build",
+    "dev": "node scripts/prepare-assets.mjs && markopress dev",
+    "build": "node scripts/prepare-assets.mjs && markopress build",
     "preview": "markopress preview"
   },
   "dependencies": {

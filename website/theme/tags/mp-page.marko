@@ -1,0 +1,48 @@
+<const/toc=(input.page.headings ?? []).filter((h) => h.depth >= 2 && h.depth <= 3)>
+
+<div class="mp-page">
+  <article class="mp-doc">
+    <mp-content-styles/>
+    <header class="mp-doc-header">
+      <h1 class="mp-doc-title">${input.page.data.title}</h1>
+      <if=input.page.data.description>
+        <p class="mp-doc-desc">${input.page.data.description}</p>
+      </if>
+    </header>
+    <for|seg| of=input.page.segments>
+      <if=seg.type === "html">
+        $!{seg.html}
+      </if>
+      <else>
+        <${seg.component}/>
+      </else>
+    </for>
+    <nav class="mp-pagination" aria-label="Pagination">
+      <if=input.nav?.prev>
+        <a class="mp-page-link prev" href=input.nav.prev.href>
+          <span class="mp-page-dir">Previous</span>
+          <span class="mp-page-title">← ${input.nav.prev.title}</span>
+        </a>
+      </if>
+      <else>
+        <span/>
+      </else>
+      <if=input.nav?.next>
+        <a class="mp-page-link next" href=input.nav.next.href>
+          <span class="mp-page-dir">Next</span>
+          <span class="mp-page-title">${input.nav.next.title} →</span>
+        </a>
+      </if>
+    </nav>
+  </article>
+  <if=(toc.length > 0)>
+    <aside class="mp-toc" aria-label="On this page">
+      <div class="mp-toc-title">On this page</div>
+      <nav>
+        <for|h| of=toc>
+          <a class=("toc-h" + h.depth) href=("#" + h.slug)>${h.text}</a>
+        </for>
+      </nav>
+    </aside>
+  </if>
+</div>

@@ -4,20 +4,22 @@ on:
   push:
     paths:
       - website/**
-      - demos/**
-      - .github/**
+      - packages/**
+      - .github/workflows/docs.yaml
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Install Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: 16
+          node-version: 22
 
       - uses: pnpm/action-setup@v2.4.1
         name: Install pnpm
@@ -29,9 +31,9 @@ jobs:
       - name: Get pnpm store directory
         id: pnpm-cache
         run: |
-          echo "::set-output name=pnpm_cache_dir::$(pnpm store path)"
+          echo "pnpm_cache_dir=$(pnpm store path)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/cache@v3
+      - uses: actions/cache@v4
         name: Setup pnpm cache
         with:
           path: ${{ steps.pnpm-cache.outputs.pnpm_cache_dir }}
@@ -40,16 +42,45 @@ jobs:
             ${{ runner.os }}-pnpm-store-
 
       - name: Install dependencies
-        run: pnpm install --filter viewer-docs && pnpm install --filter demos
+        run: pnpm install
 
-      - name: Build Docs
+      - name: Build @document-kits/viewer
+        run: pnpm viewer:build
+
+      - name: Build Docs & Playground
         run: pnpm docs:build
 
-      - name: Build Demos
-        run: pnpm demos:build
-
-      - name: Remix
-        run: rm -rf dist && mkdir dist && cp .github/index.html dist && cp -r website/.vitepress/dist dist/docs && cp -r demos/dist dist/demos
+      - name: Remix & Legacy Demos Redirect
+        run: |
+          rm -rf dist && mkdir -p dist/demos
+          cp .github/index.html dist/
+          cp -r website/dist/server/public dist/docs
+          cat << 'EOF' > dist/demos/index.html
+          <!DOCTYPE html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8" />
+              <meta http-equiv="refresh" content="0; url=/document-viewer/docs/playground" />
+              <title>Redirecting to Playground…</title>
+              <script>
+                (function () {
+                  var map = {
+                    "#/custom-toolbar": "/document-viewer/docs/demos/custom-toolbar",
+                    "#/multiple-pdf-files": "/document-viewer/docs/demos/multi-instance",
+                    "#/plugin-annotations": "/document-viewer/docs/demos/plugins",
+                    "#/plugin-annotations-multiple": "/document-viewer/docs/demos/plugins",
+                    "#/engine": "/document-viewer/docs/playground"
+                  };
+                  var target = map[window.location.hash] || "/document-viewer/docs/playground";
+                  window.location.replace(target);
+                })();
+              </script>
+            </head>
+            <body>
+              <p>Redirecting to <a href="/document-viewer/docs/playground">Document Viewer Playground</a>…</p>
+            </body>
+          </html>
+          EOF
 
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v3

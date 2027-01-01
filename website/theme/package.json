@@ -1,0 +1,10 @@
+{
+  "name": "viewer-docs-theme",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@marko/runtime-tags": "6.4.16",
+    "markopress": "^0.8.2"
+  }
+}

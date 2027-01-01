@@ -1,0 +1,27 @@
+static const BASE = "/document-viewer/docs";
+static const SCENARIOS = [
+  { id: "pdf-studio", label: "PDF Studio", href: `${BASE}/demos/pdf-studio` },
+  { id: "custom-toolbar", label: "Custom Toolbar", href: `${BASE}/demos/custom-toolbar` },
+  { id: "multi-instance", label: "Multi-Instance", href: `${BASE}/demos/multi-instance` },
+  { id: "plugins", label: "Plugins & Isolation", href: `${BASE}/demos/plugins` },
+];
+
+<div class="stage-bar">
+  <div class="stage-tabs" role="navigation" aria-label="Demo scenarios">
+    <for|s| of=SCENARIOS>
+      <a
+        class="stage-tab"
+        href=s.href
+        style="display: inline-flex; align-items: center; text-decoration: none;"
+        aria-pressed=(input.active === s.id ? "true" : "false")
+      >${s.label}</a>
+    </for>
+  </div>
+  <div class="stage-tools">
+    <if=input.onToggleCode>
+      <button type="button" class="stage-chip-btn" onClick=input.onToggleCode>
+        ${input.codeOpen ? "Hide Code" : "View Code"}
+      </button>
+    </if>
+  </div>
+</div>

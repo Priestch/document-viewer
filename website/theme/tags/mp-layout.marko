@@ -1,0 +1,157 @@
+import MpSidebar from "./mp-sidebar.marko";
+import SiteHeader from "./site-header.marko";
+
+<!DOCTYPE html>
+<html lang=(input.lang ?? "en") data-style=(input.style ?? "editorial")>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%20viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23345dcc%22 stroke-width=%222%22><path d=%22M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z%22/><polyline points=%2214 2 14 8 20 8%22/></svg>">
+  <title>${input.site ?? "Document Viewer"}</title>
+  <html-script>
+    (function () {
+      var KEY = "markopress-theme";
+      var choice = "system";
+      try { choice = localStorage.getItem(KEY) || "system"; } catch (e) {}
+      var dark = choice === "dark" ||
+        (choice !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var root = document.documentElement;
+      root.setAttribute("data-theme", dark ? "dark" : "light");
+      root.setAttribute("data-theme-choice", choice);
+    })();
+  </html-script>
+  <mp-head-entries entries=input.head/>
+</head>
+<body>
+  <a class="mp-skip" href="#mp-main">Skip to content</a>
+  <SiteHeader site=input.site home=input.home search=input.search showSidebarToggle=(input.showSidebar !== false)/>
+
+  <if=(input.showSidebar === false)>
+    <main class="mp-main mp-main-full" id="mp-main">
+      <${input.content}/>
+    </main>
+  </if>
+  <else>
+    <div class="mp-shell">
+      <aside class="mp-sidebar">
+        <nav aria-label="Documentation">
+          <MpSidebar items=(input.tree ?? [])/>
+        </nav>
+      </aside>
+      <main class="mp-main" id="mp-main">
+        <${input.content}/>
+      </main>
+    </div>
+  </else>
+
+  <footer class="mp-footer">
+    <div class="mp-footer-inner">
+      <div class="mp-footer-left">
+        <strong>Document Viewer</strong>
+        <span>·</span>
+        <span>@document-kits/viewer</span>
+        <span>·</span>
+        <span>ISC / MIT License</span>
+      </div>
+      <div class="mp-footer-links">
+        <a href="/document-viewer/docs/get-started">Guide</a>
+        <a href="/document-viewer/docs/playground">Playground</a>
+        <a href="/document-viewer/docs/api">API</a>
+        <a href="https://www.npmjs.com/package/@document-kits/viewer" target="_blank" rel="noopener noreferrer">npm</a>
+        <a href="https://github.com/Priestch/document-viewer" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <html-script>
+    (function () {
+      var root = document.documentElement;
+      var THEME_KEY = "markopress-theme";
+      var THEME_ORDER = ["light", "dark", "system"];
+
+      function applyTheme(choice) {
+        var dark = choice === "dark" ||
+          (choice !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        root.setAttribute("data-theme", dark ? "dark" : "light");
+        root.setAttribute("data-theme-choice", choice);
+        window.dispatchEvent(new CustomEvent("mp-theme-change", { detail: { choice: choice, resolved: dark ? "dark" : "light" } }));
+      }
+
+      var themeToggle = document.querySelector("[data-mp-theme-toggle]");
+      if (themeToggle) {
+        themeToggle.addEventListener("click", function () {
+          var current = root.getAttribute("data-theme-choice") || "system";
+          var next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+          try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+          applyTheme(next);
+        });
+      }
+
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+        if ((root.getAttribute("data-theme-choice") || "system") === "system") applyTheme("system");
+      });
+
+      var sidebarToggle = document.querySelector("[data-mp-sidebar-toggle]");
+      if (sidebarToggle) {
+        sidebarToggle.addEventListener("click", function () {
+          root.setAttribute("data-sidebar", root.getAttribute("data-sidebar") === "open" ? "closed" : "open");
+        });
+      }
+      document.addEventListener("click", function (e) {
+        if (root.getAttribute("data-sidebar") !== "open") return;
+        if (e.target.closest && e.target.closest(".mp-sidebar, [data-mp-sidebar-toggle]")) return;
+        root.setAttribute("data-sidebar", "closed");
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && root.getAttribute("data-sidebar") === "open") {
+          root.setAttribute("data-sidebar", "closed");
+        }
+      });
+
+      var path = location.pathname.replace(/\/+$/, "") || "/";
+      var base = "/document-viewer/docs";
+      var relPath = path.indexOf(base) === 0 ? path.slice(base.length) || "/" : path;
+
+      // Active top-nav link
+      var navLinks = document.querySelectorAll(".mp-nav-link[data-nav-match]");
+      for (var n = 0; n < navLinks.length; n++) {
+        var prefixes = navLinks[n].getAttribute("data-nav-match").split(",");
+        for (var p = 0; p < prefixes.length; p++) {
+          var pref = prefixes[p];
+          if (relPath === pref || relPath.indexOf(pref + "/") === 0) {
+            navLinks[n].classList.add("active");
+            break;
+          }
+        }
+      }
+
+      // Active sidebar link
+      var active =
+        document.querySelector('.mp-sidebar a[href="' + path + '"]') ||
+        document.querySelector('.mp-sidebar a[href="' + path + '/"]');
+      if (active) {
+        active.classList.add("active");
+        active.setAttribute("aria-current", "page");
+      }
+
+      // TOC scrollspy
+      var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".mp-toc a[href^='#']"));
+      if (tocLinks.length) {
+        var observer = new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (!entries[i].isIntersecting) continue;
+            var hash = "#" + entries[i].target.id;
+            for (var j = 0; j < tocLinks.length; j++) {
+              tocLinks[j].classList.toggle("active", tocLinks[j].hash === hash);
+            }
+          }
+        }, { rootMargin: "0px 0px -75% 0px" });
+        for (var k = 0; k < tocLinks.length; k++) {
+          var section = document.getElementById(decodeURIComponent(tocLinks[k].hash.slice(1)));
+          if (section) observer.observe(section);
+        }
+      }
+    })();
+  </html-script>
+</body>
+</html>

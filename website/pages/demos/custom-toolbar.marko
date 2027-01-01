@@ -1,0 +1,140 @@
+export const mpPage = {
+  layout: true,
+  title: "Custom Toolbar Demo",
+};
+
+static const CODE = `import { createViewerApp } from "@document-kits/viewer";
+import "@document-kits/viewer/viewer.css";
+
+const app = createViewerApp({
+  parent: document.getElementById("viewer"),
+  src: "/document.pdf",
+  resourcePath: "/document-viewer",
+});
+
+app.initializedPromise.then(() => {
+  app.eventBus.on("pagechanging", (evt) => {
+    inputEl.value = evt.pageNumber;
+  });
+});
+
+prevBtn.onclick = () => app.eventBus.dispatch("previouspage");
+nextBtn.onclick = () => app.eventBus.dispatch("nextpage");
+outlineBtn.onclick = () => app.viewsManager?.toggle();`;
+
+<let/codeOpen=false>
+<let/pageNumber=1>
+
+<style>
+  .mp-sidebar,
+  .mp-sidebar-toggle,
+  .mp-footer {
+    display: none !important;
+  }
+
+  .ct-bar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--mp-border);
+    background: var(--mp-bg-elevated);
+  }
+
+  .ct-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ct-input {
+    min-width: 3.8em;
+    width: 4.5em;
+    height: 30px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--mp-border);
+    border-radius: 6px;
+    background: var(--mp-bg);
+    color: var(--mp-fg);
+  }
+
+  .ct-viewer {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+
+  .ct-viewer :is(.toolbarContainer, [data-dom-id="toolbarContainer"], [data-dom-id="toolbarViewer"], .loadingBar) {
+    height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+  }
+
+  .ct-viewer :is(.toolbarButton, .toolbarField, .toolbarLabel, .toolbarSeparator, .scaleSelectContainer) {
+    display: none !important;
+  }
+
+  .ct-viewer :is(.viewerContainer, .viewsManager) {
+    top: 0 !important;
+  }
+</style>
+
+<div class="pg-shell">
+  <demo-bar active="custom-toolbar" codeOpen=codeOpen onToggleCode() { codeOpen = !codeOpen; }/>
+  <div class="pg-body">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%;">
+      <div class="ct-bar">
+        <button type="button" class="stage-chip-btn" onClick() { window.__ctApp?.viewsManager?.toggle(); }>
+          Toggle Sidebar
+        </button>
+        <div class="ct-nav">
+          <button type="button" class="stage-chip-btn" onClick() { window.__ctApp?.eventBus.dispatch("previouspage"); }>
+            Prev
+          </button>
+          <input
+            class="ct-input"
+            type="number"
+            inputmode="numeric"
+            value=pageNumber
+            onChange(e) {
+              const n = parseInt(e.target.value, 10);
+              if (n > 0 && window.__ctApp) window.__ctApp.pdfViewer.currentPageNumber = n;
+            }
+          />
+          <button type="button" class="stage-chip-btn" onClick() { window.__ctApp?.eventBus.dispatch("nextpage"); }>
+            Next
+          </button>
+        </div>
+      </div>
+      <div class="ct-viewer" id="demo-custom-toolbar"></div>
+    </div>
+
+    <aside class="pg-drawer" hidden=(!codeOpen)>
+      <div class="pg-drawer-content">
+        <h4>Headless / Custom Toolbar Integration</h4>
+        <pre class="pg-json">${CODE}</pre>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const { SAMPLES, loadPdfApp } = await import("../../src/viewer-bridge.js");
+
+  const el = document.getElementById("demo-custom-toolbar");
+  if (el) {
+    const app = await loadPdfApp({
+      parent: el,
+      src: SAMPLES.pdf.url,
+    });
+    window.__ctApp = app;
+    app.initializedPromise.then(() => {
+      app.eventBus.on("pagechanging", (evt) => {
+        pageNumber = evt.pageNumber;
+      });
+    });
+  }
+</script>

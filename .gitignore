@@ -121,6 +121,30 @@ dist
 
 docs/.vitepress/cache
 website/.vitepress/cache
+website/dist
+website/marko.json
+website/.marko-run
+website/public/viewer
+website/public/samples
+website/public/assets
+website/.markopress/store
+website/.markopress/routes
+website/.markopress/vcontent
+website/.markopress/vmeta
+website/.markopress/vseg
+website/.markopress/vcollection
+website/.markopress/vcollection-content
+website/.markopress/plugin-data
+website/.markopress/cache
+website/.markopress/site.json
+website/.markopress/page-nav.js
+website/.markopress/urls.json
+website/.markopress/i18n.js
+website/.markopress/images-settings.json
+website/.markopress/site-settings.json
+website/.markopress/content.d.ts
+website/.markopress/virtual.d.ts
+website/.markopress/entry.ts
 
 
 # Added by cargo

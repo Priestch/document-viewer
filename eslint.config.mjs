@@ -16,6 +16,18 @@ export default [
       "packages/create-viewer/bin", // rollup build output
       "website/.vitepress/cache/", // VitePress dep cache
       "website/.vitepress/dist/", // VitePress build output
+      "website/dist/", // MarkoPress build output
+      "website/public/viewer/", // Copied PDF.js static assets
+      "website/.markopress/routes/", // MarkoPress generated routes
+      "website/.markopress/vcontent/",
+      "website/.markopress/vmeta/",
+      "website/.markopress/vseg/",
+      "website/.markopress/vcollection/",
+      "website/.markopress/vcollection-content/",
+      "website/.markopress/plugin-data/",
+      "website/.markopress/cache/",
+      "website/.markopress/entry.ts",
+      "website/.markopress/page-nav.js",
       "upstream/", // Rust toolchain
       "packages/epub-engine/src/pipeline/vendor/", // vendored, attributed upstream code (foliate-js)
     ],

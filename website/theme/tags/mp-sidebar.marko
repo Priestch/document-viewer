@@ -1,0 +1,20 @@
+<ul class="mp-sidebar-list">
+  <for|node| of=input.items>
+    <if=node.type === "group">
+      <li>
+        <if=node.href>
+          <a class="mp-sidebar-heading" href=node.href>${node.title}</a>
+        </if>
+        <else>
+          <div class="mp-sidebar-heading">${node.title}</div>
+        </else>
+        <mp-sidebar items=node.children/>
+      </li>
+    </if>
+    <else>
+      <li>
+        <a class="mp-sidebar-link" href=node.href>${node.title}</a>
+      </li>
+    </else>
+  </for>
+</ul>

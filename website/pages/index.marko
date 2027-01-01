@@ -1,0 +1,171 @@
+export const mpPage = {
+  layout: true,
+  title: "Document Viewer — Universal Web Document Viewer",
+};
+
+static const PILLARS = [
+  {
+    tag: "5 FORMATS · ONE API",
+    title: "PDF, EPUB, CBZ, FB2 & MOBI",
+    body: "A single DocumentEngine contract unifies fixed-page PDFs, reflowable books, and comic archives without forcing every format into the same renderer.",
+  },
+  {
+    tag: "ISOLATED SUBPATHS",
+    title: "Pay Only for What You Open",
+    body: "Import @document-kits/viewer/epub, /cbz, /fb2, or /mobi independently. Zero cross-format bundle bloat and zero runtime npm dependencies.",
+  },
+  {
+    tag: "WORKER-FIRST",
+    title: "Off-Main-Thread Parsing",
+    body: "Each format runs in its own sandboxed Blob Worker with refcounted zero-copy blob URLs. The main thread stays responsive on desktop and mobile.",
+  },
+  {
+    tag: "CAPABILITIES-DRIVEN",
+    title: "Adaptive Desktop & Mobile Shell",
+    body: "The reader chrome queries engine.capabilities() instead of format strings — delivering a 3-zone desktop bar and thumb-friendly mobile bottom sheets automatically.",
+  },
+  {
+    tag: "EXTENSIBLE",
+    title: "Plugin System & Multi-Instance",
+    body: "Register custom annotation layers, lifecycle hooks, and multiple isolated viewer instances on the same page without global state collisions.",
+  },
+  {
+    tag: "UPSTREAM SYNC",
+    title: "Automated PDF.js Upgrades",
+    body: "Built directly on vendored PDF.js 5.x source with an automated Rust/oxc + lightningcss sync pipeline, preserving full find, outline, print, and forms.",
+  },
+];
+
+static const CAP_ROWS = [
+  { name: "PDF App (createViewerApp)", pagination: "stable", delivery: "canvas", textStyle: "—", zoom: "Yes + Fit", outline: "Yes", search: "Findbar", mobile: "Yes" },
+  { name: "PDF Engine (./viewer)", pagination: "stable", delivery: "canvas", textStyle: "—", zoom: "Yes", outline: "Yes", search: "Text stream", mobile: "Yes" },
+  { name: "EPUB (./epub)", pagination: "reflowing", delivery: "dom", textStyle: "Yes", zoom: "—", outline: "Yes", search: "Text stream", mobile: "Yes" },
+  { name: "CBZ (./cbz)", pagination: "stable", delivery: "dom", textStyle: "—", zoom: "—", outline: "Yes", search: "—", mobile: "Yes" },
+  { name: "FB2 (./fb2)", pagination: "reflowing", delivery: "dom", textStyle: "Yes", zoom: "—", outline: "Yes", search: "Text stream", mobile: "Yes" },
+  { name: "MOBI / AZW3 (./mobi)", pagination: "reflowing", delivery: "dom", textStyle: "Yes", zoom: "—", outline: "Yes", search: "Text stream", mobile: "Yes" },
+];
+
+static const PDF_APP_SNIPPET = `import { createViewerApp } from "@document-kits/viewer";
+import "@document-kits/viewer/viewer.css";
+
+const app = createViewerApp({
+  parent: document.getElementById("viewer"),
+  src: "/document.pdf",
+  resourcePath: "/document-viewer",
+});`;
+
+static const UNIVERSAL_SNIPPET = `import { openDocument, registerEngine } from "@document-kits/viewer/engine";
+import { createShell } from "@document-kits/viewer/shell";
+import { createEpubEngine } from "@document-kits/viewer/epub";
+import "@document-kits/viewer/shell.css";
+
+registerEngine("epub", createEpubEngine);
+const engine = await openDocument("/book.epub", { format: "epub" });
+const shell = createShell(engine, { host: document.getElementById("viewer") });
+await engine.mount(document.getElementById("viewer"));`;
+
+<style>
+  /* Hide docs sidebar on the landing page */
+  .mp-sidebar,
+  .mp-sidebar-toggle {
+    display: none !important;
+  }
+</style>
+
+<div class="studio-container">
+  <section class="studio-hero">
+    <div class="studio-badge">
+      <span class="studio-badge-dot"></span>
+      <span>@document-kits/viewer · PDF · EPUB · CBZ · FB2 · MOBI</span>
+    </div>
+    <h1>One Universal Document Viewer for the Web</h1>
+    <p class="studio-hero-sub">
+      Framework-agnostic, format-isolated, and worker-first. Drop in a full PDF.js studio or mount a unified capabilities-driven reader across five document formats.
+    </p>
+    <div class="studio-actions">
+      <a class="studio-btn studio-btn-primary" href="/document-viewer/docs/get-started">Get Started</a>
+      <a class="studio-btn" href="/document-viewer/docs/playground">Open Playground</a>
+      <span class="studio-install">npm i @document-kits/viewer</span>
+    </div>
+  </section>
+
+  <section style="padding-bottom: 56px;">
+    <hero-reader/>
+  </section>
+
+  <section class="studio-section">
+    <div class="studio-section-head">
+      <h2>Engineered Beyond a Wrapper</h2>
+      <p>Every layer is designed for isolation, predictable memory lifecycle, and zero-compromise desktop and mobile reading.</p>
+    </div>
+    <div class="pillar-grid">
+      <for|p| of=PILLARS>
+        <div class="pillar-card">
+          <span class="pillar-tag">${p.tag}</span>
+          <h3>${p.title}</h3>
+          <p>${p.body}</p>
+        </div>
+      </for>
+    </div>
+  </section>
+
+  <section class="studio-section">
+    <div class="studio-section-head">
+      <h2>Two Ways to Integrate</h2>
+      <p>Use the batteries-included PDF.js application shell or compose the unified DocumentEngine + Shell across formats.</p>
+    </div>
+    <div class="dual-code-grid">
+      <div class="code-card">
+        <div class="code-card-head">
+          <span>Option A · Drop-in PDF App</span>
+          <a href="/document-viewer/docs/guide/pdf-app">Read guide →</a>
+        </div>
+        <pre><code>${PDF_APP_SNIPPET}</code></pre>
+      </div>
+      <div class="code-card">
+        <div class="code-card-head">
+          <span>Option B · Universal Engine + Shell</span>
+          <a href="/document-viewer/docs/guide/universal-engine">Read guide →</a>
+        </div>
+        <pre><code>${UNIVERSAL_SNIPPET}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section">
+    <div class="studio-section-head">
+      <h2>Capabilities Matrix</h2>
+      <p>The UI shell never checks format names — it adapts purely to each engine's declared CapabilityFlags.</p>
+    </div>
+    <div class="matrix-wrap">
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>Engine / Subpath</th>
+            <th>Pagination</th>
+            <th>Delivery</th>
+            <th>Typography</th>
+            <th>Zoom</th>
+            <th>Outline</th>
+            <th>Search</th>
+            <th>Mobile Chrome</th>
+          </tr>
+        </thead>
+        <tbody>
+          <for|r| of=CAP_ROWS>
+            <tr>
+              <td><strong>${r.name}</strong></td>
+              <td><code>${r.pagination}</code></td>
+              <td><code>${r.delivery}</code></td>
+              <td>${r.textStyle}</td>
+              <td>${r.zoom}</td>
+              <td>${r.outline}</td>
+              <td>${r.search}</td>
+              <td>${r.mobile}</td>
+            </tr>
+          </for>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

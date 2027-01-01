@@ -1,0 +1,148 @@
+export const mpPage = {
+  layout: true,
+  title: "Plugins & Isolation Demo",
+};
+
+static const CODE = `import { createViewerApp, AnnotationElement } from "@document-kits/viewer";
+
+class SideStampElement extends AnnotationElement {
+  constructor(params) {
+    super(params, { isRenderable: true, ignoreBorder: true });
+  }
+  render() {
+    this.container.classList.add("stampAnnotation");
+    this.container.textContent = this.data.label;
+    return this.container;
+  }
+}
+
+createViewerApp({
+  parent: el,
+  src: "/document.pdf",
+  resourcePath: "/document-viewer",
+  plugins: [{
+    name: "custom-stamps",
+    annotationTypes: { "side-stamp": SideStampElement },
+    getAnnotations: async (pageIndex) => [{
+      annotationType: "side-stamp",
+      id: \`stamp-\${pageIndex}\`,
+      rect: [180, 400, 430, 470],
+      label: \`Page \${pageIndex + 1}\`,
+      borderStyle: { width: 0 },
+    }],
+  }],
+});`;
+
+<let/codeOpen=false>
+
+<style>
+  .mp-sidebar,
+  .mp-sidebar-toggle,
+  .mp-footer {
+    display: none !important;
+  }
+
+  .mi-grid {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--mp-border);
+  }
+
+  .mi-pane {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    background: var(--mp-bg);
+  }
+
+  @media (max-width: 760px) {
+    .mi-grid {
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
+
+<div class="pg-shell">
+  <demo-bar active="plugins" codeOpen=codeOpen onToggleCode() { codeOpen = !codeOpen; }/>
+  <div class="pg-body">
+    <div class="mi-grid">
+      <div class="mi-pane" id="demo-pl-1"></div>
+      <div class="mi-pane" id="demo-pl-2"></div>
+    </div>
+    <aside class="pg-drawer" hidden=(!codeOpen)>
+      <div class="pg-drawer-content">
+        <h4>Per-Instance Plugin & Annotation Isolation</h4>
+        <pre class="pg-json">${CODE}</pre>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const { PDF_RESOURCE_PATH, SAMPLES, loadPdfAppWithPlugin } = await import("../../src/viewer-bridge.js");
+
+  const el1 = document.getElementById("demo-pl-1");
+  const el2 = document.getElementById("demo-pl-2");
+  if (el1 && el2) {
+    const { createViewerApp, AnnotationElement } = await loadPdfAppWithPlugin();
+    const STAMP_TYPE = "side-stamp";
+
+    const makeElement = (prefix, bg) =>
+      class extends AnnotationElement {
+        constructor(params) {
+          super(params, { isRenderable: true, ignoreBorder: true });
+        }
+        render() {
+          this.container.classList.add("stampAnnotation");
+          this.container.style.backgroundColor = bg;
+          this.container.style.display = "flex";
+          this.container.style.alignItems = "center";
+          this.container.style.justifyContent = "center";
+          this.container.style.fontSize = "13px";
+          this.container.style.fontWeight = "700";
+          this.container.style.color = "#18181b";
+          this.container.textContent = `${prefix} ${this.data.label}`;
+          return this.container;
+        }
+      };
+
+    const makePlugin = (side, ElementClass) => ({
+      name: `${side}-annotations`,
+      annotationTypes: { [STAMP_TYPE]: ElementClass },
+      getAnnotations(pageIndex) {
+        return Promise.resolve([
+          {
+            annotationType: STAMP_TYPE,
+            id: `${side}-stamp-${pageIndex}`,
+            rect: [160, 420, 420, 480],
+            label: `${side}-p${pageIndex + 1}`,
+            borderStyle: { width: 0 },
+          },
+        ]);
+      },
+    });
+
+    const opts = {
+      src: SAMPLES.pdf.url,
+      resourcePath: PDF_RESOURCE_PATH,
+      disableCORSCheck: true,
+      disableAutoSetTitle: true,
+    };
+
+    createViewerApp({
+      parent: el1,
+      ...opts,
+      plugins: [makePlugin("left", makeElement("[L]", "rgba(76, 175, 80, 0.45)"))],
+    });
+    createViewerApp({
+      parent: el2,
+      ...opts,
+      plugins: [makePlugin("right", makeElement("[R]", "rgba(52, 93, 204, 0.35)"))],
+    });
+  }
+</script>

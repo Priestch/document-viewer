@@ -1,0 +1,149 @@
+<let/activeFormat="pdf">
+<let/device="desktop">
+<let/readerTheme="light">
+<let/statusText="Loading PDF engine...">
+<let/dragActive=false>
+
+<div class="stage-frame" id="hero-stage">
+  <div class="stage-bar">
+    <div class="stage-tabs" role="tablist" aria-label="Document formats">
+      <for|fmt| of=["pdf", "epub", "cbz", "fb2", "mobi"]>
+        <button
+          type="button"
+          class="stage-tab"
+          role="tab"
+          aria-pressed=(activeFormat === fmt ? "true" : "false")
+          onClick() { window.__heroOpenFormat?.(fmt); }
+        >${fmt.toUpperCase()}</button>
+      </for>
+    </div>
+
+    <div class="stage-tools">
+      <button type="button" class="stage-chip-btn" onClick() { document.getElementById("hero-file-input")?.click(); }>
+        Open File...
+      </button>
+      <input
+        id="hero-file-input"
+        type="file"
+        accept=".pdf,.epub,.cbz,.fb2,.fbz,.mobi,.azw3"
+        hidden
+      />
+      <button
+        type="button"
+        class="stage-chip-btn"
+        aria-pressed=(device === "mobile" ? "true" : "false")
+        onClick() { device = device === "desktop" ? "mobile" : "desktop"; }
+      >
+        ${device === "mobile" ? "Mobile 375px" : "Desktop"}
+      </button>
+      <button
+        type="button"
+        class="stage-chip-btn"
+        aria-pressed=(readerTheme === "dark" ? "true" : "false")
+        onClick() {
+          readerTheme = readerTheme === "dark" ? "light" : "dark";
+          window.__heroSetTheme?.(readerTheme);
+        }
+      >
+        ${readerTheme === "dark" ? "Dark" : "Light"}
+      </button>
+    </div>
+  </div>
+
+  <div class="stage-viewport" id="hero-viewport" data-device=device>
+    <div class="stage-mount" id="hero-mount"></div>
+    <div class="stage-status-overlay" hidden=(statusText === "")>${statusText}</div>
+    <div class="stage-drop-overlay" hidden=(!dragActive)>Drop PDF, EPUB, CBZ, FB2 or MOBI here</div>
+  </div>
+</div>
+
+<script>
+  const { SAMPLES, detectFormatFromName, mountUniversalViewer } = await import("../../src/viewer-bridge.js");
+
+  const mount = document.getElementById("hero-mount");
+  const viewport = document.getElementById("hero-viewport");
+  const fileInput = document.getElementById("hero-file-input");
+
+  let currentEngine = null;
+  let currentShell = null;
+  let loadToken = 0;
+
+  async function openSource(format, source) {
+    const token = ++loadToken;
+    activeFormat = format;
+    statusText = `Loading ${format.toUpperCase()} engine...`;
+
+    currentShell?.destroy();
+    currentEngine?.destroy();
+    currentShell = null;
+    currentEngine = null;
+    if (mount) mount.innerHTML = "";
+
+    try {
+      const { engine, shell } = await mountUniversalViewer({
+        host: mount,
+        format,
+        source,
+        theme: readerTheme,
+      });
+      if (token !== loadToken) {
+        shell.destroy();
+        engine.destroy();
+        return;
+      }
+      currentEngine = engine;
+      currentShell = shell;
+      statusText = "";
+    } catch (err) {
+      if (token === loadToken) {
+        statusText = `Failed to load ${format.toUpperCase()}: ${err?.message ?? err}`;
+      }
+    }
+  }
+
+  window.__heroOpenFormat = (fmt) => {
+    const sample = SAMPLES[fmt];
+    if (sample) openSource(fmt, sample.url);
+  };
+
+  window.__heroSetTheme = (t) => {
+    currentShell?.setTheme(t);
+  };
+
+  fileInput?.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const fmt = detectFormatFromName(file.name);
+    if (!fmt) {
+      statusText = `Unsupported file: ${file.name}`;
+      return;
+    }
+    openSource(fmt, file);
+    e.target.value = "";
+  });
+
+  viewport?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dragActive = true;
+  });
+  viewport?.addEventListener("dragleave", () => {
+    dragActive = false;
+  });
+  viewport?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dragActive = false;
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    const fmt = detectFormatFromName(file.name);
+    if (!fmt) {
+      statusText = `Unsupported file: ${file.name}`;
+      return;
+    }
+    openSource(fmt, file);
+  });
+
+  // Sync initial reader theme with site theme
+  const siteTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  readerTheme = siteTheme;
+  openSource("pdf", SAMPLES.pdf.url);
+</script>

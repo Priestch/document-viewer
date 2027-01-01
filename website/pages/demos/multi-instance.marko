@@ -1,0 +1,80 @@
+export const mpPage = {
+  layout: true,
+  title: "Multi-Instance Demo",
+};
+
+static const CODE = `import { createViewerApp } from "@document-kits/viewer";
+import "@document-kits/viewer/viewer.css";
+
+const left = createViewerApp({
+  parent: document.getElementById("app-left"),
+  src: "/lc_pdf_overview_format.pdf",
+  resourcePath: "/document-viewer",
+});
+
+const right = createViewerApp({
+  parent: document.getElementById("app-right"),
+  src: "/recognizing_malformed_pdf_f.pdf",
+  resourcePath: "/document-viewer",
+});`;
+
+<let/codeOpen=false>
+
+<style>
+  .mp-sidebar,
+  .mp-sidebar-toggle,
+  .mp-footer {
+    display: none !important;
+  }
+
+  .mi-grid {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--mp-border);
+  }
+
+  .mi-pane {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    background: var(--mp-bg);
+  }
+
+  @media (max-width: 760px) {
+    .mi-grid {
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
+
+<div class="pg-shell">
+  <demo-bar active="multi-instance" codeOpen=codeOpen onToggleCode() { codeOpen = !codeOpen; }/>
+  <div class="pg-body">
+    <div class="mi-grid">
+      <div class="mi-pane" id="demo-mi-1"></div>
+      <div class="mi-pane" id="demo-mi-2"></div>
+    </div>
+    <aside class="pg-drawer" hidden=(!codeOpen)>
+      <div class="pg-drawer-content">
+        <h4>Two Independent PDF Instances</h4>
+        <pre class="pg-json">${CODE}</pre>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const { assetUrl, loadPdfApp } = await import("../../src/viewer-bridge.js");
+
+  const el1 = document.getElementById("demo-mi-1");
+  const el2 = document.getElementById("demo-mi-2");
+  if (el1 && el2) {
+    loadPdfApp({ parent: el1, src: assetUrl("samples/lc_pdf_overview_format.pdf") });
+    loadPdfApp({ parent: el2, src: assetUrl("samples/recognizing_malformed_pdf_f.pdf") });
+  }
+</script>

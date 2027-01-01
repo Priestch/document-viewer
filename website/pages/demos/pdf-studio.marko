@@ -1,0 +1,51 @@
+export const mpPage = {
+  layout: true,
+  title: "PDF Studio Demo",
+};
+
+static const CODE = `import { createViewerApp } from "@document-kits/viewer";
+import "@document-kits/viewer/viewer.css";
+
+const app = createViewerApp({
+  parent: document.getElementById("viewer"),
+  src: "/compressed.tracemonkey-pldi-09.pdf",
+  resourcePath: "/document-viewer",
+  disableCORSCheck: true,
+  disableAutoSetTitle: true,
+});`;
+
+<let/codeOpen=false>
+
+<style>
+  .mp-sidebar,
+  .mp-sidebar-toggle,
+  .mp-footer {
+    display: none !important;
+  }
+</style>
+
+<div class="pg-shell">
+  <demo-bar active="pdf-studio" codeOpen=codeOpen onToggleCode() { codeOpen = !codeOpen; }/>
+  <div class="pg-body">
+    <div class="pg-stage" id="demo-pdf-studio" style="position: relative; height: 100%;"></div>
+    <aside class="pg-drawer" hidden=(!codeOpen)>
+      <div class="pg-drawer-content">
+        <h4>Drop-in PDF.js Application</h4>
+        <pre class="pg-json">${CODE}</pre>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const { SAMPLES, loadPdfApp } = await import("../../src/viewer-bridge.js");
+
+  const el = document.getElementById("demo-pdf-studio");
+  let app = null;
+  if (el) {
+    app = await loadPdfApp({
+      parent: el,
+      src: SAMPLES.pdf.url,
+    });
+  }
+</script>

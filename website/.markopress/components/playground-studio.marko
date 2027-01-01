@@ -1,0 +1,201 @@
+<let/activeFormat="pdf">
+<let/device="desktop">
+<let/readerTheme="light">
+<let/drawerOpen=true>
+<let/drawerTab="inspector">
+<let/statusText="Loading PDF engine...">
+<let/dragActive=false>
+<let/capsJson="{}">
+<let/locJson="{}">
+<let/codeSnippet="">
+
+<div class="pg-shell">
+  <div class="stage-bar">
+    <div class="stage-tabs" role="tablist" aria-label="Sample documents">
+      <for|fmt| of=["pdf", "epub", "cbz", "fb2", "mobi"]>
+        <button
+          type="button"
+          class="stage-tab"
+          role="tab"
+          aria-pressed=(activeFormat === fmt ? "true" : "false")
+          onClick() { window.__pgOpenFormat?.(fmt); }
+        >${fmt.toUpperCase()}</button>
+      </for>
+    </div>
+
+    <div class="stage-tools">
+      <button type="button" class="stage-chip-btn" onClick() { document.getElementById("pg-file-input")?.click(); }>
+        Open Local File...
+      </button>
+      <input
+        id="pg-file-input"
+        type="file"
+        accept=".pdf,.epub,.cbz,.fb2,.fbz,.mobi,.azw3"
+        hidden
+      />
+      <button
+        type="button"
+        class="stage-chip-btn"
+        aria-pressed=(device === "mobile" ? "true" : "false")
+        onClick() { device = device === "desktop" ? "mobile" : "desktop"; }
+      >
+        ${device === "mobile" ? "Mobile 375px" : "Desktop"}
+      </button>
+      <button
+        type="button"
+        class="stage-chip-btn"
+        aria-pressed=(readerTheme === "dark" ? "true" : "false")
+        onClick() {
+          readerTheme = readerTheme === "dark" ? "light" : "dark";
+          window.__pgSetTheme?.(readerTheme);
+        }
+      >
+        ${readerTheme === "dark" ? "Dark" : "Light"}
+      </button>
+      <button
+        type="button"
+        class="stage-chip-btn"
+        aria-pressed=(drawerOpen ? "true" : "false")
+        onClick() { drawerOpen = !drawerOpen; }
+      >
+        Inspector & Code
+      </button>
+    </div>
+  </div>
+
+  <div class="pg-body">
+    <div class="stage-viewport pg-stage" id="pg-viewport" data-device=device>
+      <div class="stage-mount" id="pg-mount"></div>
+      <div class="stage-status-overlay" hidden=(statusText === "")>${statusText}</div>
+      <div class="stage-drop-overlay" hidden=(!dragActive)>Drop PDF, EPUB, CBZ, FB2 or MOBI here</div>
+    </div>
+
+    <aside class="pg-drawer" hidden=(!drawerOpen)>
+      <div class="pg-drawer-tabs" role="tablist">
+        <button
+          type="button"
+          class="pg-drawer-tab"
+          role="tab"
+          aria-selected=(drawerTab === "inspector" ? "true" : "false")
+          onClick() { drawerTab = "inspector"; }
+        >Inspector</button>
+        <button
+          type="button"
+          class="pg-drawer-tab"
+          role="tab"
+          aria-selected=(drawerTab === "code" ? "true" : "false")
+          onClick() { drawerTab = "code"; }
+        >Code</button>
+      </div>
+
+      <div class="pg-drawer-content" hidden=(drawerTab !== "inspector")>
+        <h4>engine.capabilities()</h4>
+        <pre class="pg-json">${capsJson}</pre>
+        <h4>Location v1 (live relocate)</h4>
+        <pre class="pg-json">${locJson}</pre>
+      </div>
+
+      <div class="pg-drawer-content" hidden=(drawerTab !== "code")>
+        <h4>Minimal Integration (${activeFormat.toUpperCase()})</h4>
+        <pre class="pg-json">${codeSnippet}</pre>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const { SAMPLES, detectFormatFromName, getCodeSnippet, mountUniversalViewer } = await import("../../src/viewer-bridge.js");
+
+  const mount = document.getElementById("pg-mount");
+  const viewport = document.getElementById("pg-viewport");
+  const fileInput = document.getElementById("pg-file-input");
+
+  let currentEngine = null;
+  let currentShell = null;
+  let loadToken = 0;
+
+  async function openSource(format, source) {
+    const token = ++loadToken;
+    activeFormat = format;
+    codeSnippet = getCodeSnippet(format);
+    statusText = `Loading ${format.toUpperCase()} engine...`;
+
+    currentShell?.destroy();
+    currentEngine?.destroy();
+    currentShell = null;
+    currentEngine = null;
+    if (mount) mount.innerHTML = "";
+
+    try {
+      const { engine, shell } = await mountUniversalViewer({
+        host: mount,
+        format,
+        source,
+        theme: readerTheme,
+      });
+      if (token !== loadToken) {
+        shell.destroy();
+        engine.destroy();
+        return;
+      }
+      currentEngine = engine;
+      currentShell = shell;
+      capsJson = JSON.stringify(engine.capabilities(), null, 2);
+      const pos = await engine.getPosition();
+      locJson = JSON.stringify(pos, null, 2);
+      engine.on("relocate", (loc) => {
+        locJson = JSON.stringify(loc, null, 2);
+      });
+      statusText = "";
+    } catch (err) {
+      if (token === loadToken) {
+        statusText = `Failed to load ${format.toUpperCase()}: ${err?.message ?? err}`;
+      }
+    }
+  }
+
+  window.__pgOpenFormat = (fmt) => {
+    const sample = SAMPLES[fmt];
+    if (sample) openSource(fmt, sample.url);
+  };
+
+  window.__pgSetTheme = (t) => {
+    currentShell?.setTheme(t);
+  };
+
+  fileInput?.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const fmt = detectFormatFromName(file.name);
+    if (!fmt) {
+      statusText = `Unsupported file: ${file.name}`;
+      return;
+    }
+    openSource(fmt, file);
+    e.target.value = "";
+  });
+
+  viewport?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dragActive = true;
+  });
+  viewport?.addEventListener("dragleave", () => {
+    dragActive = false;
+  });
+  viewport?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dragActive = false;
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    const fmt = detectFormatFromName(file.name);
+    if (!fmt) {
+      statusText = `Unsupported file: ${file.name}`;
+      return;
+    }
+    openSource(fmt, file);
+  });
+
+  const siteTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  readerTheme = siteTheme;
+  openSource("pdf", SAMPLES.pdf.url);
+</script>

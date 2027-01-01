@@ -2,14 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="/document-viewer/demos/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite App</title>
-    <script type="module" crossorigin src="/document-viewer/demos/assets/index-e2a69301.js"></script>
-    <link rel="stylesheet" href="/document-viewer/demos/assets/index-b305e286.css">
+    <meta http-equiv="refresh" content="0; url=/document-viewer/docs/playground" />
+    <title>Redirecting to Playground…</title>
+    <script>
+      (function () {
+        var map = {
+          "#/custom-toolbar": "/document-viewer/docs/demos/custom-toolbar",
+          "#/multiple-pdf-files": "/document-viewer/docs/demos/multi-instance",
+          "#/plugin-annotations": "/document-viewer/docs/demos/plugins",
+          "#/plugin-annotations-multiple": "/document-viewer/docs/demos/plugins",
+          "#/engine": "/document-viewer/docs/playground"
+        };
+        var target = map[window.location.hash] || "/document-viewer/docs/playground";
+        window.location.replace(target);
+      })();
+    </script>
   </head>
   <body>
-    <div id="app"></div>
-    
+    <p>Redirecting to <a href="/document-viewer/docs/playground">Document Viewer Playground</a>…</p>
   </body>
 </html>

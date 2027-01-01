@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang=en data-style=default><head><meta charset=UTF-8><meta name=viewport content="width=device-width, initial-scale=1"><link rel=icon href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%20viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23345dcc%22 stroke-width=%222%22><path d=%22M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z%22/><polyline points=%2214 2 14 8 20 8%22/></svg>"><title>Playground · Document Viewer</title><script>
+    (function () {
+      var KEY = "markopress-theme";
+      var choice = "system";
+      try { choice = localStorage.getItem(KEY) || "system"; } catch (e) {}
+      var dark = choice === "dark" ||
+        (choice !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var root = document.documentElement;
+      root.setAttribute("data-theme", dark ? "dark" : "light");
+      root.setAttribute("data-theme-choice", choice);
+    })();
+  </script><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-N4MC8X9M');</script><meta name="msvalidate.01" content="EF5BE1CFB010126F7E1CBCD05E624E67"><link rel="stylesheet" href="/document-viewer/docs/viewer/generic/web/viewer.css"><link rel="stylesheet" href="/document-viewer/docs/viewer/shell.css"><link rel="stylesheet" href="/document-viewer/docs/studio.css"><link rel="stylesheet" href="/document-viewer/docs/static/css/playground_tHA9.9748a4dd.css"><script type="module" src="/document-viewer/docs/static/js/runtime.bb2810a7.js"></script><script type="module" src="/document-viewer/docs/static/js/marko-runtime.27240e80.js"></script><script type="module" src="/document-viewer/docs/static/js/playground_tHA9.f8577e90.js"></script></head><body><a class=mp-skip href=#mp-main>Skip to content</a><header class=mp-topbar><div class=mp-topbar-inner><div class=mp-topbar-left><button type=button class="mp-icon-button mp-sidebar-toggle" data-mp-sidebar-toggle aria-label="Toggle navigation"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round><line x1=3 x2=21 y1=6 y2=6></line><line x1=3 x2=21 y1=12 y2=12></line><line x1=3 x2=21 y1=18 y2=18></line></svg></button><a class=mp-brand href="/document-viewer/docs/"><span class=mp-brand-mark aria-hidden=true><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.9 stroke-linecap=round stroke-linejoin=round><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1=8 y1=13 x2=16 y2=13></line><line x1=8 y1=17 x2=13 y2=17></line></svg></span><span class=mp-brand-text>Document Viewer</span></a></div><nav class=mp-nav aria-label=Primary><a class=mp-nav-link href=/document-viewer/docs/get-started data-nav-match=/get-started,/guide>Guide</a><a class=mp-nav-link href=/document-viewer/docs/playground data-nav-match=/playground>Playground</a><a class=mp-nav-link href=/document-viewer/docs/demos/pdf-studio data-nav-match=/demos>Demos</a><a class=mp-nav-link href=/document-viewer/docs/api data-nav-match=/api>API</a><a class=mp-nav-link href=/document-viewer/docs/architecture data-nav-match=/architecture,/learned-knowledge,/cookbook,/pitfalls,/resources>Deep Dives</a><a class=mp-nav-link href=/document-viewer/docs/blog data-nav-match=/blog>Blog</a></nav><div class=mp-topbar-right><button type=button class="mp-icon-button mp-theme-toggle" data-mp-theme-toggle aria-label="Toggle theme" title="Theme (light / dark / system)"><svg data-icon=light width=16 height=16 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><circle cx=12 cy=12 r=4></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg><svg data-icon=dark width=16 height=16 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg><svg data-icon=system width=16 height=16 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><rect width=20 height=14 x=2 y=3 rx=2></rect><line x1=8 x2=16 y1=21 y2=21></line><line x1=12 x2=12 y1=17 y2=21></line></svg></button><a class=mp-icon-button href=https://github.com/Priestch/document-viewer target=_blank rel="noopener noreferrer" aria-label=GitHub title=GitHub><svg width=16 height=16 viewBox="0 0 24 24" fill=currentColor aria-hidden=true><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"></path></svg></a></div></div></header><div class=mp-shell><aside class=mp-sidebar><nav aria-label=Documentation><ul class=mp-sidebar-list><li><a class=mp-sidebar-link href=/document-viewer/docs/get-started>Getting Started</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/api>API Reference</a></li><li><a class=mp-sidebar-heading href=/document-viewer/docs/blog>Blog</a><ul class=mp-sidebar-list><li><a class=mp-sidebar-link href=/document-viewer/docs/blog/3-ways-to-display-pdf-in-html>Three Ways to Display a PDF in HTML</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/blog/build-pdf-viewer-based-on-image>Build PDF Viewer Based on Image</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/blog/communication-between-the-main-and-worker-thread>Communication between Main and Worker Threads</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/blog/how-to-develop-a-pdf-viewer>How to Develop a PDF Viewer as a Frontend Engineer</a></li></ul></li><li><a class=mp-sidebar-link href=/document-viewer/docs/pitfalls>Common Pitfalls of PDF.js</a></li><li><a class=mp-sidebar-heading href=/document-viewer/docs/cookbook>Cookbook</a><ul class=mp-sidebar-list></ul></li><li><div class=mp-sidebar-heading>Guide</div><ul class=mp-sidebar-list><li><a class=mp-sidebar-link href=/document-viewer/docs/guide/universal-engine>Universal Engine &amp; Document Model</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/guide/pdf-app>PDF Viewer App</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/guide/formats>Supported Formats &amp; Isolation</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/guide/shell-and-mobile>Unified Shell &amp; Mobile Chrome</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/guide/plugins>Plugins &amp; Multi-Instance Isolation</a></li></ul></li><li><a class=mp-sidebar-link href=/document-viewer/docs/architecture>The Architecture of PDF.js Project</a></li><li><a class=mp-sidebar-heading href=/document-viewer/docs/learned-knowledge>The Knowledge I Learned from PDF.js</a><ul class=mp-sidebar-list><li><div class=mp-sidebar-heading>Parts</div><ul class=mp-sidebar-list><li><a class=mp-sidebar-link href=/document-viewer/docs/learned-knowledge/parts/app-options>app options</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/learned-knowledge/parts/application>application</a></li><li><a class=mp-sidebar-link href=/document-viewer/docs/learned-knowledge/parts/events>events</a></li></ul></li></ul></li><li><a class=mp-sidebar-link href=/document-viewer/docs/resources>Useful Learning Resources of PDF and PDF.js</a></li></ul></nav></aside><main class=mp-main id=mp-main><div class=pg-shell><div class=stage-bar><div class=stage-tabs role=tablist aria-label="Sample documents"><button type=button class=stage-tab role=tab aria-pressed=true>PDF</button><!--M_$77 #button/0--><button type=button class=stage-tab role=tab aria-pressed=false>EPUB</button><!--M_$78 #button/0--><button type=button class=stage-tab role=tab aria-pressed=false>CBZ</button><!--M_$79 #button/0--><button type=button class=stage-tab role=tab aria-pressed=false>FB2</button><!--M_$80 #button/0--><button type=button class=stage-tab role=tab aria-pressed=false>MOBI</button><!--M_$81 #button/0--></div><div class=stage-tools><button type=button class=stage-chip-btn>Open Local File...</button><!--M_$76 #button/1--><input id=pg-file-input type=file accept=.pdf,.epub,.cbz,.fb2,.fbz,.mobi,.azw3 hidden><button type=button class=stage-chip-btn aria-pressed=false>Desktop<!--M_$76 #text/3--></button><!--M_$76 #button/2--><button type=button class=stage-chip-btn aria-pressed=false>Light<!--M_$76 #text/5--></button><!--M_$76 #button/4--><button type=button class=stage-chip-btn aria-pressed=true>Inspector & Code</button><!--M_$76 #button/6--></div></div><div class=pg-body><div class="stage-viewport pg-stage" id=pg-viewport data-device=desktop><div class=stage-mount id=pg-mount></div><div class=stage-status-overlay>Loading PDF engine...<!--M_$76 #text/9--></div><!--M_$76 #div/8--><div class=stage-drop-overlay hidden>Drop PDF, EPUB, CBZ, FB2 or MOBI here</div><!--M_$76 #div/10--></div><!--M_$76 #div/7--><aside class=pg-drawer><div class=pg-drawer-tabs role=tablist><button type=button class=pg-drawer-tab role=tab aria-selected=true>Inspector</button><!--M_$76 #button/12--><button type=button class=pg-drawer-tab role=tab aria-selected=false>Code</button><!--M_$76 #button/13--></div><div class=pg-drawer-content><h4>engine.capabilities()</h4><pre class=pg-json>{}<!--M_$76 #text/15--></pre><h4>Location v1 (live relocate)</h4><pre class=pg-json>{}<!--M_$76 #text/16--></pre></div><!--M_$76 #div/14--><div class=pg-drawer-content hidden><h4>Minimal Integration (<!>PDF<!--M_$76 #text/18-->)</h4><pre class=pg-json><!--M_%76 #text/19--></pre></div><!--M_$76 #div/17--></aside><!--M_$76 #aside/11--></div></div></main></div><footer class=mp-footer><div class=mp-footer-inner><div class=mp-footer-left><strong>Document Viewer</strong><span>·</span><span>@document-kits/viewer</span><span>·</span><span>ISC / MIT License</span></div><div class=mp-footer-links><a href=/document-viewer/docs/get-started>Guide</a><a href=/document-viewer/docs/playground>Playground</a><a href=/document-viewer/docs/api>API</a><a href=https://www.npmjs.com/package/@document-kits/viewer target=_blank rel="noopener noreferrer">npm</a><a href=https://github.com/Priestch/document-viewer target=_blank rel="noopener noreferrer">GitHub</a></div></div></footer><script>
+    (function () {
+      var root = document.documentElement;
+      var THEME_KEY = "markopress-theme";
+      var THEME_ORDER = ["light", "dark", "system"];
+
+      function applyTheme(choice) {
+        var dark = choice === "dark" ||
+          (choice !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        root.setAttribute("data-theme", dark ? "dark" : "light");
+        root.setAttribute("data-theme-choice", choice);
+        window.dispatchEvent(new CustomEvent("mp-theme-change", { detail: { choice: choice, resolved: dark ? "dark" : "light" } }));
+      }
+
+      var themeToggle = document.querySelector("[data-mp-theme-toggle]");
+      if (themeToggle) {
+        themeToggle.addEventListener("click", function () {
+          var current = root.getAttribute("data-theme-choice") || "system";
+          var next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+          try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+          applyTheme(next);
+        });
+      }
+
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+        if ((root.getAttribute("data-theme-choice") || "system") === "system") applyTheme("system");
+      });
+
+      var sidebarToggle = document.querySelector("[data-mp-sidebar-toggle]");
+      if (sidebarToggle) {
+        sidebarToggle.addEventListener("click", function () {
+          root.setAttribute("data-sidebar", root.getAttribute("data-sidebar") === "open" ? "closed" : "open");
+        });
+      }
+      document.addEventListener("click", function (e) {
+        if (root.getAttribute("data-sidebar") !== "open") return;
+        if (e.target.closest && e.target.closest(".mp-sidebar, [data-mp-sidebar-toggle]")) return;
+        root.setAttribute("data-sidebar", "closed");
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && root.getAttribute("data-sidebar") === "open") {
+          root.setAttribute("data-sidebar", "closed");
+        }
+      });
+
+      var path = location.pathname.replace(/\/+$/, "") || "/";
+      var base = "/document-viewer/docs";
+      var relPath = path.indexOf(base) === 0 ? path.slice(base.length) || "/" : path;
+
+      // Active top-nav link
+      var navLinks = document.querySelectorAll(".mp-nav-link[data-nav-match]");
+      for (var n = 0; n < navLinks.length; n++) {
+        var prefixes = navLinks[n].getAttribute("data-nav-match").split(",");
+        for (var p = 0; p < prefixes.length; p++) {
+          var pref = prefixes[p];
+          if (relPath === pref || relPath.indexOf(pref + "/") === 0) {
+            navLinks[n].classList.add("active");
+            break;
+          }
+        }
+      }
+
+      // Active sidebar link
+      var active =
+        document.querySelector('.mp-sidebar a[href="' + path + '"]') ||
+        document.querySelector('.mp-sidebar a[href="' + path + '/"]');
+      if (active) {
+        active.classList.add("active");
+        active.setAttribute("aria-current", "page");
+      }
+
+      // TOC scrollspy
+      var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".mp-toc a[href^='#']"));
+      if (tocLinks.length) {
+        var observer = new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (!entries[i].isIntersecting) continue;
+            var hash = "#" + entries[i].target.id;
+            for (var j = 0; j < tocLinks.length; j++) {
+              tocLinks[j].classList.toggle("active", tocLinks[j].hash === hash);
+            }
+          }
+        }, { rootMargin: "0px 0px -75% 0px" });
+        for (var k = 0; k < tocLinks.length; k++) {
+          var section = document.getElementById(decodeURIComponent(tocLinks[k].hash.slice(1)));
+          if (section) observer.observe(section);
+        }
+      }
+    })();
+  </script><script>((runtimeId) => (self[runtimeId] ||= (
+  renderId,
+  prefix = runtimeId + renderId,
+  prefixLen = prefix.length,
+  lookup = {},
+  visits = [],
+  doc = document,
+  walker = doc.createTreeWalker(
+    doc,
+    129 /* NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_ELEMENT */,
+  ),
+) =>
+  doc = (self[runtimeId][renderId] = {
+    i: prefix,
+    l: lookup,
+    v: visits,
+    x() {},
+    w(node, op, id) {
+      while ((node = walker.nextNode())) {
+        // Only reorder markers ("#", "!") are ever looked up, so only they are
+        // kept: the lookup lives as long as the page, and every node marker
+        // would otherwise stay referenced in it after resume consumed it.
+        doc.x(
+          (op =
+            (op = node.data) &&
+            !op.indexOf(prefix) &&
+            ((id = op.slice(prefixLen + 1)),
+            (op = op[prefixLen]) > "#" || (lookup[id] = node),
+            op)),
+          id,
+          node,
+        );
+
+        if (op > "#") {
+          visits.push(node);
+        }
+      }
+
+      // Back to the script calling it, which is where the parser is: a node
+      // another script appended lies past it, ahead of what streams in later.
+      walker.currentNode = document.currentScript;
+    },
+  })
+, self[runtimeId]))("M")("_");M._.r=[_=>[0,{params:{},url:new URL("http://localhost/document-viewer/docs/playground")},75,{"BranchScopes:#div/0":[_(77),_(78),_(79),_(80),_(81)],device:"desktop",readerTheme:"light",drawerOpen:!0},{fmt:"pdf",_:_(76)},{fmt:"epub",_:_(76)},{fmt:"cbz",_:_(76)},{fmt:"fb2",_:_(76)},{fmt:"mobi",_:_(76)}],".markopress/components/playground-studio.marko_1 77 78 79 80 81 .markopress/components/playground-studio.marko_0_readerTheme#22 76 .markopress/components/playground-studio.marko_0 76"];M._.w()</script></body></html>

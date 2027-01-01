@@ -56,17 +56,30 @@ export function computeParams(
 ) {
   const { width, height } = containerRect;
   const size = vertical ? height : width; // :701
+  const narrow = width > 0 && width <= 640;
+  const effectiveMargin = narrow && margin > 0 ? Math.min(margin, 20) : margin;
+  const effectiveGapPercent = narrow && gapPercent > 0 ? Math.min(gapPercent, 5) : gapPercent;
 
-  const g = gapPercent / 100; // :709
+  const g = effectiveGapPercent / 100; // :709
   // f⁻¹(x) = -x / (x - 1), applied to the gap percentage, scaled by size
   // (:727). Note g = 0 yields gap 0; g >= 1 is degenerate (undefined %).
   const gap = (-g / (g - 1)) * size;
 
   // :744-745 — never more columns than fit the max inline size
   const divisor = Math.min(maxColumnCount, Math.ceil(size / maxInlineSize));
-  const columnWidth = vertical ? size / divisor - margin : size / divisor - gap;
+  const columnWidth = vertical ? size / divisor - effectiveMargin : size / divisor - gap;
 
-  return { width, height, size, columnWidth, gap, divisor, vertical, rtl, margin };
+  return {
+    width,
+    height,
+    size,
+    columnWidth,
+    gap,
+    divisor,
+    vertical,
+    rtl,
+    margin: effectiveMargin,
+  };
 }
 
 /**

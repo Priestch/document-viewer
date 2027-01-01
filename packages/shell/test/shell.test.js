@@ -118,10 +118,12 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     expect(toolbar.querySelector(".dk-shell-typo .dk-shell-readout")).not.toBe(null);
     expect(toolbar.querySelector(".dk-shell-zoom")).toBe(null);
     expect(toolbar.querySelector(".dk-shell-theme")).toBe(null);
-    // status bar: position/progress/scale + the shortcuts entry — the only
-    // control allowed there; engine controls stay in the toolbar
+    // status bar: position/progress/scale + mobile prev/next nav + shortcuts
+    // entry; engine jump input stays in the toolbar
     const status = shell.element.querySelector(".dk-shell-status");
-    expect(status.querySelectorAll("button").length).toBe(1);
+    expect(status.querySelectorAll("button").length).toBe(3);
+    expect(status.querySelector(".dk-shell-status-prev")).not.toBe(null);
+    expect(status.querySelector(".dk-shell-status-next")).not.toBe(null);
     expect(status.querySelector(".dk-shell-keys-btn")).not.toBe(null);
     expect(status.querySelector("input")).toBe(null);
     expect(status.querySelector(".dk-shell-position")).not.toBe(null);
@@ -243,6 +245,8 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     expect(jump.getAttribute("aria-label")).toBe("Go to page");
     expect(jump.max).toBe("18");
     expect(jump.value).toBe("5");
+    expect(shell.element.querySelector(".dk-shell-pg-total").textContent).toBe("/ 18");
+    expect(jump.style.getPropertyValue("--dk-jump-ch")).toBe("3");
 
     jump.value = "7";
     jump.dispatchEvent(new Event("input", { bubbles: true }));
@@ -293,6 +297,79 @@ describe("createShell layout (unified with the pdf.js toolbar path)", () => {
     engine.emit("relocate", { version: 1, percentage: 0.5, sectionIndex: 3 });
     expect(position.textContent).toContain("§4");
     expect(position.textContent).toContain("50%");
+    shell.destroy();
+  });
+
+  test("jump input dynamically sizes --dk-jump-ch for large page counts and live typing", () => {
+    const host = mountHost();
+    const engine = fakeEngine({
+      pagination: "stable",
+      textStyle: false,
+      zoom: true,
+    });
+    const shell = createShell(engine, { host });
+    const jump = shell.element.querySelector(".dk-shell-jump");
+    const pgTotal = shell.element.querySelector(".dk-shell-pg-total");
+    const position = shell.element.querySelector(".dk-shell-position");
+
+    expect(jump.inputMode).toBe("numeric");
+    expect(jump.style.getPropertyValue("--dk-jump-ch")).toBe("3");
+
+    engine.emit("relocate", { version: 1, page: 1, totalPages: 1200, percentage: 0 });
+    expect(jump.style.getPropertyValue("--dk-jump-ch")).toBe("4");
+    expect(pgTotal.textContent).toBe("/ 1200");
+    expect(position.textContent).toBe("1 / 1,200");
+
+    engine.emit("relocate", { version: 1, page: 12345, totalPages: 25000, percentage: 0.5 });
+    expect(jump.style.getPropertyValue("--dk-jump-ch")).toBe("5");
+
+    jump.value = "123456";
+    jump.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(jump.style.getPropertyValue("--dk-jump-ch")).toBe("6");
+    shell.destroy();
+  });
+
+  test("status prev/next buttons and popover steppers work without closing the popover", async () => {
+    const host = mountHost();
+    let prevCalls = 0;
+    let nextCalls = 0;
+    const engine = fakeEngine({ textStyle: false, zoom: true });
+    engine.prev = async () => {
+      prevCalls += 1;
+    };
+    engine.next = async () => {
+      nextCalls += 1;
+    };
+    const shell = createShell(engine, { host });
+
+    shell.element.querySelector(".dk-shell-status-prev").click();
+    shell.element.querySelector(".dk-shell-status-next").click();
+    expect(prevCalls).toBe(1);
+    expect(nextCalls).toBe(1);
+
+    const readout = shell.element.querySelector(".dk-shell-zoom .dk-shell-readout");
+    const label = readout.querySelector(".dk-shell-readout-label");
+    expect(label).not.toBe(null);
+
+    // Clicking the inner label opens and toggles the popover via pointerdown+click
+    label.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    label.click();
+    const pop = shell.element.querySelector(".dk-shell-pop");
+    expect(pop.hidden).toBe(false);
+
+    // Stepping inside the popover keeps it open and updates the stepper readout
+    const zoomInStep = pop.querySelector('.dk-shell-pop-step[aria-label="Zoom in"]');
+    zoomInStep.click();
+    expect(pop.hidden).toBe(false);
+    expect(pop.querySelector(".dk-shell-pop-step-val").textContent).toBe("120%");
+    expect(readout.textContent).toContain("120%");
+
+    // Clicking the inner label again closes the popover (re-query because
+    // syncReadout() refreshes the readout's innerHTML on step)
+    const updatedLabel = readout.querySelector(".dk-shell-readout-label");
+    updatedLabel.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    updatedLabel.click();
+    expect(pop.hidden).toBe(true);
     shell.destroy();
   });
 });

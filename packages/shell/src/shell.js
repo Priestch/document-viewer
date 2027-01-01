@@ -30,6 +30,7 @@ import { createFormatPrefs, createPositionStore } from "./prefs.js";
 function fromLocation(loc) {
   return {
     page: typeof loc.page === "number" ? loc.page : 0,
+    total: typeof loc.totalPages === "number" ? loc.totalPages : 0,
     percentage: typeof loc.percentage === "number" ? loc.percentage : null,
     section: typeof loc.sectionIndex === "number" ? loc.sectionIndex : null,
     sectionPage: typeof loc.sectionPage === "number" ? loc.sectionPage : 0,

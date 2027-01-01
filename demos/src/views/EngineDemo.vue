@@ -171,4 +171,19 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
 }
+
+@media (max-width: 640px) {
+  .bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .bar button,
+  .status {
+    flex: none;
+    white-space: nowrap;
+  }
+}
 </style>

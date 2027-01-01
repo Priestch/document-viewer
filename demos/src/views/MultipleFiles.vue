@@ -43,4 +43,17 @@ onBeforeUnmount(function () {
   width: 50%;
   float: left;
 }
+
+@media (max-width: 640px) {
+  .main {
+    flex-direction: column;
+  }
+
+  #app1,
+  #app2 {
+    width: 100%;
+    height: 50%;
+    float: none;
+  }
+}
 </style>

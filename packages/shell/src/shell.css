@@ -225,12 +225,14 @@
   background: var(--dk-shell-line);
 }
 
-/* Page box — mockup .pg: "N / total" with a centered 44px input and a
+/* Page box — mockup .pg: "N / total" with a centered input sized to
+   --dk-jump-ch (3ch minimum, expanding for 4–5+ digit page counts) and a
    muted tabular suffix (total arrives with the first location). */
 .dk-shell-pg {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   margin: 0 2px;
   color: var(--dk-shell-muted);
   font-size: 13px;
@@ -238,11 +240,22 @@
 }
 
 .dk-shell-pg .dk-shell-jump {
-  width: 44px;
+  min-width: 44px;
+  width: calc(var(--dk-jump-ch, 3) * 1ch + 20px);
+  max-width: 96px;
+  flex: none;
   height: 28px;
   padding: 4px 6px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.dk-shell-pg .dk-shell-jump::-webkit-inner-spin-button,
+.dk-shell-pg .dk-shell-jump::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .dk-shell-pg-total {
@@ -287,6 +300,16 @@
   height: 14px;
   flex: none;
   color: var(--dk-shell-muted);
+}
+
+.dk-shell-readout-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dk-shell-pop-stepper {
+  display: none;
 }
 
 /* Typography step glyphs (A− / A+): the small/large "A" is the glyph. */
@@ -751,6 +774,11 @@
   border-radius: 4px;
 }
 
+/* Mobile-only bottom-bar prev/next buttons (revealed at <= 640px). */
+.dk-shell-status .dk-shell-status-nav {
+  display: none;
+}
+
 /* Immersive mode: chrome slides out; peek restores it near the edges or
    while anything inside the toolbar holds focus. */
 .dk-shell-toolbar,
@@ -1018,12 +1046,274 @@
   display: none;
 }
 
-@container dk-shell (max-width: 640px) {
-  .dk-shell-outline {
-    width: 100%;
+/* Compact / tablet / split-view tier: switch symmetric 3-column grid to flex
+   so large page counts never collide with the centered size group. */
+@container dk-shell (max-width: 760px) {
+  .dk-shell-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
   }
-  .dk-shell-status {
-    padding-inline: 12px;
+
+  .dk-shell-toolbar-start,
+  .dk-shell-toolbar-end {
+    gap: 4px;
+  }
+
+  .dk-shell-sep {
+    margin: 0 2px;
+  }
+
+  .dk-shell-nav,
+  .dk-shell-zoom,
+  .dk-shell-typo {
+    gap: 2px;
+  }
+}
+
+/* Mobile tier: declutter top bar (outline + page jump on left, readout +
+   search + more on right), move prev/next to thumb-friendly bottom bar, and
+   dock menus/popovers as bottom sheets. Note: never query/style .dk-shell
+   itself inside @container dk-shell — set height tokens on .dk-shell > *. */
+@container dk-shell (max-width: 640px) {
+  .dk-shell > * {
+    --dk-shell-toolbar-height: 44px;
+    --dk-shell-status-height: 44px;
+  }
+
+  .dk-shell-toolbar {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .dk-shell-toolbar-start {
+    gap: 4px;
+    min-width: 0;
+    margin-inline-end: auto;
+  }
+
+  .dk-shell-toolbar-end {
+    gap: 2px;
+    flex: none;
+  }
+
+  .dk-shell-sep,
+  .dk-shell-nav .dk-shell-prev,
+  .dk-shell-nav .dk-shell-next,
+  .dk-shell-zoom .dk-shell-zoom-out,
+  .dk-shell-zoom .dk-shell-zoom-in,
+  .dk-shell-typo .dk-shell-typo-smaller,
+  .dk-shell-typo .dk-shell-typo-larger {
+    display: none;
+  }
+
+  .dk-shell-toolbar .dk-shell-outline-toggle,
+  .dk-shell-toolbar .dk-shell-search,
+  .dk-shell-toolbar .dk-shell-menu-toggle {
+    width: 36px;
+    height: 36px;
+  }
+
+  .dk-shell-pg {
+    gap: 4px;
+    margin: 0;
+  }
+
+  .dk-shell-pg .dk-shell-jump {
+    min-width: 40px;
+    width: calc(var(--dk-jump-ch, 3) * 1ch + 16px);
+    max-width: 86px;
+    height: 32px;
+    padding: 4px 5px;
+    font-size: 16px;
+  }
+
+  .dk-shell-pg-total {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dk-shell-zoom,
+  .dk-shell-typo {
+    flex: none;
+  }
+
+  .dk-shell-zoom .dk-shell-readout,
+  .dk-shell-typo .dk-shell-readout {
+    min-width: 0;
+    max-width: 88px;
+    height: 32px;
+    margin: 0;
+    padding: 0 6px 0 8px;
+  }
+
+  .dk-shell-status,
+  .dk-shell:has(> .dk-shell-body) > .dk-shell-status {
+    gap: 8px;
+    padding-inline: 6px;
+  }
+
+  .dk-shell-status .dk-shell-status-nav {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--dk-shell-text);
+    flex: none;
+    cursor: pointer;
+  }
+
+  .dk-shell-status .dk-shell-status-nav:hover {
+    background: var(--dk-shell-hover);
+  }
+
+  .dk-shell-status .dk-shell-status-nav svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .dk-shell-status .dk-shell-position {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 45%;
+  }
+
+  .dk-shell-status .dk-shell-progress {
+    flex: 1 1 auto;
+    min-width: 32px;
+    max-width: none;
+  }
+
+  .dk-shell-status .dk-shell-scale,
+  .dk-shell-status .dk-shell-keys-btn {
+    display: none;
+  }
+
+  .dk-shell-menu,
+  .dk-shell-pop,
+  .dk-shell-pop-mid {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    translate: none;
+    width: auto;
+    max-width: none;
+    max-height: 75%;
+    border-radius: 14px 14px 0 0;
+    border-inline: 0;
+    border-bottom: 0;
+    padding: 6px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -8px 28px rgb(0 0 0 / 0.22);
+  }
+
+  .dk-shell-menu::before,
+  .dk-shell-pop::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 4px auto 8px;
+    border-radius: 2px;
+    background: var(--dk-shell-line);
+  }
+
+  .dk-shell-menu-item,
+  .dk-shell-pop-item {
+    min-height: 40px;
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+
+  .dk-shell-menu-item kbd {
+    display: none;
+  }
+
+  .dk-shell-seg button {
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+
+  .dk-shell-presets {
+    gap: 6px;
+  }
+
+  .dk-shell-presets button {
+    min-height: 36px;
+    font-size: 13px;
+  }
+
+  .dk-shell-pop-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px 8px;
+  }
+
+  .dk-shell-pop-step {
+    width: 36px;
+    height: 36px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid var(--dk-shell-line);
+    border-radius: 6px;
+    background: var(--dk-shell-surface);
+    color: var(--dk-shell-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .dk-shell-pop-step:hover {
+    background: var(--dk-shell-hover);
+  }
+
+  .dk-shell-pop-step svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .dk-shell-pop-step-val {
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--dk-shell-text);
+  }
+
+  .dk-shell-outline {
+    width: min(300px, 85%);
+    box-shadow: 4px 0 24px rgb(0 0 0 / 0.2);
+  }
+
+  .dk-shell-outline-item {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  .dk-shell-keys {
+    width: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+    padding: 14px;
+  }
+
+  .dk-shell-keys-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dk-shell-rail {
+    right: 8px;
+  }
+
+  .dk-shell-rail-props {
+    width: min(200px, calc(100cqi - 76px));
   }
 }
 

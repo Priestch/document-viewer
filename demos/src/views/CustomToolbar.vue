@@ -129,10 +129,12 @@ function updatePageNumber(evt) {
 }
 
 .page-input {
-  width: 3em;
+  min-width: 3.5em;
+  width: 4.5em;
   outline: none;
   height: 2em;
   text-align: center;
+  font-variant-numeric: tabular-nums;
   border: 1px solid #cfcfd4;
   border-radius: 4px;
   background: #ffffff;

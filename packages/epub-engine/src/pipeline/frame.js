@@ -58,17 +58,24 @@ export function createFrame(host, { onExpand, margin = 48, gapPercent = 7 } = {}
 
   // Host framing: content box inset like foliate's #top grid — fixed
   // vertical margin, horizontal gutters of half the column gap (percent of
-  // the host, matching the CSS-% semantics of :467/:481-486).
+  // the host, matching the CSS-% semantics of :467/:481-486). On narrow
+  // viewports (<= 640px) tighten non-zero margins/gaps for mobile breathing room.
   Object.assign(host.style, { position: "relative", overflow: "hidden" });
-  Object.assign(viewBox.style, {
-    boxSizing: "border-box",
-    position: "absolute",
-    top: `${margin}px`,
-    bottom: `${margin}px`,
-    left: `${gapPercent / 2}%`,
-    right: `${gapPercent / 2}%`,
-    overflow: "hidden",
-  });
+  const applyInset = () => {
+    const narrow = host.clientWidth > 0 && host.clientWidth <= 640;
+    const effectiveMargin = narrow && margin > 0 ? Math.min(margin, 20) : margin;
+    const effectiveGapPercent = narrow && gapPercent > 0 ? Math.min(gapPercent, 5) : gapPercent;
+    Object.assign(viewBox.style, {
+      boxSizing: "border-box",
+      position: "absolute",
+      top: `${effectiveMargin}px`,
+      bottom: `${effectiveMargin}px`,
+      left: `${effectiveGapPercent / 2}%`,
+      right: `${effectiveGapPercent / 2}%`,
+      overflow: "hidden",
+    });
+  };
+  applyInset();
 
   Object.assign(element.style, {
     boxSizing: "content-box",
@@ -126,6 +133,7 @@ export function createFrame(host, { onExpand, margin = 48, gapPercent = 7 } = {}
   // (Paginator.render -> View.render -> columnize, :772-779 + :277-283)
   function render() {
     if (destroyed) return;
+    applyInset();
     const doc = iframe.contentDocument;
     // doc.body is null while the iframe document is still parsing — the
     // paginator's host ResizeObserver can fire in that window (e.g. its

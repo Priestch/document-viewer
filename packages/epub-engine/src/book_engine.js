@@ -90,7 +90,7 @@ export function createBookEngine({ format, capabilities, label, backend, options
       version: 1,
       sectionIndex: index,
       ...(stable
-        ? { page: index + 1 }
+        ? { page: index + 1, totalPages: sectionCount }
         : // reflowing: carry the section-local page numbers when the
         // paginator has laid out the section (Location.sectionPage)
         d.sectionPageCount != null

@@ -85,6 +85,7 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
 
   const jump = document.createElement("input");
   jump.type = "number";
+  jump.inputMode = "numeric";
   jump.className = "dk-shell-jump";
   const pgTotal = document.createElement("span");
   pgTotal.className = "dk-shell-pg-total";
@@ -98,16 +99,31 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
   // relocate that carries layout pages (mirrorLocation below).
   let last = null;
   let total = 0;
+  let explicitTotal = false;
+  const syncJumpWidth = () => {
+    const digits = Math.max(
+      3,
+      total > 0 ? String(total).length : 0,
+      jump.max ? String(jump.max).length : 0,
+      jump.value ? String(jump.value).length : 0
+    );
+    jump.style.setProperty("--dk-jump-ch", String(digits));
+  };
   const setJumpMode = (mode, pageCount = 0) => {
     jump.setAttribute("aria-label", mode === "page" ? "Go to page" : "Go to percent");
     jump.min = mode === "page" ? "1" : "0";
     jump.max = mode === "page" ? (pageCount ? String(pageCount) : "") : "100";
     jump.placeholder = mode === "page" ? "page" : "%";
+    syncJumpWidth();
   };
-  const setTotal = (n) => {
+  const setTotal = (n, isExplicit = false) => {
+    if (isExplicit) {
+      explicitTotal = n > 0;
+    }
     total = n > 0 ? Math.floor(n) : 0;
     pgTotal.hidden = total === 0;
     pgTotal.textContent = `/ ${total}`;
+    syncJumpWidth();
   };
   setJumpMode(stable ? "page" : "percent");
   // Commit on Enter AND on blur (the change event covers blur with a
@@ -116,6 +132,7 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
   let jumpDirty = false;
   jump.addEventListener("input", () => {
     jumpDirty = true;
+    syncJumpWidth();
   });
   const commitJump = () => {
     if (!jumpDirty || jump.value === "") {
@@ -146,6 +163,36 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
   nav.append(prev, pg, next);
   slot.append(nav);
 
+  // Mobile bottom-bar prev/next buttons (hidden on desktop via CSS, revealed
+  // at <= 640px where top-bar nav chevrons hide to keep the header uncluttered).
+  const statusEl = root?.querySelector(".dk-shell-status");
+  if (statusEl) {
+    const statusPrev = iconButton(
+      "dk-shell-status-nav dk-shell-status-prev",
+      "Previous page",
+      "left",
+      "Previous page (←)"
+    );
+    const statusNext = iconButton(
+      "dk-shell-status-nav dk-shell-status-next",
+      "Next page",
+      "right",
+      "Next page (→)"
+    );
+    statusPrev.addEventListener("click", () => run(() => engine.prev()), { signal });
+    statusNext.addEventListener("click", () => run(() => engine.next()), { signal });
+    statusEl.prepend(statusPrev);
+    statusEl.append(statusNext);
+    signal.addEventListener(
+      "abort",
+      () => {
+        statusPrev.remove();
+        statusNext.remove();
+      },
+      { once: true }
+    );
+  }
+
   // ---- Size readout popover (shared by the zoom and typography groups) ----
   const popover = document.createElement("div");
   popover.className = "dk-shell-pop dk-shell-pop-mid";
@@ -174,7 +221,7 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     "pointerdown",
     (event) => {
       const target = /** @type {Node} */ (event.target);
-      if (!popover.hidden && !popover.contains(target) && target !== popoverOwner) {
+      if (!popover.hidden && !popover.contains(target) && !popoverOwner?.contains(target)) {
         closePopovers();
       }
     },
@@ -265,25 +312,46 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     slot.after(el);
 
     const syncReadout = () => {
-      readout.innerHTML = `${sizePx}px ${icon("caret")}`;
+      readout.innerHTML = `<span class="dk-shell-readout-label">${sizePx}px</span>${icon(
+        "caret"
+      )}`;
     };
-    readout.addEventListener(
-      "click",
-      () =>
-        setPopover(readout, (pop) => {
-          const grp = group("Font size");
-          grp.append(
-            presetGrid(
-              SIZE_PRESETS,
-              (v) => `${v}`,
-              sizePx,
-              (v) => applySize(v)
-            )
-          );
-          pop.append(grp);
-        }),
-      { signal }
-    );
+    const renderTypoPopover = (pop) => {
+      const grp = group("Font size");
+      const stepper = document.createElement("div");
+      stepper.className = "dk-shell-pop-stepper";
+      const smallerBtn = document.createElement("button");
+      smallerBtn.type = "button";
+      smallerBtn.className = "dk-shell-pop-step";
+      smallerBtn.setAttribute("aria-label", "Smaller text");
+      smallerBtn.textContent = "A−";
+      smallerBtn.addEventListener("click", () => applySize(sizePx - 1, { keepOpen: true }), {
+        signal,
+      });
+      const stepValue = document.createElement("span");
+      stepValue.className = "dk-shell-pop-step-val";
+      stepValue.textContent = `${sizePx}px`;
+      const largerBtn = document.createElement("button");
+      largerBtn.type = "button";
+      largerBtn.className = "dk-shell-pop-step";
+      largerBtn.setAttribute("aria-label", "Larger text");
+      largerBtn.textContent = "A+";
+      largerBtn.addEventListener("click", () => applySize(sizePx + 1, { keepOpen: true }), {
+        signal,
+      });
+      stepper.append(smallerBtn, stepValue, largerBtn);
+      grp.append(
+        stepper,
+        presetGrid(
+          SIZE_PRESETS,
+          (v) => `${v}`,
+          sizePx,
+          (v) => applySize(v)
+        )
+      );
+      pop.append(grp);
+    };
+    readout.addEventListener("click", () => setPopover(readout, renderTypoPopover), { signal });
     el.append(
       sizeButton("smaller", "Smaller text", "s", -1),
       readout,
@@ -291,10 +359,20 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     );
     syncReadout();
 
-    const applySize = (px) => {
+    const applySize = (px, { keepOpen = false } = {}) => {
       sizePx = Math.round(Math.min(SIZE_MAX, Math.max(SIZE_MIN, Number(px) || 16)));
       syncReadout();
-      closePopovers();
+      if (keepOpen && popoverOwner === readout && !popover.hidden) {
+        const valEl = popover.querySelector(".dk-shell-pop-step-val");
+        if (valEl) {
+          valEl.textContent = `${sizePx}px`;
+        }
+        for (const btn of popover.querySelectorAll(".dk-shell-presets button")) {
+          btn.setAttribute("aria-pressed", String(Number(btn.textContent) === sizePx));
+        }
+      } else {
+        closePopovers();
+      }
       update({ fontSize: sizePx });
       engine.setStyle({ fontSize: `${sizePx}px` });
       prefs.save({ fontSize: sizePx });
@@ -370,7 +448,9 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     slot.after(el);
 
     const syncReadout = () => {
-      readout.innerHTML = `${fitLabel ?? `${Math.round(current * 100)}%`} ${icon("caret")}`;
+      readout.innerHTML = `<span class="dk-shell-readout-label">${
+        fitLabel ?? `${Math.round(current * 100)}%`
+      }</span>${icon("caret")}`;
     };
     // Selecting a fit mode: label the readout, keep the numeric current
     // fresh underneath (the steppers step from the fit-computed scale, so +
@@ -381,44 +461,59 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
       closePopovers();
       run(() => engine.setZoom(/** @type {any} */ (value)));
     };
-    readout.addEventListener(
-      "click",
-      () =>
-        setPopover(readout, (pop) => {
-          // Fit rows exist only for adapters that accept viewer fit values
-          // (caps.zoomFit — e.g. the pdf.js app bridge); plain engines take
-          // numeric multipliers only.
-          if (caps.zoomFit === true) {
-            const fits = group("");
-            for (const [label, value] of [
-              ["Auto", "auto"],
-              ["Fit page", "page-fit"],
-              ["Fit width", "page-width"],
-              ["Actual size", 1],
-            ]) {
-              fits.append(
-                item(
-                  label,
-                  () => (typeof value === "number" ? applyZoom(value) : applyFit(value)),
-                  fitLabel === label ? "✓" : ""
-                )
-              );
-            }
-            pop.append(fits);
-          }
-          const presets = group("Zoom");
-          presets.append(
-            presetGrid(
-              ZOOM_PRESETS,
-              (v) => `${Math.round(v * 100)}%`,
-              current,
-              (v) => applyZoom(v)
+    const renderZoomPopover = (pop) => {
+      // Fit rows exist only for adapters that accept viewer fit values
+      // (caps.zoomFit — e.g. the pdf.js app bridge); plain engines take
+      // numeric multipliers only.
+      if (caps.zoomFit === true) {
+        const fits = group("");
+        for (const [label, value] of [
+          ["Auto", "auto"],
+          ["Fit page", "page-fit"],
+          ["Fit width", "page-width"],
+          ["Actual size", 1],
+        ]) {
+          fits.append(
+            item(
+              label,
+              () => (typeof value === "number" ? applyZoom(value) : applyFit(value)),
+              fitLabel === label ? "✓" : ""
             )
           );
-          pop.append(presets);
-        }),
-      { signal }
-    );
+        }
+        pop.append(fits);
+      }
+      const presets = group("Zoom");
+      const stepper = document.createElement("div");
+      stepper.className = "dk-shell-pop-stepper";
+      const zoomOutBtn = iconButton("dk-shell-pop-step", "Zoom out", "minus", "Zoom out (Ctrl −)");
+      zoomOutBtn.addEventListener(
+        "click",
+        () => applyZoom(current / ZOOM_STEP, { keepOpen: true }),
+        { signal }
+      );
+      const stepValue = document.createElement("span");
+      stepValue.className = "dk-shell-pop-step-val";
+      stepValue.textContent = `${Math.round(current * 100)}%`;
+      const zoomInBtn = iconButton("dk-shell-pop-step", "Zoom in", "plus", "Zoom in (Ctrl +)");
+      zoomInBtn.addEventListener(
+        "click",
+        () => applyZoom(current * ZOOM_STEP, { keepOpen: true }),
+        { signal }
+      );
+      stepper.append(zoomOutBtn, stepValue, zoomInBtn);
+      presets.append(
+        stepper,
+        presetGrid(
+          ZOOM_PRESETS,
+          (v) => `${Math.round(v * 100)}%`,
+          current,
+          (v) => applyZoom(v)
+        )
+      );
+      pop.append(presets);
+    };
+    readout.addEventListener("click", () => setPopover(readout, renderZoomPopover), { signal });
     el.append(
       zoomButton("out", "Zoom out", "minus", 1 / ZOOM_STEP),
       readout,
@@ -426,12 +521,26 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
     );
     syncReadout();
 
-    const applyZoom = (multiplier) => {
+    const applyZoom = (multiplier, { keepOpen = false } = {}) => {
       current =
         Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(multiplier) || 1)) * 100) / 100;
       fitLabel = null; // numeric zoom takes the readout back to percentages
       syncReadout();
-      closePopovers();
+      if (keepOpen && popoverOwner === readout && !popover.hidden) {
+        const pct = `${Math.round(current * 100)}%`;
+        const valEl = popover.querySelector(".dk-shell-pop-step-val");
+        if (valEl) {
+          valEl.textContent = pct;
+        }
+        for (const btn of popover.querySelectorAll(".dk-shell-presets button")) {
+          btn.setAttribute("aria-pressed", String(btn.textContent === pct));
+        }
+        for (const itemEl of popover.querySelectorAll(".dk-shell-pop-item kbd")) {
+          itemEl.textContent = "";
+        }
+      } else {
+        closePopovers();
+      }
       update({ scale: current });
       run(() => engine.setZoom(current));
       prefs.save({ zoom: current });
@@ -509,19 +618,27 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
   const mirrorLocation = (loc) => {
     last = loc;
     if (typeof loc?.totalPages === "number" && loc.totalPages > 0) {
-      setTotal(loc.totalPages);
+      setTotal(loc.totalPages, true);
     }
     // Section pages arrived (or changed with a relayout): flip the jump
     // input to page mode and mirror the current page while not editing —
     // same feel as the pdf.js toolbar's page box.
     if (!stable && loc.sectionPageCount > 0) {
       setJumpMode("page", loc.sectionPageCount);
+      setTotal(loc.sectionPageCount);
       if (document.activeElement !== jump) {
         jump.value = String(loc.sectionPage ?? "");
+        syncJumpWidth();
       }
-    } else if (stable && typeof loc.page === "number" && loc.page > 0) {
-      if (document.activeElement !== jump) {
-        jump.value = String(loc.page);
+    } else {
+      if (!stable && !explicitTotal) {
+        setTotal(0);
+      }
+      if (stable && typeof loc.page === "number" && loc.page > 0) {
+        if (document.activeElement !== jump) {
+          jump.value = String(loc.page);
+          syncJumpWidth();
+        }
       }
     }
   };
@@ -530,7 +647,7 @@ export function mountToolbarControls({ slot, caps, engine, stable, prefs, update
       mirrorLocation({ version: 1, page: state.page });
     }
     if (typeof state.total === "number") {
-      setTotal(state.total);
+      setTotal(state.total, true);
     }
     if (typeof state.scale === "number" && state.scale > 0) {
       zoomControls?.mirror(state.scale);

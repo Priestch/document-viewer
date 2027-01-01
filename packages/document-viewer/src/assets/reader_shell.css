@@ -5,7 +5,7 @@
 
 /* pdf.js toolbar metrics (consumed by the viewerContainer insets below). */
 .reader-shell {
-  --toolbar-height: 38px;
+  --toolbar-height: var(--dk-shell-toolbar-height, 38px);
   --toolbar-horizontal-padding: 8px;
   --toolbar-vertical-padding: 2px;
 }
@@ -646,21 +646,113 @@
 }
 
 @container dk-shell (max-width: 640px) {
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell > .mainContainer {
+    --toolbar-height: 44px;
+    --dk-shell-toolbar-height: 44px;
+    --dk-shell-status-height: 44px;
+  }
+
+  .reader-shell .dk-shell-status {
+    padding-inline: 6px;
+  }
+
+  /* Overlay sidebar drawer on narrow viewports so opening it does not
+     squeeze #viewerContainer or shift the findbar. */
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.viewsManagerOpen
+    :is(#viewerContainer, [data-dom-id="viewerContainer"]):not(.pdfPresentationMode) {
+    inset-inline-start: 0;
+  }
+
+  :is(
+      #outerContainer,
+      [data-dom-id="outerContainer"]
+    ).reader-shell.reader-shell-native-hidden.viewsManagerOpen
+    :is(#findbar, [data-dom-id="findbar"]) {
+    inset-inline-start: 0;
+  }
+
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+    :is(#viewsManager, [data-dom-id="viewsManager"]) {
+    --sidebar-width: min(280px, 82cqi);
+    max-width: min(280px, 82cqi);
+    --sidebar-box-shadow: 4px 0 24px rgb(0 0 0 / 0.24);
+    z-index: 30005;
+  }
+
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell
+    :is(#viewsManagerResizer, [data-dom-id="viewsManagerResizer"]) {
+    display: none;
+  }
+
+  .reader-shell .viewerContainer:not(.pdfPresentationMode) > .pdfViewer {
+    padding-block: 10px;
+  }
+
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"]),
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"]).wrapContainers {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"])
+    :is(#findInputContainer, [data-dom-id="findInputContainer"]) {
+    flex: 1 1 auto;
+  }
+
   :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
     :is(#findbar, [data-dom-id="findbar"])
     :is(#findInputContainer, [data-dom-id="findInputContainer"])
     .loadingInput {
     width: auto;
-    flex: 1 1 120px;
+    flex: 1 1 80px;
+    min-width: 80px;
+  }
+
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"])
+    :is(#findInputContainer, [data-dom-id="findInputContainer"])
+    :is(#findInput, [data-dom-id="findInput"]) {
+    height: 32px;
+    font-size: 16px;
+  }
+
+  :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
+    :is(#findbar, [data-dom-id="findbar"])
+    :is(
+      #findPreviousButton,
+      [data-dom-id="findPreviousButton"],
+      #findNextButton,
+      [data-dom-id="findNextButton"]
+    ),
+  .reader-shell .dk-find-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .reader-shell .dk-find-opts-pop {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    max-width: calc(100cqi - 16px);
   }
 
   :is(#outerContainer, [data-dom-id="outerContainer"]).reader-shell.reader-shell-native-hidden
     :is(#findbar, [data-dom-id="findbar"])
     :is(#findbarMessageContainer, [data-dom-id="findbarMessageContainer"])
     :is(#findResultsCount, [data-dom-id="findResultsCount"], #findMsg, [data-dom-id="findMsg"]) {
-    max-width: 96px;
+    max-width: 72px;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .reader-shell :is(.dialog, dialog) {
+    max-width: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+    box-sizing: border-box;
   }
 }
 
@@ -980,6 +1072,7 @@
   inset-inline: 0;
   bottom: 0;
   height: var(--dk-shell-status-height);
+  padding-inline: 12px;
   border-top: 1px solid var(--dk-shell-line);
   color: var(--dk-shell-muted);
   font-variant-numeric: tabular-nums;

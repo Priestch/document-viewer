@@ -22,11 +22,18 @@ jobs:
       - uses: pnpm/action-setup@v4
 
       # Node 24 bundles npm >= 11.5 required by OIDC trusted publishing.
+      #
+      # No `registry-url` here on purpose: it makes setup-node write a .npmrc
+      # with `_authToken=${NODE_AUTH_TOKEN}` and re-export any NODE_AUTH_TOKEN
+      # found in the job env. A stale token stored in repo-level Actions
+      # "Environment variables" then overrides OIDC trusted publishing and npm
+      # answers E404 (no publish permission). Without it npm finds no
+      # credentials and mints an OIDC token instead; each package's
+      # publishConfig.registry already points at registry.npmjs.org.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
-          registry-url: https://registry.npmjs.org
 
       - run: pnpm install --frozen-lockfile
 

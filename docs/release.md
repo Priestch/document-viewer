@@ -36,6 +36,7 @@ pnpm exec changeset pre exit         # exit back to stable releases
    - Workflow filename: `release.yml`
    - Environment: _(leave empty unless using a GitHub environment)_
 2. **GitHub Actions PR permission**: In GitHub repo → **Settings → Actions → General → Workflow permissions**, enable **"Allow GitHub Actions to create and approve pull requests"**.
+3. **No token env vars**: A stale `NODE_AUTH_TOKEN` stored under **Settings → Secrets and variables → Actions → Environment variables** (auto-injected into every job) silently overrides OIDC — npm authenticates with the dead token and publish fails with `E404 Not Found` on `PUT .../@document-kits%2fviewer`. Keep that list empty; `release.yml` deliberately omits `registry-url` on `setup-node` so no `.npmrc` `_authToken` wiring is ever generated.
 
 ## Fallback Manual Release
 
